@@ -1,136 +1,216 @@
-# Moja kawa
+<div align="center">
+  <img src="static/logo.svg" alt="Moja kawa logo" width="72" height="72">
+  <h1>Moja kawa</h1>
+  <p><strong>A small, self-hosted home for your coffee recipes.</strong></p>
+  <p>Keep your beans, brewing recipes and grinder settings together.<br>Install it on your phone or tablet. Take your recipes offline.</p>
+  <p>
+    <a href="https://github.com/WiaderekB/Coffe/actions/workflows/ci.yml"><img src="https://github.com/WiaderekB/Coffe/actions/workflows/ci.yml/badge.svg" alt="Tests"></a>
+    <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white" alt="Python 3.10 or newer">
+    <img src="https://img.shields.io/badge/SQLite-local_storage-003B57?logo=sqlite&logoColor=white" alt="SQLite storage">
+    <img src="https://img.shields.io/badge/PWA-offline_ready-A3D477?logo=pwa&logoColor=18271F" alt="Offline-ready PWA">
+    <img src="https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white" alt="Docker Compose">
+  </p>
+  <p>
+    <a href="https://coffee.wiaderek.xyz"><strong>Open the app</strong></a> ·
+    <a href="#quick-start">Quick start</a> ·
+    <a href="static/agent-api.md">Agent API</a> ·
+    <a href="https://github.com/WiaderekB/Coffe/issues">Report an issue</a> ·
+    <a href="README.pl.md">Polski</a>
+  </p>
+</div>
 
-Prosty przepiśnik PWA: **kawa → objętość → przepis**. Polski interfejs, wygodny na telefonie i komputerze. Bez timera i zewnętrznych usług. Opcjonalny ekran logowania chroni wspólną kolekcję.
+![Moja kawa recipe view with grinder memory, brewing parameters and pour schedule](docs/images/recipe-desktop.jpg)
 
-Kawy i przepisy można dodawać, edytować i usuwać w aplikacji. Każdy wariant ma własne proporcje, mielenie, temperaturę, plan zalewania, kroki oraz uwagi. Ilość wody i gotowego naparu są osobnymi polami. Można zapisać kilka metod dla tej samej objętości. Pierwsze uruchomienie dodaje Parallel 12 / 500 ml z dostarczonym przepisem 4:6; późniejsze uruchomienia nie przywracają usuniętych danych.
+## A recipe book built around the coffee
 
-## Coolify
+**Coffee → serving size → recipe.** One coffee can have several independently tuned recipes for different water volumes or brewing methods. Water, coffee dose, grinder setting, temperature, pours and preparation stay together in one view.
 
-1. Wypchnij to repozytorium do swojego serwera Git.
-2. W Coolify dodaj zasób z repozytorium i wybierz **Docker Compose** jako sposób budowania.
-3. Wskaż plik `/compose.yaml` (gdy formularz oczekuje ścieżki względem repozytorium: `compose.yaml`).
-4. Do usługi `coffee` przypisz swoją domenę z portem kontenera **8080**, np. `https://kawa.twojadomena.pl:8080`. Port 8080 jest portem wewnętrznym; Coolify wystawi stronę przez HTTPS.
-5. Opcjonalnie ustaw w Coolify **APP_USERNAME** i **APP_PASSWORD**, aby włączyć ekran logowania w aplikacji (także w zainstalowanej PWA). Ustaw oba pola naraz. Bez nich każdy, kto ma dostęp do adresu, może czytać i zmieniać przepisy.
-6. Wdróż aplikację. Trwały wolumen `coffee-data` przechowuje bazę `/data/coffee.sqlite3` i zachowuje przepisy podczas aktualizacji kontenera.
+The interface is currently **in Polish**. This README and the agent API guide are in English. The linked app is the maintainer's hosted instance; follow the instructions below to run your own collection.
 
-Nie dodawaj `compose.local.yaml` do konfiguracji Coolify. Nie trzeba instalować zależności ani konfigurować osobnej bazy. Obraz działa jako zwykły użytkownik z systemem plików tylko do odczytu; zapisy trafiają na wolumen. `/health` jest publicznym punktem kontroli stanu i nie ujawnia przepisów.
+| Feature | What it does |
+| --- | --- |
+| Coffee library | Store the roaster, origin, variety, processing, roast level and tasting notes, with a persistent accent colour for each coffee. |
+| Recipe variants | Keep separate recipes for each volume or method, with ratios, pour schedules, preparation and notes. |
+| Grinder memory | Remember the current setting across devices and see whether it matches the selected recipe. Adjust clicks directly on tablets and desktops. |
+| Offline editing | Browse, add, edit, delete, import and export after the first successful load, even without a connection. |
+| Device sync | Send local changes when connectivity returns; conflicting edits stay available for review. |
+| Version history | Browse and restore the last 20 distinct collection snapshots saved on the server. |
+| Portable data | Import JSON or structured Markdown, preview changes and export your collection as JSON. |
+| Agent API | Let your agents manage coffees and recipes through a Bearer-token REST API with an OpenAPI specification. |
 
-## Lokalnie
+No timers, analytics or third-party runtime services. The app serves its own fonts, icons and illustrations. The server uses **Python's standard library and SQLite**; the frontend is **plain HTML, CSS and JavaScript**. No frontend build or package installation is required.
 
-Z Dockerem:
+<details>
+<summary><strong>See the mobile view</strong></summary>
+<br>
+<img src="docs/images/recipe-mobile.jpg" alt="Mobile recipe view with a compact grinder status and bottom navigation" width="320">
+</details>
+
+## Quick start
+
+### Docker Compose
 
 ```sh
+git clone https://github.com/WiaderekB/Coffe.git
+cd Coffe
+cp .env.example .env
 docker compose -f compose.yaml -f compose.local.yaml up --build -d
 ```
 
-Otwórz http://localhost:8080. Opcjonalne zmienne możesz umieścić w `.env`, korzystając z `.env.example`.
+Open **[localhost:8080](http://localhost:8080)**. The local override binds the port to `127.0.0.1`; the base Compose file only exposes the container port for a reverse proxy. Recipes persist in the `coffee-data` volume.
 
-Bez Dockera, z Pythonem 3.10 lub nowszym:
+On first launch, the app includes a **Parallel 12 / 500 ml / V60 4:6** example. The seed runs once and does not bring deleted coffees back.
+
+### Run directly with Python
+
+Requires **Python 3.10+**. The Docker image uses Python 3.13.
 
 ```sh
 python3 server.py
 ```
 
-Dane lokalne zapisują się w `data/coffee.sqlite3`. Można zmienić lokalizację przez `DB_PATH`, a port przez `PORT`.
+No `pip install` or `npm install` step is needed. Local data is stored in `data/coffee.sqlite3`.
 
-## Telefon, iPad i PWA
+## Deploy on Coolify
 
-Interfejs jest projektowany najpierw na telefon: duże przyciski, dolna nawigacja, poziomy wybór porcji i widoczne ustawienie młynka. Na iPadzie harmonogram i przygotowanie tworzą dwie kolumny. Przygotowanie i uwagi rozwija się osobno. Czcionka i grafiki są lokalnymi zasobami, bez zewnętrznych żądań podczas używania.
+1. Add this Git repository as a **Docker Compose** resource.
+2. Select `compose.yaml` as the Compose file. Do not include `compose.local.yaml`.
+3. Assign an HTTPS domain to the `coffee` service, targeting container port **8080**. In Coolify's service-domain field this can be entered as `https://coffee.example.com:8080`; the public app is served through the proxy over HTTPS.
+4. Set `APP_USERNAME` and `APP_PASSWORD` together to enable the in-app login. Optionally set `APP_API_TOKEN` for agent access.
+5. Deploy and retain the `coffee-data` volume. The database is stored at `/data/coffee.sqlite3`.
 
-Wymagane jest **HTTPS** (lokalnie działa też `localhost`). Na iPhonie i iPadzie w Safari: Udostępnij → Dodaj do ekranu początkowego. Android/Chrome: menu przeglądarki → Zainstaluj aplikację. Wskazówki znajdziesz też w Więcej → Zainstaluj aplikację. Pozycja jest ukryta w zainstalowanej PWA (tryb standalone, także Safari na iOS), a po zdarzeniu instalacji znika również z otwartego menu.
+The container runs as a non-root user with a read-only root filesystem, dropped capabilities and a built-in health check at `/health`. Run **one service instance per database volume**.
 
-Po pierwszym udanym połączeniu aplikacja zapisuje przepisy w **IndexedDB**, a service worker zachowuje cały interfejs, grafiki, czcionkę i instrukcję importu. Poczekaj na zakończenie pierwszego ładowania przed odłączeniem internetu. Offline działa przeglądanie, dodawanie, edycja, usuwanie, import i eksport. Zapis lokalny kończy się przed zamknięciem formularza. Niewysłane zmiany przetrwają odświeżenie i ponowne otwarcie strony.
+### Configuration
 
-Synchronizacja następuje po odzyskaniu połączenia, powrocie do aplikacji, co 30 sekund w aktywnej aplikacji i ręcznie przez Więcej → Synchronizuj teraz. Nie wymaga działającej aplikacji w tle; jeśli system ją zamknie, synchronizacja wznowi się po otwarciu. Wskaźnik na górze pokazuje, czy dane dotarły na serwer, czy czekają na urządzeniu.
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `APP_USERNAME` | Empty | Shared collection login. Set together with `APP_PASSWORD`. |
+| `APP_PASSWORD` | Empty | Password for the in-app login, including the installed PWA. |
+| `APP_API_TOKEN` | Empty | Separate agent API secret, at least 32 characters. Empty disables `/api/v1`. |
+| `DB_PATH` | `data/coffee.sqlite3` locally; `/data/coffee.sqlite3` in Docker | SQLite file location. |
+| `PORT` | `8080` | HTTP server port. |
 
-**Równoczesne zmiany na kilku urządzeniach:** serwer sprawdza wersję kolekcji w transakcji SQLite. Przy konflikcie nie nadpisuje danych. Aplikacja pokazuje „Dwie wersje” i zachowuje lokalne zmiany. Pobierz ich kopię JSON, wczytaj wersję serwera i zaimportuj brakujące warianty z kopii. Import dodaje przepisy, więc zmodyfikowany wariant może zostać dodany jako drugi przepis tej samej objętości. Nie ma automatycznego rozstrzygania sprzecznych edycji.
+**Without the username/password pair, anyone who can reach the app can read and change its collection.** This is one shared collection, not a multi-user account system. The login does not require an HTTP Basic Auth browser prompt.
 
-Więcej → Zabezpiecz dane offline prosi przeglądarkę o trwałą pamięć. Decyzja należy do przeglądarki. Dane witryny mogą zostać usunięte przez użytkownika lub system; regularnie pobieraj kopię JSON, szczególnie przed czyszczeniem pamięci. Limit kolekcji: 1000 kaw, po 100 przepisów, do 1,8 MB danych JSON. Import pojedynczego pliku: do 1,5 MB.
+Generate an agent token locally and store it in your deployment's secret configuration:
 
-Po aktualizacji aplikacji z wersji korzystającej z HTTP Basic wybierz Więcej → Aktualizuj aplikację, a następnie zaloguj się w nowym ekranie.
+```sh
+python3 -c "import secrets; print(secrets.token_urlsafe(32))"
+```
 
-Aktualizacja interfejsu jest pobierana w tle; gotową wersję uruchomisz w Więcej → Aktualizuj aplikację. Zapisane przepisy i oczekujące zmiany pozostają w IndexedDB. Przy wdrażaniu zmian zasobów zwiększ nazwę `CACHE` w `static/sw.js`, aby stary i nowy interfejs miały osobne pamięci podręczne.
+Copy the values you need into `.env` for a local deployment or into Coolify's environment settings. The supplied Compose file forwards the three `APP_*` variables; `DB_PATH` and `PORT` can be overridden when running Python directly or by editing the container environment and matching port/volume configuration. Never commit `.env` or a real token.
 
-## Pamięć ustawienia młynka
+## Install and use offline
 
-Kliknij ustawienie młynka przy przepisie albo wybierz **Więcej → Młynek**. Przestaw fizycznie młynek i zapisz jego rzeczywiste ustawienie. Na telefonie karta pokazuje krótkie porównanie „teraz / przepis” i otwiera okienko zmiany. Na tablecie i komputerze (od 700 px) przyciski „− / +” oraz pole liczby są dostępne bezpośrednio obok porównania. Każde naciśnięcie „− / +” zapisuje ustawienie; wpisaną ręcznie liczbę zatwierdza się przyciskiem „Zapisz” lub Enterem. Skrót „Ustaw…” zapisuje ustawienie z przepisu. Pozostałe skale można wpisać jako tekst. Nazwy młynków podpowiadają się z przepisów i zapisanej pamięci.
+The PWA requires **HTTPS**, except on `localhost`.
 
-Pamięć jest wspólna dla przepisów i synchronizuje się między urządzeniami. Zielony komunikat oznacza zgodność zapamiętanego ustawienia z przepisem, żółty ostrzega o różnicy. Brak ustawienia lub nierozpoznany opis nie daje potwierdzenia zgodności. Nie jest to automatyczny odczyt sprzętu: aktualizuj pamięć po każdej fizycznej zmianie. Porównywana jest nazwa młynka, wartość i punkt odniesienia, więc „17 klików” nie jest utożsamiane z „17 klików od zera”. Zalecany opis przepisu: `Timemore C3S · 17 klików od zera`.
+- **iPhone / iPad:** Safari → Share → Add to Home Screen.
+- **Android / desktop:** use the browser's installation action when offered.
 
-Zapis działa offline w IndexedDB, a po powrocie połączenia jest wysyłany na serwer. Okienko pokazuje stan synchronizacji. Sprzeczne zapisy z dwóch urządzeń wymagają porównania i wyboru wersji w okienku. Pamięć jest przechowywana osobno od kolekcji kaw: import, usuwanie kawy lub przywrócenie historii przepisów nie zmienia aktualnego ustawienia sprzętu. Kopia JSON przepisów i historia wersji obejmują kawy, nie pamięć młynków; kopia wolumenu SQLite obejmuje oba rodzaje danych. Wylogowanie usuwa również lokalną pamięć młynków. Maksymalnie 20 młynków, nazwa do 120 i ustawienie do 180 znaków.
+Open the app online once and let it finish loading before disconnecting. The service worker caches the interface and assets; IndexedDB stores your local collection and pending edits. Installation help is hidden when the app is already running as an installed PWA.
 
-API: `GET /api/v1/grinders` odczytuje `{grinders, revision}`, a `POST /api/v1/grinders` zapisuje pełną listę `{grinders: [{name, setting}], revision}`. Użyj rewizji z odczytu; konflikt zwraca 409 z aktualną listą. Aktualizacja pamięci ma niezależną rewizję i nie powoduje konfliktów z edycją przepisów.
+Synchronization runs on reconnection, when returning to the app, every 30 seconds while active, and through **Więcej → Synchronizuj teraz**. It resumes when the app is reopened; it does not rely on the OS allowing continuous background execution. Conflicting device edits are kept locally rather than silently overwritten.
 
-## Logowanie w aplikacji
+New app versions download in the background. Activate one through **Więcej → Aktualizuj aplikację**. Pending edits stay on the device. Browser storage can still be cleared by the user or the OS, so retain backups of important recipes.
 
-Ustaw `APP_USERNAME` i `APP_PASSWORD` w Coolify tak jak wcześniej. Aplikacja pokazuje własny ekran logowania; nie używa okienka HTTP Basic ani nagłówka `WWW-Authenticate`. Publiczne są interfejs PWA, ikony i punkt kontroli stanu; dane oraz ich zapis wymagają sesji.
+## Bring your own recipes
 
-Sesja trwa 30 dni, jest przechowywana w ciasteczku **HttpOnly, SameSite=Lax** i zapamiętywana również po zamknięciu PWA. Za proxy Coolify ciasteczko otrzymuje **Secure**, gdy `X-Forwarded-Proto` wskazuje HTTPS. W produkcji używaj domeny HTTPS. Serwer zapisuje wyłącznie skrót losowego tokenu sesji w SQLite. Sesje przetrwają restart kontenera. Zmiana loginu lub hasła w zmiennych środowiskowych unieważnia wcześniejsze sesje. Po 10 błędnych próbach logowania z jednego adresu następuje przerwa do 5 minut; za wspólnym proxy limit może obejmować kilka urządzeń.
+Use **Import** to paste JSON/Markdown or choose a file, review the preview and confirm. Use these working references:
 
-Po pierwszym zalogowaniu zapisane przepisy są dostępne offline na tym urządzeniu. To celowe zachowanie osobistego przepiśnika — lokalna kopia nie jest szyfrowana osobnym hasłem. Wygasła sesja nie usuwa niewysłanych zmian: ekran logowania umożliwia ponowne zalogowanie bez utraty danych. Hasło nie jest zapisywane w IndexedDB ani w pamięci podręcznej service workera.
+- [Complete JSON example](examples/parallel-12.json)
+- [The same recipe in structured Markdown](examples/parallel-12.md)
+- [Instructions to give an AI when preparing an import](static/ai-instructions.md)
 
-Więcej → Wyloguj się unieważnia sesję i usuwa lokalną kopię przepisów, także z pozostałych otwartych kart tego samego profilu i adresu. Jeśli są niewysłane zmiany, aplikacja ostrzega i pozwala pobrać JSON przed potwierdzeniem. Wylogowanie wymaga połączenia z serwerem, aby zakończyć sesję; dane na serwerze pozostają. Na współdzielonym urządzeniu wyloguj się po użyciu.
+```json
+{
+  "version": 2,
+  "coffees": [
+    {
+      "name": "My coffee",
+      "accent": "lime",
+      "recipes": [
+        {
+          "volume": 250,
+          "dose": 15,
+          "temperature": 92,
+          "grind": "Timemore C3S · 17 klików od zera",
+          "method": "V60",
+          "pours": [],
+          "steps": []
+        }
+      ]
+    }
+  ]
+}
+```
 
-Bez obu zmiennych aplikacja działa bez logowania. To jedna wspólna kolekcja, bez oddzielnych kont użytkowników.
+This is an example data shape, not a brewing recommendation. Import matches coffee names without case differences, adds variants, fills empty metadata and skips identical recipes. Existing metadata and colours are preserved. If a pour schedule is supplied, its added-water amounts must sum to `volume`.
 
-## Informacje i kolor kawy
+**Więcej → Pobierz kopię JSON** exports the current collection, including unsynced recipe edits. Grinder memory is stored separately: importing or restoring recipes does not change the remembered physical grinder setting. JSON recipe exports and recipe history do not include grinder memory.
 
-Każda kawa ma nazwę, opis, stały akcent z palety (`rose`, `lime`, `sky`, `honey`, `lavender`) oraz opcjonalne pola: palarnia (`roaster`), kraj (`country`), region (`region`), odmiana (`variety`), obróbka (`process`), stopień palenia (`roast`) i nuty smakowe (`tasting_notes`). Pola informacyjne są tekstami do 300 znaków. Nieznane wartości pozostają puste.
+## API for AI agents
 
-Kolor wybiera się podczas dodawania lub edycji kawy. Jest zapisywany przy kawie i synchronizowany między urządzeniami; sortowanie, filtrowanie oraz zmiana nazwy nie wpływają na niego. Istniejące kawy przy pierwszym uruchomieniu nowej wersji otrzymują stały kolor z migracji. Ich przepisy pozostają zachowane. Wcześniejsze lokalne zmiany są migrowane bez nadpisywania danych z drugiego urządzenia; ewentualny konflikt nadal wymaga porównania kopii.
+After setting `APP_API_TOKEN`, use your instance's `/api/v1` base path:
 
-Dane o kawie można rozwinąć pod jej nagłówkiem w sekcji „O kawie”. Palarnia i kraj pojawiają się też na karcie głównej, gdy są podane.
+```sh
+# Set COFFEE_URL to your own app's origin and COFFEE_API_TOKEN to its secret.
+curl "$COFFEE_URL/api/v1/coffees" \
+  -H "Authorization: Bearer $COFFEE_API_TOKEN"
+```
 
-## Import JSON / Markdown i współpraca z AI
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `GET`, `POST` | `/api/v1/coffees` | List or create coffees. |
+| `GET`, `PATCH`, `PUT`, `DELETE` | `/api/v1/coffees/{id}` | Read, update or delete a coffee and its active recipes. |
+| `GET`, `POST` | `/api/v1/coffees/{id}/recipes` | List or add recipes for a coffee. |
+| `GET`, `PATCH`, `PUT`, `DELETE` | `/api/v1/recipes/{id}` | Read, update, replace or delete a recipe. |
+| `GET`, `POST` | `/api/v1/grinders` | Read or save grinder memory using its independent revision. |
+| `GET` | `/api/v1/history` | List collection versions. |
+| `GET` | `/api/v1/history/{id}` | Read a historical collection. |
 
-Na dole wybierz **Import**. Wklej tekst albo wybierz `.json` / `.md`. Sprawdź podgląd i zatwierdź dodanie. Otwierając import wewnątrz kawy, możesz użyć skróconego JSON `{"recipes": [...]}` lub Markdown zaczynającego się od `## Przepis: 500 ml`.
+Start with the **[agent guide](static/agent-api.md)** and **[OpenAPI specification](static/openapi.json)**. Every instance also serves these publicly at `/agent-api.md` and `/api/openapi.json`; they contain no credentials or collection data.
 
-- Pełny przykład JSON: [examples/parallel-12.json](examples/parallel-12.json).
-- Ten sam przepis jako zwykły Markdown: [examples/parallel-12.md](examples/parallel-12.md).
-- Gotowy dopisek do wiadomości dla agenta AI: [static/ai-instructions.md](static/ai-instructions.md). Dostępny także w aplikacji pod przyciskiem „Instrukcja dla AI”, z kopiowaniem jednym kliknięciem.
+Writes use the same storage and conflict protection as the PWA. Recipe changes appear in collection history. Use the returned `ETag` in `If-Match` to reject stale writes. The agent token grants full access to the shared collection and is independent of the browser session; replacing it and redeploying revokes the old token. See the agent guide for the distinction between file-import JSON and API request bodies.
 
-Import dopasowuje kawy po nazwie bez rozróżniania wielkości liter. Dodaje nowe kawy i warianty, pomija identyczne przepisy i uzupełnia puste informacje oraz brakujący opis. Nie nadpisuje istniejących wartości ani wybranego koloru. Import obejmujący tylko informacje o kawie również ma podgląd i może być zatwierdzony. Starsze pliki bez nowych pól nadal są obsługiwane (domyślnie kolor `rose` i puste informacje). Suma zalań musi odpowiadać ilości wody, a parametry liczbowe są sprawdzane przed dodaniem. W Markdown przed pierwszym przepisem można podać `Kolor:`, `Palarnia:`, `Kraj:`, `Region:`, `Odmiana:`, `Obróbka:`, `Palenie:` i `Nuty smakowe:`. Surowy Markdown ma ustalony format opisany w instrukcji; obsługiwany jest też Markdown z blokiem `json`.
+## Backups and limits
 
-Więcej → Pobierz kopię JSON eksportuje bieżącą kolekcję, także ze zmianami niewysłanymi na serwer. Plik można później zaimportować do tej samej lub nowej instalacji.
+Back up the persistent SQLite volume. For a consistent file copy, stop the service first or use SQLite's backup mechanism. **Do not run `docker compose down -v` unless you intend to delete the volume.**
 
-## Usuwanie kaw i historia wersji
+The server retains the last **20 distinct collection versions**. Restoring a version creates a new saved state; history is not a substitute for an off-server backup. Deleting a coffee removes its active recipes, while earlier snapshots may still contain it.
 
-Usunięcie kawy usuwa jej aktywne przepisy na urządzeniu i podczas synchronizacji na serwerze. Jeśli starsze dane zawierają kilka wpisów z tą samą nazwą, potwierdzenie informuje o ich wspólnym usunięciu. Porównanie nazw ignoruje wielkość liter, dodatkowe odstępy i równoważne znaki Unicode. Formularz nie pozwala utworzyć drugiej kawy o tej samej nazwie — zamiast tego dodaj wariant do istniejącej kawy. Import sprawdza świeżą lokalną kopię danych przed wyświetleniem podglądu, więc usunięcie w innej karcie nie powinno powodować pozornych duplikatów.
+| Item | Limit |
+| --- | --- |
+| Collection | 1,000 coffees; 100 recipes per coffee; 1.8 MB JSON |
+| Import file | 1.5 MB |
+| Grinder memory | 20 grinders |
+| Browser session | 30 days |
 
-Serwer jawnie usuwa przepisy powiązane z usuwaną kawą, również dla starszej bazy bez reguły `ON DELETE CASCADE`. Przy starcie usuwa osierocone przepisy, które nie mają już powiązanej kawy. Opóźniona odpowiedź synchronizacji nie cofa numeru nowszej zapisanej wersji.
+Offline data is stored on the device without separate encryption. Signing out requires a server connection, revokes the session and clears the local collection and grinder memory. See [SECURITY.md](SECURITY.md) for deployment considerations.
 
-**Więcej → Historia wersji** pokazuje ostatnie 20 różnych stanów kolekcji zapisanych na serwerze. Każdy wpis ma datę, opis i liczbę kaw oraz przepisów. Historia zaczyna się od stanu zastanego przy pierwszym uruchomieniu tej wersji aplikacji; nie odzyska danych usuniętych przed jej włączeniem. Odświeżanie i ponowienie tego samego zapisu nie tworzą dodatkowych wersji.
-
-Wybierz wpis, aby zobaczyć jego kawy i przepisy. „Przywróć tę wersję” zastępuje bieżącą kolekcję na urządzeniu i po synchronizacji zapisuje nowy stan historii. Przed zatwierdzeniem możesz pobrać bieżącą kopię JSON. Przywrócenie zastępuje też niewysłane zmiany, dlatego wymaga wyraźnego zatwierdzenia w podglądzie. Historia dotyczy całego przepiśnika.
-
-Przeglądanie historii wymaga połączenia z serwerem. Zmiany wykonane offline trafiają do historii po synchronizacji; nie jest to osobna wersja każdego naciśnięcia przycisku offline. Poprzednie kopie usuniętej kawy mogą pozostać w historii, ale nie uczestniczą w imporcie ani w wykrywaniu duplikatów. Historia jest zapisywana w tym samym trwałym wolumenie SQLite i podlega temu samemu logowaniu co przepisy. Nie zastępuje kopii zapasowej wolumenu.
-
-## API dla agentów AI
-
-Ustaw w Coolify **APP_API_TOKEN** (osobny losowy sekret, co najmniej 32 znaki) i wdróż ponownie. Możesz go wygenerować lokalnie: `python3 -c "import secrets; print(secrets.token_urlsafe(32))"`. Compose przekazuje tę zmienną do kontenera. Puste pole wyłącza API agentów, niezależnie od logowania do PWA.
-
-Agent wysyła `Authorization: Bearer TOKEN` do **`https://TWOJA-DOMENA/api/v1`**. Może odczytywać, dodawać, edytować i usuwać kawy oraz ich przepisy, a także czytać historię. Token daje pełny dostęp do wspólnej kolekcji. Przechowuj go w sekretach agenta; zmiana lub usunięcie tokenu i ponowne wdrożenie odbiera dostęp. Token nie trafia do interfejsu ani eksportu JSON. Sesje przeglądarki działają niezależnie.
-
-- Instrukcja do przekazania agentowi: [static/agent-api.md](static/agent-api.md), dostępna po wdrożeniu pod **`/agent-api.md`**.
-- Specyfikacja OpenAPI: [static/openapi.json](static/openapi.json), dostępna pod **`/api/openapi.json`**. Oba dokumenty są publiczne, bez danych i sekretów.
-- Tworzenie kawy i dodawanie jej przepisów to osobne żądania. Odpowiedź utworzenia zawiera identyfikator nowego obiektu. Nie używaj formatu importu plików jako treści żądania API.
-- `PATCH` zmienia podane pola. `ETag` i opcjonalny `If-Match` chronią przed nadpisaniem nowszych zmian (412). Powtórzone utworzenie kawy o tej samej nazwie lub identycznego przepisu zwraca 409 z identyfikatorem istniejącego obiektu.
-
-Zmiany są zapisywane w tej samej bazie i historii wersji. PWA pobierze je przy kolejnej synchronizacji; niewysłane zmiany lokalne nadal podlegają ochronie przed konfliktem. API wymaga połączenia z serwerem i HTTPS w produkcji. Nie wymaga dodatkowego portu ani usługi w Coolify.
-
-## Kopie zapasowe
-
-Włącz w Coolify kopię trwałego wolumenu. Przy ręcznym kopiowaniu pliku bazy zatrzymaj usługę na czas kopiowania albo użyj mechanizmu SQLite backup. Nie uruchamiaj `docker compose down -v`, jeśli chcesz zachować przepisy — opcja `-v` usuwa wolumen. Uruchamiaj jedną instancję usługi na jednym wolumenie.
-
-## Sprawdzenie
+## Development
 
 ```sh
 python3 -m unittest discover -s tests -v
 node --test tests/*.test.mjs
 ```
 
-Node służy wyłącznie do testów importera; aplikacja i obraz Dockera go nie wymagają.
+Node.js 20+ is used only for frontend logic tests. It is not required to run the app or its Docker image. GitHub Actions runs the backend and JavaScript test suites for pushes and pull requests.
 
-Backend korzysta wyłącznie z biblioteki standardowej Pythona, frontend z HTML, CSS i JavaScript, a trwałe dane z SQLite.
+```text
+server.py              HTTP server, SQLite storage, authentication and API
+static/                PWA interface, service worker, assets and import instructions
+examples/              Matching JSON and Markdown recipe examples
+tests/                 Backend and frontend logic tests
+compose.yaml           Deployment service and persistent volume
+compose.local.yaml     Local-only port binding
+docs/images/           Screenshots from a local instance with example data
+```
 
-Czcionka [Barlow Condensed](https://github.com/google/fonts/tree/main/ofl/barlowcondensed) jest dołączona lokalnie na licencji SIL Open Font License; treść licencji: `static/fonts/OFL.txt`.
+When changing cached frontend assets, increment `CACHE` in `static/sw.js`. See [CONTRIBUTING.md](CONTRIBUTING.md) for local development and pull request guidance.
+
+## Project links and credits
+
+[Hosted app](https://coffee.wiaderek.xyz) · [Issues](https://github.com/WiaderekB/Coffe/issues) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Polish guide](README.pl.md)
+
+Built and maintained by [Bartosz Wiaderek](https://github.com/WiaderekB). The bundled [Barlow Condensed font](https://github.com/google/fonts/tree/main/ofl/barlowcondensed) is distributed under the [SIL Open Font License](static/fonts/OFL.txt).

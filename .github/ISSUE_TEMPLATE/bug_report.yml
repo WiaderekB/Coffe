@@ -1,0 +1,50 @@
+name: Bug report
+description: Report a reproducible problem with recipes, sync, offline use or the interface.
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: Do not include passwords, API tokens, personal recipe exports or database files. See SECURITY.md for security reports.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Describe the problem and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open a coffee…
+        2. Change…
+        3. See…
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Device, OS and browser
+      placeholder: iPad, iPadOS version, installed PWA / Safari
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Commit or deployment version
+      description: Include the commit if known and whether an app update is waiting.
+  - type: dropdown
+    id: connection
+    attributes:
+      label: Connection state
+      options:
+        - Online
+        - Offline
+        - Switching between online and offline
+        - Unsure
+  - type: textarea
+    id: context
+    attributes:
+      label: Screenshots or other context
+      description: Remove private information before attaching screenshots or logs.
