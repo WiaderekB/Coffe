@@ -4,7 +4,7 @@
   <p><strong>A small, self-hosted home for your coffee recipes.</strong></p>
   <p>Keep your beans, brewing recipes and grinder settings together.<br>Install it on your phone or tablet. Take your recipes offline.</p>
   <p>
-    <a href="https://github.com/WiaderekB/Coffe/actions/workflows/ci.yml"><img src="https://github.com/WiaderekB/Coffe/actions/workflows/ci.yml/badge.svg" alt="Tests"></a>
+    <a href="https://github.com/WiaderekB/Coffe/actions/workflows/ci.yml"><img src="https://github.com/WiaderekB/Coffe/actions/workflows/ci.yml/badge.svg?branch=main" alt="Tests"></a>
     <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white" alt="Python 3.10 or newer">
     <img src="https://img.shields.io/badge/SQLite-local_storage-003B57?logo=sqlite&logoColor=white" alt="SQLite storage">
     <img src="https://img.shields.io/badge/PWA-offline_ready-A3D477?logo=pwa&logoColor=18271F" alt="Offline-ready PWA">
