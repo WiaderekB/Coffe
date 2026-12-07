@@ -1,5 +1,5 @@
-const CACHE = 'moja-kawa-shell-v21';
-const SHELL = ['/', '/index.html', '/style.css', '/equipment.css', '/config.json', '/app.js', '/core.js', '/grinder.js', '/store.js', '/cup.svg', '/logo.svg', '/icons.svg', '/icon.svg', '/icon-180.png', '/icon-192.png', '/icon-512.png', '/manifest.webmanifest', '/ai-instructions.md', '/fonts/BarlowCondensed-ExtraBold.ttf'];
+const CACHE = 'moja-kawa-shell-v23';
+const SHELL = ['/', '/index.html', '/style.css', '/equipment.css', '/config.json', '/app.js', '/core.js', '/timeline.js', '/grinder.js', '/store.js', '/cup.svg', '/logo.svg', '/icons.svg', '/icon.svg', '/icon-180.png', '/icon-192.png', '/icon-512.png', '/manifest.webmanifest', '/ai-instructions.md', '/fonts/BarlowCondensed-ExtraBold.ttf'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)));
 });

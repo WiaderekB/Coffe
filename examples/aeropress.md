@@ -11,14 +11,15 @@ Temperatura: 90 °C
 Mielenie: Fellow Ode 2 · 3 + 1
 Czas: 2:00
 Ułożenie: standard
-Przeciskanie od: 1:30
-Czas przeciskania: 0:30
-Dolewka: 50 g
 
-### Zalania
-| Czas | Dolej (g) |
-| --- | --- |
-| 0:00 | 200 |
+### Oś czasu
+| Od | Do | Działanie | Ilość (g) | Opis |
+| --- | --- | --- | --- | --- |
+| 0:00 | 0:15 | pour | 200 | |
+| 0:15 | 0:25 | stir | | |
+| 0:25 | 1:30 | wait | | |
+| 1:30 | 2:00 | press | | |
+| 2:00 | | dilute | 50 | |
 
 ### Uwagi
 Dolewka jest osobna od wody użytej do parzenia.

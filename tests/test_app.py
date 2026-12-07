@@ -244,6 +244,30 @@ class AppTests(unittest.TestCase):
             self.assertEqual(self.request('GET',recipe_path,headers=auth)[1]['aeropress']['press_duration'],'0:45')
             self.assertEqual(self.request('DELETE',f"/api/v1/coffees/{coffee['id']}",headers=auth)[0],200)
 
+    def test_timeline_api_roundtrip_and_validation(self):
+        timeline = [{'start':'0:00','end':'0:15','action':'pour','amount':200},
+                    {'start':'1:30','end':'2:00','action':'press'},
+                    {'start':'2:00','action':'dilute','amount':50}]
+        data = {'volume':200,'dose':15,'temperature':90,'brewer':'aeropress',
+                'aeropress':{'position':'standard'},'timeline':timeline}
+        with patch.object(server, 'API_TOKEN', 'timeline-agent-'*4):
+            auth = {'Authorization':'Bearer '+server.API_TOKEN}
+            coffee = self.request('POST','/api/v1/coffees',{'name':'Timeline QA'},auth)[1]['data']
+            path = f"/api/v1/coffees/{coffee['id']}/recipes"
+            status, created = self.request('POST',path,data,auth)
+            self.assertEqual(status,201)
+            recipe_path = f"/api/v1/recipes/{created['data']['id']}"
+            stored = self.request('GET',recipe_path,headers=auth)[1]
+            self.assertEqual(stored, server.validate_recipe(data) | {'id':stored['id'],'coffee_id':coffee['id']})
+            self.assertEqual(stored['pours'],[{'time':'0:00–0:15','amount':200}])
+            self.assertEqual(stored['aeropress']['press_duration'],'0:30')
+            for row in [{'start':'0:60','action':'wait'}, {'start':'1:00','end':'0:00','action':'press'},
+                        {'start':'0:00','action':'pour','amount':True}, {'start':'0:00','action':'other'}]:
+                self.assertEqual(self.request('PATCH',recipe_path,{'timeline':[row]},auth)[0],400)
+            self.assertEqual(self.request('PATCH',recipe_path,{'timeline':[]},auth)[0],200)
+            self.assertEqual(self.request('GET',recipe_path,headers=auth)[1]['timeline'],[])
+            self.request('DELETE',f"/api/v1/coffees/{coffee['id']}",headers=auth)
+
     def test_seed_and_idempotent_initialization(self):
         server.init_db()
         status, coffees = self.request('GET', '/api/coffees')

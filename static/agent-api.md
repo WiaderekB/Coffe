@@ -181,3 +181,18 @@ Timemore setting into an Ode setting. Adding a recipe does not change physical m
 `static/config.json` contains the shipped grinder presets, aliases, scales and
 labels for the four supported brewing categories. It contains no collection data
 or secrets; custom user grinders are stored separately and synced through `/grinders`.
+
+### Brewing timeline
+Recipes support an optional `timeline` array (up to 100 entries), sorted by start.
+Each entry has `start` (m:ss), optional `end` (m:ss, >= start), `action` and optional
+`detail` (up to 300 characters). Actions: `pour`, `stir`, `wait`, `press`, `dilute`,
+`serve`, `other` (requires detail). Water actions `pour` and `dilute` require
+`amount` (0.1–10000 g). All times are elapsed since brewing began.
+Timeline is authoritative: `pours` is derived from `pour` actions and, when nonempty,
+must total `volume`. Dilution is separate. If `aeropress` is present, its legacy
+press times/dilution are derived from timeline. PATCH replaces the entire timeline;
+it does not merge entries. Updating only legacy pours or pressing fields will not
+override an existing timeline. To return to a pour schedule, PUT a recipe without
+timeline. Existing recipes without timeline retain their original data.
+Use steps for equipment preparation rather than duplicating timed actions.
+See examples/aeropress.json and .md for equivalent examples.

@@ -21,6 +21,9 @@
 
 ![Moja kawa recipe view with grinder memory, brewing parameters and pour schedule](docs/images/recipe-desktop.jpg)
 
+
+AeroPress and French press recipes use an editable brewing timeline: pouring, stirring, waiting, pressing and dilution with elapsed start/end times. JSON, Markdown, offline sync and the agent API share the same optional `timeline` format; see [the example](examples/aeropress.md). Existing recipes remain compatible.
+
 ## A recipe book built around the coffee
 
 **Coffee → serving size → recipe.** One coffee can have several independently tuned recipes for different water volumes or brewing methods. Water, coffee dose, grinder setting, temperature, pours and preparation stay together in one view.

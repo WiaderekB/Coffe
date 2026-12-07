@@ -102,6 +102,19 @@ Dodatkowe młynki i metody:
 - Opcjonalne brewer: pour_over, aeropress, french_press lub other. method pozostaje opisem wariantu, np. „4:6” lub „AeroPress”. dripper oznacza sprzęt, także AeroPress lub French press.
 - Dla AeroPress ustaw brewer: "aeropress". Opcjonalny obiekt aeropress zawiera position (standard lub inverted), press_start (tekst, np. "1:30"), press_duration (tekst, np. "0:30") i dilution (liczba gramów dolewki po parzeniu, 0–10000). Nie zgaduj tych parametrów. Pominięte pola obiektu mają wartości standard / "" / "" / 0. Jeśli nie znasz ułożenia, pomiń cały obiekt lub zapytaj użytkownika.
 - volume oznacza wyłącznie wodę do parzenia. Dolewka aeropress.dilution jest osobna i nie wchodzi do sumy pours. Proporcja w aplikacji odnosi się do volume/dose. Gotowy napar podaj w yield tylko, jeśli jest znany.
-- Harmonogram pours jest opcjonalny również dla AeroPress i French press. Mieszanie, czekanie i przeciskanie umieszczaj w steps; do pours trafia wyłącznie dolana woda.
+- Dla AeroPress i French press zapisuj przebieg parzenia w timeline, a steps pozostaw na przygotowanie sprzętu. Nie powtarzaj działań w obu miejscach.
 - Markdown po nagłówku przepisu może zawierać: „Sposób parzenia: aeropress”, „Ułożenie: standard”, „Przeciskanie od: 1:30”, „Czas przeciskania: 0:30” i „Dolewka: 50 g”. Wartości position i brewer pozostają identyfikatorami angielskimi.
 - Pełne przykłady AeroPress: examples/aeropress.json i examples/aeropress.md w repozytorium. To przykłady formatu, nie uniwersalne zalecenia parzenia.
+
+### Oś czasu parzenia
+Dla AeroPress i French press używaj opcjonalnej tablicy `timeline` (do 100 działań).
+Każdy wpis: `{"start":"1:30","end":"2:00","action":"press","detail":""}`.
+Czasy od początku parzenia mają format m:ss; end można pominąć przy pojedynczej czynności.
+Działania: pour (zalewanie), stir (mieszanie), wait (czekanie), press (przeciskanie / opuszczanie tłoka), dilute (dolewka), serve (przelanie naparu), other (wymaga detail).
+Dla pour i dilute podaj amount w gramach (0,1–10000). detail to opcjonalny opis do 300 znaków.
+Koniec nie może poprzedzać początku. Aplikacja porządkuje wpisy chronologicznie.
+Timeline zastępuje pours: aplikacja wylicza zalania z działań pour; ich suma musi równać się volume, jeśli występują. Dolewki dilute nie wchodzą do volume.
+Jeśli podajesz obiekt aeropress wraz z timeline, zostaw w nim position; czasy przeciskania i dolewka wynikają z timeline.
+Nie wymyślaj czasów. Jeśli nie znasz przebiegu, zachowaj opis w steps lub zapytaj użytkownika.
+W Markdown użyj sekcji `### Oś czasu` i tabeli `Od | Do | Działanie | Ilość (g) | Opis`.
+Przykłady: examples/aeropress.json i examples/aeropress.md.

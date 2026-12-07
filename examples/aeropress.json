@@ -15,15 +15,45 @@
           "temperature": 90,
           "grind": "Fellow Ode 2 · 3 + 1",
           "duration": "2:00",
-          "pours": [{"time": "0:00", "amount": 200}],
           "aeropress": {
-            "position": "standard",
-            "press_start": "1:30",
-            "press_duration": "0:30",
-            "dilution": 50
+            "position": "standard"
           },
           "steps": [],
-          "notes": "Dolewka jest osobna od wody użytej do parzenia."
+          "notes": "Dolewka jest osobna od wody użytej do parzenia.",
+          "timeline": [
+            {
+              "start": "0:00",
+              "end": "0:15",
+              "action": "pour",
+              "amount": 200,
+              "detail": ""
+            },
+            {
+              "start": "0:15",
+              "end": "0:25",
+              "action": "stir",
+              "detail": ""
+            },
+            {
+              "start": "0:25",
+              "end": "1:30",
+              "action": "wait",
+              "detail": ""
+            },
+            {
+              "start": "1:30",
+              "end": "2:00",
+              "action": "press",
+              "detail": ""
+            },
+            {
+              "start": "2:00",
+              "end": "",
+              "action": "dilute",
+              "amount": 50,
+              "detail": ""
+            }
+          ]
         }
       ]
     }

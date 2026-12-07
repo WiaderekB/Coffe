@@ -1,3 +1,4 @@
+import {validateTimeline,timelinePours,seconds,clock} from './timeline.js';
 export const ACCENTS = {rose:'Różowy',lime:'Pistacjowy',sky:'Błękitny',honey:'Miodowy',lavender:'Lawendowy'};
 export const COFFEE_FIELDS = {roaster:'Palarnia',country:'Kraj pochodzenia',region:'Region',variety:'Odmiana',process:'Obróbka',roast:'Stopień palenia',tasting_notes:'Nuty smakowe'};
 export function defaultAccent(coffeeId = 1) { return Object.keys(ACCENTS)[(coffeeId-1) % Object.keys(ACCENTS).length] || 'rose'; }
@@ -33,6 +34,10 @@ export function aeropressData(data={}) {
 }
 export function recipe(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) throw Error('Nieprawidłowy przepis.');
+  if (data.timeline !== undefined) {
+    const timeline = validateTimeline(data.timeline);
+    data = {...data,timeline,pours:timelinePours(timeline)};
+  }
   const result = {volume:number(data.volume,'Woda',1,10000),dose:number(data.dose,'Kawa',.1,1000),temperature:number(data.temperature,'Temperatura',1,100)};
   for (const key of ['grind','dripper','method','duration','yield','notes']) result[key] = text(data[key] ?? '',key,false,key === 'notes' ? 10000 : 300);
   if (!Array.isArray(data.pours ?? []) || (data.pours?.length ?? 0) > 50) throw Error('Maksymalnie 50 zalań.');
@@ -47,7 +52,15 @@ export function recipe(data) {
   if (data.aeropress !== undefined) {
     if (brewerType(data) !== 'aeropress') throw Error('Pola AeroPress wymagają metody AeroPress.');
     result.aeropress = aeropressData(data.aeropress);
+    if (data.timeline !== undefined) {
+      const presses = data.timeline.filter(s => s.action === 'press');
+      result.aeropress.press_start = presses[0]?.start || '';
+      result.aeropress.press_duration = presses.length === 1 && presses[0].end ? clock(seconds(presses[0].end)-seconds(presses[0].start)) : '';
+      result.aeropress.dilution = data.timeline.filter(s => s.action === 'dilute').reduce((n,s) => n+s.amount,0);
+      if (result.aeropress.dilution > 10000) throw Error('Dolewka: maksymalnie 10000 g.');
+    }
   }
+  if (data.timeline !== undefined) result.timeline = data.timeline;
   return result;
 }
 export function coffee(data) {
@@ -85,11 +98,18 @@ function parseMarkdown(source, selectedName) {
       if (!current && selectedName) { current = {name:selectedName,description:'',recipes:[]}; coffees.push(current); }
       if (!current) throw Error('Markdown musi zaczynać się od # Kawa: nazwa.');
       r = {volume:numeric(match[1]),pours:[],steps:[],notes:''}; current.recipes.push(r); section = '';
-    } else if ((match = line.match(/^### (Zalania|Przygotowanie|Uwagi)$/i))) section = match[1].toLowerCase();
+    } else if ((match = line.match(/^### (Zalania|Oś czasu|Przygotowanie|Uwagi)$/i))) section = match[1].toLowerCase();
     else if (current && !r && (match = line.match(/^([^:]+):\s*(.*)$/))) {
       const key = coffeeFields[match[1].toLowerCase()];
       if (!key) throw Error(`Nieznane pole kawy: ${match[1]}.`);
       current[key] = match[2];
+    }
+    else if (r && section === 'oś czasu') {
+      r.timeline ||= [];
+      if (/^\|?\s*(Od|:?-{2,})/i.test(line)) continue;
+      const cells = line.replace(/^\|/,'').replace(/\|$/,'').split('|').map(c => c.trim());
+      if (cells.length !== 5) throw Error('Oś czasu: Od | Do | Działanie | Ilość (g) | Opis.');
+      r.timeline.push({start:cells[0],end:cells[1],action:cells[2],amount:numeric(cells[3]),detail:cells[4]});
     }
     else if (r && section === 'zalania') {
       if (/^\|?\s*(Czas|:?-{2,})/i.test(line)) continue;

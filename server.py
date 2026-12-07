@@ -1,4 +1,5 @@
 """Small, dependency-free coffee recipe server."""
+import re
 from contextlib import contextmanager
 import hmac
 import hashlib
@@ -144,7 +145,38 @@ def number(value, name, minimum, maximum):
     return value
 
 
+def validate_timeline(value):
+    if not isinstance(value, list) or len(value) > 100:
+        raise ValueError('Maksymalnie 100 działań.')
+    def seconds(value):
+        if not isinstance(value, str) or not re.fullmatch(r'\d{1,3}:[0-5]\d', value, flags=re.ASCII):
+            raise ValueError('Podaj czas w formacie m:ss.')
+        minute, second = map(int, value.split(':'))
+        return minute * 60 + second
+    def clock(value):
+        return f'{value // 60}:{value % 60:02d}'
+    result = []
+    for step in value:
+        if not isinstance(step, dict) or step.get('action') not in ('pour', 'stir', 'wait', 'press', 'dilute', 'serve', 'other'):
+            raise ValueError('Nieznane działanie.')
+        start = seconds(step.get('start'))
+        end = seconds(step['end']) if step.get('end') else None
+        if end is not None and end < start:
+            raise ValueError('Koniec działania musi być po początku.')
+        item = {'start': clock(start), 'end': clock(end) if end is not None else '', 'action': step['action'],
+                'detail': string(step.get('detail', ''), 'opis działania', step['action'] == 'other', 300)}
+        if step['action'] in ('pour', 'dilute'):
+            item['amount'] = number(step.get('amount'), 'ilość wody', .1, 10000)
+        result.append(item)
+    return sorted(result, key=lambda item: seconds(item['start']))
+
+
 def validate_recipe(data):
+    if 'timeline' in data:
+        timeline = validate_timeline(data['timeline'])
+        data = data | {'timeline': timeline, 'pours': [
+            {'time': step['start'] + ('–' + step['end'] if step['end'] else ''), 'amount': step['amount']}
+            for step in timeline if step['action'] == 'pour']}
     result = {key: number(data.get(key), label, low, high) for key, label, low, high in [
         ('volume', 'woda', 1, 10000), ('dose', 'kawa', 0.1, 1000), ('temperature', 'temperatura', 1, 100)]}
     for key in ['grind', 'dripper', 'method', 'duration', 'yield', 'notes']:
@@ -177,6 +209,20 @@ def validate_recipe(data):
             'press_start': string(aero.get('press_start', ''), 'początek przeciskania', limit=100),
             'press_duration': string(aero.get('press_duration', ''), 'czas przeciskania', limit=100),
             'dilution': number(aero.get('dilution', 0), 'dolewka', 0, 10000)}
+    if 'timeline' in data and 'aeropress' in result:
+        presses = [step for step in data['timeline'] if step['action'] == 'press']
+        aero = result['aeropress']
+        aero['press_start'] = presses[0]['start'] if presses else ''
+        aero['press_duration'] = ''
+        if len(presses) == 1 and presses[0]['end']:
+            def seconds(value):
+                minute, second = map(int, value.split(':'))
+                return minute * 60 + second
+            duration = seconds(presses[0]['end']) - seconds(presses[0]['start'])
+            aero['press_duration'] = f'{duration // 60}:{duration % 60:02d}'
+        aero['dilution'] = number(sum(step['amount'] for step in data['timeline'] if step['action'] == 'dilute'), 'dolewka', 0, 10000)
+    if 'timeline' in data:
+        result['timeline'] = data['timeline']
     return result
 
 
@@ -471,7 +517,7 @@ class Handler(SimpleHTTPRequestHandler):
                 for part in parts[2:]:
                     if part.isdigit() and (len(part) > 16 or not 1 <= int(part) < 2**53):
                         return self.respond(404, {'error': 'Nie znaleziono.'})
-                fields = {'grinders', 'revision'} if parts == ['api', 'grinders'] else set(('name', 'description', 'accent', *COFFEE_FIELDS)) if parts[:2] == ['api', 'coffees'] and len(parts) <= 3 else set(SEED) | {'brewer', 'aeropress'}
+                fields = {'grinders', 'revision'} if parts == ['api', 'grinders'] else set(('name', 'description', 'accent', *COFFEE_FIELDS)) if parts[:2] == ['api', 'coffees'] and len(parts) <= 3 else set(SEED) | {'brewer', 'aeropress', 'timeline'}
                 unknown = set(data) - (set() if method == 'DELETE' else fields)
                 if unknown:
                     raise ValueError('Nieznane pola: ' + ', '.join(sorted(unknown)))

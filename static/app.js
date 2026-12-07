@@ -1,3 +1,4 @@
+import {ACTIONS,timelineForRecipe} from './timeline.js';
 import {grinderKey, parseGrind, clickSetting, grinderStatus, grinderScale, configureGrinders} from './grinder.js';
 import * as Store from './store.js';
 import {recipe as validateRecipe, coffee as validateCoffee, parseImport, mergeImport, id, ACCENTS, COFFEE_FIELDS, coffeeInfo, coffeeKey, removeCoffee, BREWERS, brewerType, aeropressData} from './core.js';
@@ -85,7 +86,7 @@ function recipeView(r) {
     ${grinderCard(r)}
     <div class="stats"><div class="stat"><span>KAWA</span><strong>${fmt(r.dose)}<small> g</small></strong></div><div class="stat"><span>WODA</span><strong>${fmt(r.volume)}<small> g</small></strong></div><div class="stat"><span>TEMP.</span><strong>${fmt(r.temperature)}<small> °C</small></strong></div><div class="stat"><span>PROPORCJA</span><strong>1:${fmt(r.volume/r.dose)}</strong></div></div>
     <div class="equipment">${[[type === 'pour_over' ? 'Dripper' : 'Sprzęt',r.dripper],['Czas',r.duration],['Napar',r.yield]].filter(([,v]) => v).map(([k,v]) => `<span>${k}: <b>${esc(v)}</b></span>`).join('')}</div>
-    <div class="recipe-columns ${type !== 'pour_over' && !aero && !r.pours.length && !r.duration ? 'single' : ''}"><section class="panel" ${type !== 'pour_over' && !aero && !r.pours.length && !r.duration ? 'hidden' : ''}><h2>${type === 'pour_over' ? 'Zalania' : 'Parzenie'}</h2>${aero ? `<dl class="brew-facts"><div><dt>Ułożenie</dt><dd>${aero.position === 'inverted' ? 'Odwrócone' : 'Klasyczne'}</dd></div>${aero.press_start ? `<div><dt>Przeciskanie od</dt><dd>${esc(aero.press_start)}</dd></div>` : ''}${aero.press_duration ? `<div><dt>Przeciskanie</dt><dd>${esc(aero.press_duration)}</dd></div>` : ''}${aero.dilution ? `<div><dt>Dolewka po parzeniu</dt><dd>${fmt(aero.dilution)} g</dd></div>` : ''}</dl>` : ''}${r.pours.length ? `<table><thead><tr><th scope="col">CZAS</th><th scope="col">DOLEJ</th><th scope="col">SUMA</th></tr></thead><tbody>${r.pours.map(p => {total += p.amount; return `<tr><td>${esc(p.time)}</td><td>${fmt(p.amount)} g</td><td>${fmt(total)} g</td></tr>`;}).join('')}${r.duration ? `<tr class="finish"><td>${esc(r.duration)}</td><td colspan="2">Koniec parzenia</td></tr>` : ''}</tbody></table>` : aero ? '' : type !== 'pour_over' ? (r.duration ? `<p class="intro">Czas: ${esc(r.duration)}</p>` : '') : '<p class="intro">Bez podziału na zalania.</p>'}</section><div class="instructions">${r.steps.length ? `<details class="panel"><summary>Przygotowanie <small>${r.steps.length} kroków</small></summary><ol class="steps">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol></details>` : ''}${r.notes ? `<details class="panel"><summary>Uwagi</summary><div class="notes">${esc(r.notes)}</div></details>` : ''}</div></div></section>`;
+    <div class="recipe-columns"><section class="panel"><h2>${type === 'pour_over' && r.timeline === undefined ? 'Zalania' : 'Parzenie'}</h2>${type !== 'pour_over' || r.timeline !== undefined ? `${aero ? `<p class="brew-position">${aero.position === 'inverted' ? 'Odwrócony AeroPress' : 'Klasyczny AeroPress'}</p>` : ''}<ol class="brew-timeline">${timelineForRecipe(r).map(step => `<li><time>${esc(step.start || '—')}${step.end ? `<span>–${esc(step.end)}</span>` : ''}</time><div><strong>${esc(type === 'french_press' && step.action === 'press' ? 'Opuść tłok' : ACTIONS[step.action])}</strong>${step.amount ? `<b>${fmt(step.amount)} g</b>` : ''}${step.detail ? `<p>${esc(step.detail)}</p>` : ''}</div></li>`).join('')}</ol>${!timelineForRecipe(r).length ? button('Dodaj działania','edit-recipe','subtle small') : ''}` : r.pours.length ? `<table><thead><tr><th scope="col">CZAS</th><th scope="col">DOLEJ</th><th scope="col">SUMA</th></tr></thead><tbody>${r.pours.map(p => {total += p.amount; return `<tr><td>${esc(p.time)}</td><td>${fmt(p.amount)} g</td><td>${fmt(total)} g</td></tr>`;}).join('')}${r.duration ? `<tr class="finish"><td>${esc(r.duration)}</td><td colspan="2">Koniec parzenia</td></tr>` : ''}</tbody></table>` : aero ? '' : type !== 'pour_over' ? (r.duration ? `<p class="intro">Czas: ${esc(r.duration)}</p>` : '') : '<p class="intro">Bez podziału na zalania.</p>'}</section><div class="instructions">${r.steps.length ? `<details class="panel"><summary>Przygotowanie <small>${r.steps.length} kroków</small></summary><ol class="steps">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol></details>` : ''}${r.notes ? `<details class="panel"><summary>Uwagi</summary><div class="notes">${esc(r.notes)}</div></details>` : ''}</div></div></section>`;
 }
 function grinderSyncLabel() {
   return {loading:'Odczytuję pamięć…',saved:'Pamięć młynka zsynchronizowana.',syncing:'Synchronizuję ustawienie…',pending:'Zapisano na urządzeniu. Czeka na synchronizację.',offline:'Ostatnie zapamiętane ustawienie · offline.',conflict:'Dwa urządzenia zapisały różne ustawienia.',auth:'Zaloguj się ponownie, aby wysłać ustawienie.',rejected:'Nie udało się zsynchronizować ustawienia. Spróbuj ponownie.'}[Store.grinderSyncStatus] || '';
@@ -303,13 +304,16 @@ function recipeGrinderFields(recipe) {
 }
 function scaleLabel(scale,value) {return scale.type === 'clicks' ? String(value) : scale.format(value);}
 
+function timelineRow(step={start:'0:00',end:'',action:'pour',detail:''}) {
+  return `<div class="timeline-row"><label>Od<input name="action-start" value="${esc(step.start)}" placeholder="0:00" inputmode="decimal" required pattern="[0-9]{1,3}:[0-5][0-9]"></label><label>Do<input name="action-end" value="${esc(step.end)}" placeholder="—" inputmode="decimal" pattern="[0-9]{1,3}:[0-5][0-9]"></label><label class="timeline-action">Działanie<select name="action-kind">${Object.entries(ACTIONS).map(([key,label]) => `<option value="${key}" ${step.action === key ? 'selected' : ''}>${label}</option>`).join('')}</select></label><label class="timeline-amount" ${['pour','dilute'].includes(step.action) ? '' : 'hidden'}>Woda (g)<input name="action-amount" value="${step.amount ?? ''}" type="number" min="0.1" max="10000" step="0.1" inputmode="decimal"></label><label class="timeline-detail">Opis<input name="action-detail" value="${esc(step.detail)}" maxlength="300" placeholder="Opcjonalnie"></label><button type="button" class="remove-pour" data-remove-action aria-label="Usuń działanie">×</button></div>`;
+}
 function recipeEditor(coffee,r) {
   const recipe = r || {};
   const type = brewerType(recipe), aero = aeropressData(recipe.aeropress);
   openEditor(`<h2>${r ? 'Edytuj przepis' : 'Nowy przepis'}</h2><p class="intro">${esc(coffee.name)}</p><form id="recipe-form"><label class="form-section">Sposób parzenia<select name="brewer">${Object.entries(appConfig.brewers).map(([key,label]) => `<option value="${key}" ${key === type ? 'selected' : ''}>${esc(label)}</option>`).join('')}</select></label><div class="form-grid">${field('Woda (g / ml) *','volume',recipe.volume,'type="number" inputmode="decimal" min="1" max="10000" step="0.1" required placeholder="500"')}${field('Kawa (g) *','dose',recipe.dose,'type="number" inputmode="decimal" min="0.1" max="1000" step="0.1" required placeholder="30"')}${field('Temperatura (°C) *','temperature',recipe.temperature,'type="number" inputmode="decimal" min="1" max="100" step="0.1" required placeholder="91"')}${field('Metoda','method',recipe.method,'maxlength="300" placeholder="4:6"')}${recipeGrinderFields(recipe)}</div>
     <details class="form-extra"><summary>Sprzęt, czas i napar</summary><div class="form-grid">${field('Sprzęt','dripper',recipe.dripper,'maxlength="300" placeholder="Hario V60 02"')}${field('Docelowy czas','duration',recipe.duration,'maxlength="300" placeholder="4:00–4:40"')}${field('Gotowy napar','yield',recipe.yield,'maxlength="300" placeholder="440–450 ml"')}</div></details>
-    <fieldset id="aeropress-options" class="brew-options" ${type !== 'aeropress' ? 'hidden' : ''}><legend>AeroPress</legend><div class="form-grid"><label>Ułożenie<select name="aero-position"><option value="standard" ${aero.position === 'standard' ? 'selected' : ''}>Klasyczne</option><option value="inverted" ${aero.position === 'inverted' ? 'selected' : ''}>Odwrócone</option></select></label>${field('Przeciskanie od','aero-start',aero.press_start,'maxlength="100" placeholder="1:30"')}${field('Czas przeciskania','aero-duration',aero.press_duration,'maxlength="100" placeholder="0:30"')}${field('Dolewka po parzeniu (g)','aero-dilution',aero.dilution,'type="number" min="0" max="10000" step="0.1" inputmode="decimal"')}</div></fieldset>
-    <h3 class="form-section">Zalania</h3><div id="pours">${(recipe.pours || []).map(pourRow).join('')}</div><button class="button subtle small" type="button" id="add-pour">＋ Zalanie</button><p class="help" id="pour-total"></p>
+    <fieldset id="aeropress-options" class="brew-options" ${type !== 'aeropress' ? 'hidden' : ''}><legend>AeroPress</legend><div class="form-grid"><label>Ułożenie<select name="aero-position"><option value="standard" ${aero.position === 'standard' ? 'selected' : ''}>Klasyczne</option><option value="inverted" ${aero.position === 'inverted' ? 'selected' : ''}>Odwrócone</option></select></label></div></fieldset>
+    <div id="pours-editor"><h3 class="form-section">Zalania</h3><div id="pours">${(recipe.pours || []).map(pourRow).join('')}</div><button class="button subtle small" type="button" id="add-pour">＋ Zalanie</button><p class="help" id="pour-total"></p></div><div id="timeline-editor"><h3 class="form-section">Oś czasu</h3><div id="timeline-rows">${timelineForRecipe(recipe).map(timelineRow).join('')}</div><button class="button subtle small" type="button" id="add-action">＋ Działanie</button></div>
     <label class="form-section">Przygotowanie<textarea name="steps" rows="4" placeholder="Każdy krok w osobnej linii">${esc((recipe.steps || []).join('\n'))}</textarea></label>
     <label class="form-section">Uwagi<textarea name="notes" maxlength="10000" rows="2">${esc(recipe.notes)}</textarea></label>${formEnd(!!r,'recipe')}`);
   const form = document.querySelector('#recipe-form');
@@ -327,8 +331,28 @@ function recipeEditor(coffee,r) {
     form.elements['grinder-custom'].required = form.elements['grinder-model'].value === '__custom';
     renderSetting();
   };
+  const timelineMode = () => form.elements.brewer.value !== 'pour_over' || recipe.timeline !== undefined;
+  document.querySelector('#add-action').onclick = () => {
+    if (form.querySelectorAll('.timeline-row').length >= 100) return toast('Maksymalnie 100 działań.');
+    const lastRow = form.querySelector('.timeline-row:last-child');
+    const last = lastRow?.querySelector('[name="action-end"]').value || lastRow?.querySelector('[name="action-start"]').value || '0:00';
+    document.querySelector('#timeline-rows').insertAdjacentHTML('beforeend',timelineRow({start:last,end:'',action:lastRow ? 'wait' : 'pour',amount:lastRow ? undefined : Number(form.elements.volume.value) || undefined,detail:''}));
+    form.querySelector('.timeline-row:last-child option[value="press"]').textContent = form.elements.brewer.value === 'french_press' ? 'Opuść tłok' : ACTIONS.press;
+  };
+  form.addEventListener('click',event => {event.target.closest('[data-remove-action]')?.closest('.timeline-row').remove();});
+  form.addEventListener('change',event => {
+    if (event.target.name !== 'action-kind') return;
+    const row = event.target.closest('.timeline-row'), water = ['pour','dilute'].includes(event.target.value);
+    row.querySelector('.timeline-amount').hidden = !water;
+    row.querySelector('[name="action-amount"]').disabled = !water;
+  });
   const updateBrewer = () => {
+    for (const [selector,active] of [['#pours-editor',!timelineMode()],['#timeline-editor',timelineMode()]]) {
+      const container = form.querySelector(selector); container.hidden = !active;
+      container.querySelectorAll('input,select').forEach(input => input.disabled = !active || (input.name === 'action-amount' && input.closest('label').hidden));
+    }
     const active = form.elements.brewer.value === 'aeropress';
+    form.querySelectorAll('[name="action-kind"] option[value="press"]').forEach(option => option.textContent = form.elements.brewer.value === 'french_press' ? 'Opuść tłok' : ACTIONS.press);
     document.querySelector('#aeropress-options').hidden = !active;
     document.querySelectorAll('#aeropress-options input,#aeropress-options select').forEach(input => input.disabled = !active);
   };
@@ -357,8 +381,11 @@ function recipeEditor(coffee,r) {
       data.grind = setting ? model() ? `${model()} · ${setting}` : setting : '';
       if (original && grinderKey(original.name) === grinderKey(model()) && original.setting === setting) data.grind = recipe.grind;
       if (data.brewer === 'aeropress') data.aeropress = {
-        position:form.elements['aero-position'].value,press_start:form.elements['aero-start'].value,
-        press_duration:form.elements['aero-duration'].value,dilution:Number(form.elements['aero-dilution'].value || 0)};
+        position:form.elements['aero-position'].value};
+      if (timelineMode()) data.timeline = [...form.querySelectorAll('.timeline-row')].map(row => ({
+        start:row.querySelector('[name="action-start"]').value,end:row.querySelector('[name="action-end"]').value,
+        action:row.querySelector('[name="action-kind"]').value,amount:Number(row.querySelector('[name="action-amount"]').value),
+        detail:row.querySelector('[name="action-detail"]').value}));
       const clean = validateRecipe(data), recipeId = r?.id || id();
       await Store.edit(all => {
         const target = requireCoffee(all,coffee.id);

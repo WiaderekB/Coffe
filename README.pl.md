@@ -6,6 +6,9 @@ Prosty przepiśnik PWA: **kawa → objętość → przepis**. Polski interfejs, 
 
 Kawy i przepisy można dodawać, edytować i usuwać w aplikacji. Każdy wariant ma własne proporcje, mielenie, temperaturę, plan zalewania, kroki oraz uwagi. Ilość wody i gotowego naparu są osobnymi polami. Można zapisać kilka metod dla tej samej objętości. Pierwsze uruchomienie dodaje Parallel 12 / 500 ml z dostarczonym przepisem 4:6; późniejsze uruchomienia nie przywracają usuniętych danych.
 
+
+Przepisy AeroPress i French press obsługują edytowalną oś czasu: zalewanie, mieszanie, czekanie, przeciskanie i dolewkę z czasem od–do. Opcjonalne pole `timeline` działa w JSON, Markdown, synchronizacji offline i API. Zobacz [przykład](examples/aeropress.md). Starsze przepisy pozostają zgodne.
+
 ## Coolify
 
 1. Wypchnij to repozytorium do swojego serwera Git.

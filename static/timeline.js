@@ -1,0 +1,43 @@
+export const ACTIONS = {pour:'Zalej wodą',stir:'Zamieszaj',wait:'Poczekaj',press:'Przeciskaj',dilute:'Dolej wody',serve:'Przelej napar',other:'Działanie'};
+export function seconds(value) {
+  return typeof value === 'string' && /^\d{1,3}:[0-5]\d$/.test(value) ? Number(value.split(':')[0])*60+Number(value.split(':')[1]) : null;
+}
+export function clock(value) { return `${Math.floor(value/60)}:${String(value%60).padStart(2,'0')}`; }
+export function validateTimeline(value) {
+  if (!Array.isArray(value) || value.length > 100) throw Error('Maksymalnie 100 działań.');
+  return value.map(step => {
+    if (!step || !Object.hasOwn(ACTIONS,step.action)) throw Error('Wybierz działanie.');
+    const start = seconds(step.start), end = step.end ? seconds(step.end) : null;
+    if (start === null || (step.end && (end === null || end < start))) throw Error('Podaj czas od–do w formacie m:ss.');
+    const detail = step.detail ?? '';
+    if (typeof detail !== 'string' || detail.length > 300 || (step.action === 'other' && !detail.trim())) throw Error('Uzupełnij opis działania (do 300 znaków).');
+    const result = {start:clock(start),end:end === null ? '' : clock(end),action:step.action,detail:detail.trim()};
+    if (['pour','dilute'].includes(step.action)) {
+      if (typeof step.amount !== 'number' || !Number.isFinite(step.amount) || step.amount < .1 || step.amount > 10000) throw Error('Podaj ilość wody od 0,1 do 10000 g.');
+      result.amount = step.amount;
+    }
+    return result;
+  }).sort((a,b) => seconds(a.start)-seconds(b.start));
+}
+export function timelinePours(timeline) {
+  return timeline.filter(s => s.action === 'pour').map(s => ({time:s.start+(s.end ? '–'+s.end : ''),amount:s.amount}));
+}
+// Older recipes retain their stored shape. Only known timings are converted for display.
+export function timelineForRecipe(recipe) {
+  if (recipe.timeline !== undefined) return recipe.timeline;
+  const rows = [];
+  for (const pour of recipe.pours || []) {
+    const [start,end=''] = pour.time.split(/\s*[–-]\s*/);
+    if (seconds(start) !== null && (!end || seconds(end) !== null)) rows.push({start,end,action:'pour',amount:pour.amount,detail:''});
+    else rows.push({start:'',end:'',action:'pour',amount:pour.amount,detail:pour.time});
+  }
+  const aero = recipe.aeropress;
+  if (aero && seconds(aero.press_start) !== null) {
+    const start = seconds(aero.press_start), duration = seconds(aero.press_duration);
+    const last = rows.at(-1), previous = last && seconds(last.end);
+    if (previous !== null && previous !== undefined && previous < start) rows.push({start:clock(previous),end:clock(start),action:'wait',detail:''});
+    rows.push({start:clock(start),end:duration === null ? '' : clock(start+duration),action:'press',detail:''});
+  }
+  if (aero?.dilution) rows.push({start:rows.at(-1)?.end || '',end:'',action:'dilute',amount:aero.dilution,detail:''});
+  return rows;
+}
