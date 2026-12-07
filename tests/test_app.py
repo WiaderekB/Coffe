@@ -223,6 +223,27 @@ class AppTests(unittest.TestCase):
             self.assertEqual(self.request('POST', '/api/v1/grinders', data, auth)[0], 200)
             self.assertEqual(self.request('POST', '/api/v1/grinders', {'grinders':[], 'revision':self.request('GET', '/api/v1/grinders', headers=auth)[1]['revision']}, auth)[0],200)
 
+    def test_aeropress_api_roundtrip_partial_update_and_validation(self):
+        data = {'volume':200,'dose':15,'temperature':90,'brewer':'aeropress','grind':'Fellow Ode 2 · 3 + 1',
+                'aeropress':{'position':'standard','press_start':'1:30','press_duration':'0:30','dilution':50}}
+        with patch.object(server, 'API_TOKEN', 'equipment-agent-'*4):
+            auth = {'Authorization':'Bearer '+server.API_TOKEN}
+            coffee = self.request('POST','/api/v1/coffees',{'name':'AP API QA'},auth)[1]['data']
+            path = f"/api/v1/coffees/{coffee['id']}/recipes"
+            status, created = self.request('POST',path,data,auth)
+            self.assertEqual(status,201)
+            recipe_path = f"/api/v1/recipes/{created['data']['id']}"
+            self.assertEqual(self.request('GET',recipe_path,headers=auth)[1]['aeropress'],data['aeropress'])
+            self.assertEqual(self.request('PATCH',recipe_path,{'aeropress':{'press_duration':'0:45'}},auth)[0],200)
+            changed = self.request('GET',recipe_path,headers=auth)[1]
+            self.assertEqual(changed['aeropress']['dilution'],50)
+            self.assertEqual(changed['aeropress']['press_start'],'1:30')
+            self.assertEqual(changed['aeropress']['press_duration'],'0:45')
+            for bad in [{'brewer':'oops'},{'brewer':'pour_over'}, {'aeropress':None}, {'aeropress':{'dilution':-1}}, {'aeropress':{'position':'sideways'}}]:
+                self.assertEqual(self.request('POST',path,data | bad,auth)[0],400)
+            self.assertEqual(self.request('GET',recipe_path,headers=auth)[1]['aeropress']['press_duration'],'0:45')
+            self.assertEqual(self.request('DELETE',f"/api/v1/coffees/{coffee['id']}",headers=auth)[0],200)
+
     def test_seed_and_idempotent_initialization(self):
         server.init_db()
         status, coffees = self.request('GET', '/api/coffees')

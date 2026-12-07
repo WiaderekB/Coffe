@@ -178,7 +178,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 setInterval(() => { if (document.visibilityState === 'visible') void sync(); }, 30000);
 
 
-export async function saveGrinder(name,setting) {
+export async function saveGrinder(name,setting,{create=false}={}) {
   name = name.trim(); setting = setting.trim();
   if (!name || name.length > 120 || !setting || setting.length > 180) throw Error('Podaj nazwę młynka i jego ustawienie.');
   if (access !== 'ready') throw Error('Najpierw zaloguj się w aplikacji.');
@@ -186,6 +186,7 @@ export async function saveGrinder(name,setting) {
     const next = structuredClone(old || {grinders:[],revision:null});
     if (next.conflict) throw Error('Najpierw porównaj ustawienia z drugim urządzeniem.');
     const item = next.grinders.find(item => grinderKey(item.name) === grinderKey(name));
+    if (item && create) throw Error('Ten młynek już istnieje. Wybierz go na liście.');
     if (item) item.setting = setting;
     else next.grinders.push({name,setting});
     if (next.grinders.length > 20) throw Error('Maksymalnie 20 młynków.');

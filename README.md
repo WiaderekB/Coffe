@@ -173,6 +173,30 @@ Start with the **[agent guide](static/agent-api.md)** and **[OpenAPI specificati
 
 Writes use the same storage and conflict protection as the PWA. Recipe changes appear in collection history. Use the returned `ETag` in `If-Match` to reject stale writes. The agent token grants full access to the shared collection and is independent of the browser session; replacing it and redeploying revokes the old token. See the agent guide for the distinction between file-import JSON and API request bodies.
 
+## Equipment configuration and alternative brewing
+
+**Więcej → Młynki → Dodaj młynek** adds another grinder. Saved models have independent,
+synchronised settings. Choose a model and its target setting in the recipe editor;
+existing free-text grind descriptions remain supported.
+
+The Fellow Ode 2 preset uses [Fellow's 31 dial positions](https://fellowproducts.com/collections/grinders/products/ode-brew-grinder-gen-2):
+`4 → 4 + 1 → 4 + 2 → 5`. Intermediate marks are preserved when stepping or comparing
+settings; they are not treated as Timemore click counts. No current physical
+setting is guessed when a grinder is added.
+
+The recipe editor supports pour-over/V60, AeroPress, French press and other methods.
+AeroPress has optional position, pressing start/duration and post-brew dilution
+fields. Brewing water and dilution are separate; the displayed ratio uses brewing
+water. The [JSON](examples/aeropress.json) and [Markdown](examples/aeropress.md)
+examples demonstrate the format, not a recommended recipe.
+
+[static/config.json](static/config.json) configures the supplied model presets,
+aliases and scales plus labels for the four supported brewing categories. Click
+scales define `min`, `max` and `suffix`; stepped scales define `min`, `max` and
+`subdivisions`. A setting `4 + 1` is one subdivision after 4. Custom physical grinder
+settings belong in the app, not this public configuration file. Redeploy after
+changing configuration and bump the service-worker cache for installed clients.
+
 ## Backups and limits
 
 Back up the persistent SQLite volume. For a consistent file copy, stop the service first or use SQLite's backup mechanism. **Do not run `docker compose down -v` unless you intend to delete the volume.**

@@ -2016,6 +2016,19 @@
               "maxLength": 3000,
               "minLength": 1
             }
+          },
+          "brewer": {
+            "type": "string",
+            "enum": [
+              "pour_over",
+              "aeropress",
+              "french_press",
+              "other"
+            ],
+            "description": "Optional. Older recipes are inferred from method and dripper; otherwise pour_over."
+          },
+          "aeropress": {
+            "$ref": "#/components/schemas/AeroPress"
           }
         }
       },
@@ -2094,6 +2107,19 @@
               "maxLength": 3000,
               "minLength": 1
             }
+          },
+          "brewer": {
+            "type": "string",
+            "enum": [
+              "pour_over",
+              "aeropress",
+              "french_press",
+              "other"
+            ],
+            "description": "Optional. Older recipes are inferred from method and dripper; otherwise pour_over."
+          },
+          "aeropress": {
+            "$ref": "#/components/schemas/AeroPress"
           }
         }
       },
@@ -2181,6 +2207,19 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 9007199254740991
+          },
+          "brewer": {
+            "type": "string",
+            "enum": [
+              "pour_over",
+              "aeropress",
+              "french_press",
+              "other"
+            ],
+            "description": "Optional. Older recipes are inferred from method and dripper; otherwise pour_over."
+          },
+          "aeropress": {
+            "$ref": "#/components/schemas/AeroPress"
           }
         }
       },
@@ -2360,6 +2399,34 @@
             }
           }
         }
+      },
+      "AeroPress": {
+        "type": "object",
+        "properties": {
+          "position": {
+            "type": "string",
+            "enum": [
+              "standard",
+              "inverted"
+            ],
+            "default": "standard"
+          },
+          "press_start": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "press_duration": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "dilution": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10000,
+            "default": 0
+          }
+        },
+        "description": "Optional AeroPress settings. volume is brewing water; dilution is additional water after pressing."
       }
     }
   }

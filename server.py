@@ -162,6 +162,21 @@ def validate_recipe(data):
     if pours and abs(sum(p['amount'] for p in result['pours']) - result['volume']) > 0.01:
         raise ValueError('Suma zalań musi być równa ilości wody.')
     result['steps'] = [string(step, 'krok przygotowania', True, 3000) for step in steps]
+    if 'brewer' in data:
+        if data['brewer'] not in ('pour_over', 'aeropress', 'french_press', 'other'):
+            raise ValueError('Nieznany sposób parzenia.')
+        result['brewer'] = data['brewer']
+    if 'aeropress' in data:
+        aero = data['aeropress']
+        inferred = 'aeropress' in (data.get('method', '') + ' ' + data.get('dripper', '')).lower().replace(' ', '')
+        if (data.get('brewer') != 'aeropress' and not (not data.get('brewer') and inferred)) or not isinstance(aero, dict):
+            raise ValueError('Pola AeroPress wymagają metody AeroPress.')
+        if aero.get('position', 'standard') not in ('standard', 'inverted'):
+            raise ValueError('Nieprawidłowe ułożenie AeroPressu.')
+        result['aeropress'] = {'position': aero.get('position', 'standard'),
+            'press_start': string(aero.get('press_start', ''), 'początek przeciskania', limit=100),
+            'press_duration': string(aero.get('press_duration', ''), 'czas przeciskania', limit=100),
+            'dilution': number(aero.get('dilution', 0), 'dolewka', 0, 10000)}
     return result
 
 
@@ -456,7 +471,7 @@ class Handler(SimpleHTTPRequestHandler):
                 for part in parts[2:]:
                     if part.isdigit() and (len(part) > 16 or not 1 <= int(part) < 2**53):
                         return self.respond(404, {'error': 'Nie znaleziono.'})
-                fields = {'grinders', 'revision'} if parts == ['api', 'grinders'] else set(('name', 'description', 'accent', *COFFEE_FIELDS)) if parts[:2] == ['api', 'coffees'] and len(parts) <= 3 else set(SEED)
+                fields = {'grinders', 'revision'} if parts == ['api', 'grinders'] else set(('name', 'description', 'accent', *COFFEE_FIELDS)) if parts[:2] == ['api', 'coffees'] and len(parts) <= 3 else set(SEED) | {'brewer', 'aeropress'}
                 unknown = set(data) - (set() if method == 'DELETE' else fields)
                 if unknown:
                     raise ValueError('Nieznane pola: ' + ', '.join(sorted(unknown)))
@@ -559,7 +574,13 @@ class Handler(SimpleHTTPRequestHandler):
                     if method == 'DELETE':
                         db.execute('DELETE FROM recipes WHERE id=?', (recipe_id,))
                     else:
-                        recipe = validate_recipe((json.loads(existing['data']) | data) if method == 'PATCH' else data)
+                        payload = data
+                        if method == 'PATCH':
+                            previous = json.loads(existing['data'])
+                            payload = previous | data
+                            if isinstance(data.get('aeropress'), dict):
+                                payload['aeropress'] = previous.get('aeropress', {}) | data['aeropress']
+                        recipe = validate_recipe(payload)
                         db.execute('UPDATE recipes SET data=? WHERE id=?', (json.dumps(recipe, ensure_ascii=False), recipe_id))
                         resource = recipe | {'id': recipe_id, 'coffee_id': existing['coffee_id']}
                 else:

@@ -95,3 +95,13 @@ Napar: 440–450 ml
 Uwagi o smaku i technice.
 
 Kolejne warianty rozpoczynaj od „## Przepis: N ml”, a kolejne kawy od „# Kawa: Nazwa”. Jeżeli brakuje harmonogramu, pomiń sekcję Zalania. Opis, kolor i informacje o kawie umieszczaj przed pierwszym przepisem. Wartości tych pól zapisz w tej samej linii po dwukropku. Pola z pustą wartością są dozwolone. Bez nagłówka kawy można importować warianty wyłącznie do aktualnie otwartej kawy. Objętości mogą się powtarzać przy różnych metodach.
+
+
+Dodatkowe młynki i metody:
+- grind nadal jest tekstem „MODEL · USTAWIENIE”. Każdy wariant przepisu może wskazywać inny młynek. Nie przeliczaj ustawienia pomiędzy modelami. Dla Fellow Ode 2 zapisuj pozycję pokrętła, np. „Fellow Ode 2 · 4”, „Fellow Ode 2 · 4 + 1” albo „Fellow Ode 2 · 4 + 2”. Są to kolejne kreski między 4 a 5, nie ustawienia Timemore. Skala Ode 2 kończy się na 11 (bez dodatkowych kresek za 11). Nie zmieniaj fizycznej pamięci młynka podczas importu przepisu.
+- Opcjonalne brewer: pour_over, aeropress, french_press lub other. method pozostaje opisem wariantu, np. „4:6” lub „AeroPress”. dripper oznacza sprzęt, także AeroPress lub French press.
+- Dla AeroPress ustaw brewer: "aeropress". Opcjonalny obiekt aeropress zawiera position (standard lub inverted), press_start (tekst, np. "1:30"), press_duration (tekst, np. "0:30") i dilution (liczba gramów dolewki po parzeniu, 0–10000). Nie zgaduj tych parametrów. Pominięte pola obiektu mają wartości standard / "" / "" / 0. Jeśli nie znasz ułożenia, pomiń cały obiekt lub zapytaj użytkownika.
+- volume oznacza wyłącznie wodę do parzenia. Dolewka aeropress.dilution jest osobna i nie wchodzi do sumy pours. Proporcja w aplikacji odnosi się do volume/dose. Gotowy napar podaj w yield tylko, jeśli jest znany.
+- Harmonogram pours jest opcjonalny również dla AeroPress i French press. Mieszanie, czekanie i przeciskanie umieszczaj w steps; do pours trafia wyłącznie dolana woda.
+- Markdown po nagłówku przepisu może zawierać: „Sposób parzenia: aeropress”, „Ułożenie: standard”, „Przeciskanie od: 1:30”, „Czas przeciskania: 0:30” i „Dolewka: 50 g”. Wartości position i brewer pozostają identyfikatorami angielskimi.
+- Pełne przykłady AeroPress: examples/aeropress.json i examples/aeropress.md w repozytorium. To przykłady formatu, nie uniwersalne zalecenia parzenia.

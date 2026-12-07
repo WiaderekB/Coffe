@@ -30,3 +30,25 @@ test('grinder sync acknowledgement retains changes made during a save',() => {
   assert.equal(result.dirty,true);assert.equal(result.revision,'b');
   assert.equal(reconcileSyncedState(null,sent,{revision:'b'}),null);
 });
+
+test('Ode 2 uses 31 discrete dial positions independently of click grinders',async () => {
+  const {readFileSync}=await import('node:fs');
+  const {configureGrinders,grinderScale,grinderKey}=await import('../static/grinder.js');
+  configureGrinders(JSON.parse(readFileSync(new URL('../static/config.json',import.meta.url),'utf8')));
+  const dial=grinderScale('Fellow Ode Gen 2','3 + 2');
+  assert.equal(dial.options.length,31);
+  assert.equal(dial.format(dial.value+1),'4');
+  assert.equal(dial.options[0].setting,'1');assert.equal(dial.options.at(-1).setting,'11');
+  assert.equal(grinderScale('Fellow Ode 2','4.1').format(10),'4 + 1');
+  for(const setting of ['0','11 + 1','12','3.7','3 kliki']) assert.equal(grinderScale('Fellow Ode 2',setting).value,null);
+  assert.equal(grinderKey('Fellow Ode Gen 2'),grinderKey('Fellow Ode 2'));
+  const items=[{name:'Timemore C3S',setting:'17 klików od zera'},{name:'Fellow Ode 2',setting:'4 + 1'}];
+  assert.equal(grinderStatus('Fellow Ode Gen 2 · 4.1',items).kind,'ok');
+  assert.equal(grinderStatus('Fellow Ode 2 · 5',items).kind,'warning');
+  assert.equal(grinderStatus('Timemore C3S · 17 klików od zera',items).kind,'ok');
+});
+test('configuration rejects invalid or ambiguous grinder presets',async()=>{
+ const {configureGrinders}=await import('../static/grinder.js');
+ const preset={name:'Custom',aliases:[],scale:{type:'stepped',min:1,max:11,subdivisions:3}};
+ for(const grinders of [[{...preset,name:''}],[{...preset,aliases:['']}],[{...preset,scale:{...preset.scale,subdivisions:1.5}}],[{...preset,scale:{...preset.scale,min:12}}], [preset,{...preset,name:'Other',aliases:['Custom']}]]) assert.throws(()=>configureGrinders({grinders}));
+});

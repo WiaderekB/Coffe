@@ -1,0 +1,40 @@
+{
+  "$schema": "./config.schema.json",
+  "version": 1,
+  "grinders": [
+    {
+      "name": "Fellow Ode 2",
+      "aliases": [
+        "Fellow Ode Gen 2",
+        "Fellow Ode Gen2",
+        "Ode 2",
+        "Ode Gen 2",
+        "Fellow Ode2",
+        "Ode2",
+        "Ode Gen2"
+      ],
+      "scale": {
+        "type": "stepped",
+        "min": 1,
+        "max": 11,
+        "subdivisions": 3
+      }
+    },
+    {
+      "name": "Timemore C3S",
+      "aliases": [],
+      "scale": {
+        "type": "clicks",
+        "min": 0,
+        "max": 1000,
+        "suffix": " klików od zera"
+      }
+    }
+  ],
+  "brewers": {
+    "pour_over": "Przelew / V60",
+    "aeropress": "AeroPress",
+    "french_press": "French press",
+    "other": "Inna metoda"
+  }
+}

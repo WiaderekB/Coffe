@@ -154,3 +154,30 @@ Reading/selecting/adding a recipe must never automatically change grinder memory
 For reliable recipe matching use grind text `MODEL · SETTING`, preserving the exact
 reference point. The app compares remembered settings with recipe requirements;
 it cannot read a physical grinder. An unset/ambiguous model is not a match.
+
+
+## Brewing methods and multiple grinders
+
+Recipes may include `brewer`: `pour_over`, `aeropress`, `french_press` or `other`.
+Without it, the app recognises AeroPress/French press in method/equipment text,
+then falls back to pour-over. `method` is still a free-text variant description;
+`dripper` holds the brewing device, including immersion brewers.
+
+For AeroPress, optional `aeropress` fields are `position` (`standard`/`inverted`),
+`press_start` and `press_duration` (strings, <=100 characters), and `dilution`
+(water added after pressing, 0–10000 g). `volume` is brewing water only; dilution
+is excluded from pour totals and the displayed brewing ratio. PATCH merges supplied
+AeroPress fields with the saved object. PUT replaces it. Omitting the object
+preserves compatibility with older recipes; defaults within a supplied object are
+standard, empty time strings and zero dilution. Never guess a recipe's parameters.
+
+Grinder memory already supports multiple `{name, setting}` entries. Preserve all
+other entries when POSTing `/grinders`. Each recipe's `grind` selects its own model,
+e.g. `Timemore C3S · 17 klików od zera` or `Fellow Ode 2 · 4 + 1`.
+The Ode dial has 31 positions from 1 to 11: `4`, `4 + 1`, `4 + 2`, `5` are consecutive
+positions. Dot notation `4.1`/`4.2` is also recognised by the UI. Do not convert a
+Timemore setting into an Ode setting. Adding a recipe does not change physical memory.
+
+`static/config.json` contains the shipped grinder presets, aliases, scales and
+labels for the four supported brewing categories. It contains no collection data
+or secrets; custom user grinders are stored separately and synced through `/grinders`.

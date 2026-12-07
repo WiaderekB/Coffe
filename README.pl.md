@@ -55,7 +55,7 @@ Aktualizacja interfejsu jest pobierana w tle; gotową wersję uruchomisz w Więc
 
 ## Pamięć ustawienia młynka
 
-Kliknij ustawienie młynka przy przepisie albo wybierz **Więcej → Młynek**. Przestaw fizycznie młynek i zapisz jego rzeczywiste ustawienie. Na telefonie karta pokazuje krótkie porównanie „teraz / przepis” i otwiera okienko zmiany. Na tablecie i komputerze (od 700 px) przyciski „− / +” oraz pole liczby są dostępne bezpośrednio obok porównania. Każde naciśnięcie „− / +” zapisuje ustawienie; wpisaną ręcznie liczbę zatwierdza się przyciskiem „Zapisz” lub Enterem. Skrót „Ustaw…” zapisuje ustawienie z przepisu. Pozostałe skale można wpisać jako tekst. Nazwy młynków podpowiadają się z przepisów i zapisanej pamięci.
+Kliknij ustawienie młynka przy przepisie albo wybierz **Więcej → Młynki**. Przestaw fizycznie młynek i zapisz jego rzeczywiste ustawienie. Na telefonie karta pokazuje krótkie porównanie „teraz / przepis” i otwiera okienko zmiany. Na tablecie i komputerze (od 700 px) przyciski „− / +” oraz pole liczby są dostępne bezpośrednio obok porównania. Każde naciśnięcie „− / +” zapisuje ustawienie; wpisaną ręcznie liczbę zatwierdza się przyciskiem „Zapisz” lub Enterem. Skrót „Ustaw…” zapisuje ustawienie z przepisu. Pozostałe skale można wpisać jako tekst. Nazwy młynków podpowiadają się z przepisów i zapisanej pamięci.
 
 Pamięć jest wspólna dla przepisów i synchronizuje się między urządzeniami. Zielony komunikat oznacza zgodność zapamiętanego ustawienia z przepisem, żółty ostrzega o różnicy. Brak ustawienia lub nierozpoznany opis nie daje potwierdzenia zgodności. Nie jest to automatyczny odczyt sprzętu: aktualizuj pamięć po każdej fizycznej zmianie. Porównywana jest nazwa młynka, wartość i punkt odniesienia, więc „17 klików” nie jest utożsamiane z „17 klików od zera”. Zalecany opis przepisu: `Timemore C3S · 17 klików od zera`.
 
@@ -136,3 +136,12 @@ Node służy wyłącznie do testów importera; aplikacja i obraz Dockera go nie 
 Backend korzysta wyłącznie z biblioteki standardowej Pythona, frontend z HTML, CSS i JavaScript, a trwałe dane z SQLite.
 
 Czcionka [Barlow Condensed](https://github.com/google/fonts/tree/main/ofl/barlowcondensed) jest dołączona lokalnie na licencji SIL Open Font License; treść licencji: `static/fonts/OFL.txt`.
+
+
+## Wiele młynków i AeroPress
+
+Wybierz **Więcej → Młynki → Dodaj młynek**. Fellow Ode 2 ma preset z pozycjami pośrednimi (np. `4`, `4 + 1`, `4 + 2`, `5`), a każdy zapisany młynek zachowuje osobne ustawienie. W formularzu przepisu wybierasz model oraz jego ustawienie; nie przeliczamy ustawień między modelami.
+
+Formularz obsługuje Przelew/V60, AeroPress, French press i inną metodę. AeroPress ma pola ułożenia, początku i czasu przeciskania oraz dolewki po parzeniu. Dolewka nie wchodzi do `volume`, sumy zalań ani proporcji wody do kawy podczas parzenia. Przykłady formatu: [JSON](examples/aeropress.json) i [Markdown](examples/aeropress.md).
+
+Presety, aliasy, skale młynków i etykiety metod znajdują się w [static/config.json](static/config.json). Plik [static/config.schema.json](static/config.schema.json) opisuje dozwoloną konfigurację. Bieżące ustawienia fizycznych młynków zapisuj w aplikacji — są synchronizowane osobno od publicznej konfiguracji.

@@ -1,0 +1,31 @@
+{
+  "version": 2,
+  "coffees": [
+    {
+      "name": "Przykład AeroPress",
+      "description": "Przykład formatu danych, nie przetestowany przepis.",
+      "accent": "sky",
+      "recipes": [
+        {
+          "brewer": "aeropress",
+          "method": "AeroPress",
+          "dripper": "AeroPress",
+          "volume": 200,
+          "dose": 15,
+          "temperature": 90,
+          "grind": "Fellow Ode 2 · 3 + 1",
+          "duration": "2:00",
+          "pours": [{"time": "0:00", "amount": 200}],
+          "aeropress": {
+            "position": "standard",
+            "press_start": "1:30",
+            "press_duration": "0:30",
+            "dilution": 50
+          },
+          "steps": [],
+          "notes": "Dolewka jest osobna od wody użytej do parzenia."
+        }
+      ]
+    }
+  ]
+}

@@ -16,6 +16,21 @@ function number(value, label, min, max) {
   if (typeof value !== 'number' || !Number.isFinite(value) || value < min || value > max) throw Error(`${label}: podaj liczbę od ${min} do ${max}.`);
   return value;
 }
+export const BREWERS = {pour_over:'Przelew / V60',aeropress:'AeroPress',french_press:'French press',other:'Inna metoda'};
+export function brewerType(recipe) {
+  if (recipe.brewer) return recipe.brewer;
+  const description = `${recipe.method || ''} ${recipe.dripper || ''}`.toLowerCase();
+  if (/aero\s*press/u.test(description)) return 'aeropress';
+  if (/french\s*press|cafeti[eè]re/u.test(description)) return 'french_press';
+  return 'pour_over';
+}
+export function aeropressData(data={}) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw Error('Nieprawidłowe dane AeroPress.');
+  const position = data.position ?? 'standard';
+  if (!['standard','inverted'].includes(position)) throw Error('Wybierz ułożenie AeroPressu.');
+  return {position,press_start:text(data.press_start ?? '','Początek przeciskania',false,100),
+    press_duration:text(data.press_duration ?? '','Czas przeciskania',false,100),dilution:number(data.dilution ?? 0,'Dolewka',0,10000)};
+}
 export function recipe(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) throw Error('Nieprawidłowy przepis.');
   const result = {volume:number(data.volume,'Woda',1,10000),dose:number(data.dose,'Kawa',.1,1000),temperature:number(data.temperature,'Temperatura',1,100)};
@@ -25,6 +40,14 @@ export function recipe(data) {
   if (result.pours.length && Math.abs(result.pours.reduce((sum,p) => sum+p.amount,0)-result.volume) > .01) throw Error('Suma zalań musi być równa ilości wody.');
   if (!Array.isArray(data.steps ?? []) || (data.steps?.length ?? 0) > 100) throw Error('Maksymalnie 100 kroków.');
   result.steps = (data.steps ?? []).map(s => text(s,'Krok',true,3000));
+  if (data.brewer !== undefined) {
+    if (!Object.hasOwn(BREWERS,data.brewer)) throw Error('Nieznany sposób parzenia.');
+    result.brewer = data.brewer;
+  }
+  if (data.aeropress !== undefined) {
+    if (brewerType(data) !== 'aeropress') throw Error('Pola AeroPress wymagają metody AeroPress.');
+    result.aeropress = aeropressData(data.aeropress);
+  }
   return result;
 }
 export function coffee(data) {
@@ -52,7 +75,7 @@ function parseMarkdown(source, selectedName) {
   let current, r, section = '';
   const numeric = value => Number(value.replace(',','.').replace(/\s*(?:g|ml|°c)\s*$/i,''));
   const coffeeFields = {'opis':'description','kolor':'accent','palarnia':'roaster','kraj':'country','kraj pochodzenia':'country','region':'region','odmiana':'variety','obróbka':'process','palenie':'roast','stopień palenia':'roast','nuty':'tasting_notes','nuty smakowe':'tasting_notes'};
-  const fields = {'kawa':'dose','temperatura':'temperature','mielenie':'grind','dripper':'dripper','metoda':'method','czas':'duration','napar':'yield'};
+  const fields = {'kawa':'dose','temperatura':'temperature','mielenie':'grind','dripper':'dripper','metoda':'method','czas':'duration','napar':'yield','sposób parzenia':'brewer'};
   for (let raw of source.replace(/\r/g,'').split('\n')) {
     const line = raw.trim();
     if (!line || /^<!--.*-->$/.test(line)) continue;
@@ -77,6 +100,12 @@ function parseMarkdown(source, selectedName) {
     else if (r && section === 'uwagi') r.notes += (r.notes ? '\n' : '') + line;
     else if (r && (match = line.match(/^([^:]+):\s*(.*)$/))) {
       const key = fields[match[1].toLowerCase()];
+      const aeroFields = {'ułożenie':'position','przeciskanie od':'press_start','czas przeciskania':'press_duration','dolewka':'dilution'};
+      if (aeroFields[match[1].toLowerCase()]) {
+        const field = aeroFields[match[1].toLowerCase()];
+        r.aeropress ||= {}; r.aeropress[field] = field === 'dilution' ? numeric(match[2]) : match[2];
+        continue;
+      }
       if (!key) throw Error(`Nieznane pole Markdown: ${match[1]}.`);
       r[key] = ['dose','temperature'].includes(key) ? numeric(match[2]) : match[2];
     } else throw Error(`Nieznana linia Markdown: ${line.slice(0,70)}`);

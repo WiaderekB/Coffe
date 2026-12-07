@@ -1,12 +1,13 @@
-import {grinderKey, parseGrind, clickSetting, grinderStatus} from './grinder.js';
+import {grinderKey, parseGrind, clickSetting, grinderStatus, grinderScale, configureGrinders} from './grinder.js';
 import * as Store from './store.js';
-import {recipe as validateRecipe, coffee as validateCoffee, parseImport, mergeImport, id, ACCENTS, COFFEE_FIELDS, coffeeInfo, coffeeKey, removeCoffee} from './core.js';
+import {recipe as validateRecipe, coffee as validateCoffee, parseImport, mergeImport, id, ACCENTS, COFFEE_FIELDS, coffeeInfo, coffeeKey, removeCoffee, BREWERS, brewerType, aeropressData} from './core.js';
 const app = document.querySelector('#app');
 const dialog = document.querySelector('#editor');
 const editor = document.querySelector('#editor-body');
 let coffees = [], loading = true, loadError = '', search = '', toastTimeout, installPrompt, registration;
 let installedThisSession = false;
 let persistentStorage = false;
+let appConfig = {grinders:[],brewers:BREWERS};
 function isInstalled() {
   return installedThisSession || navigator.standalone === true || ['standalone','fullscreen','minimal-ui'].some(mode => matchMedia(`(display-mode: ${mode})`).matches);
 }
@@ -53,7 +54,7 @@ function render() {
   app.innerHTML = `<div class="detail-content ${coffeeTone(coffee)}"><a href="#" class="back">← Twoje kawy</a>
     <section class="coffee-heading"><h1>${esc(coffee.name)}</h1>${coffee.description ? `<p class="coffee-description">${esc(coffee.description)}</p>` : ''}<img src="/cup.svg" alt="" width="177" height="200"><button class="heading-edit" data-action="edit-coffee" aria-label="Edytuj kawę">✎</button></section>
     ${coffeeFacts(coffee)}
-    <section class="volume-area" aria-label="Wybierz ilość wody"><div class="volume-options">${coffee.recipes.map(r => `<button class="volume ${recipe?.id === r.id ? 'selected' : ''}" data-recipe="${r.id}" aria-pressed="${recipe?.id === r.id}">${fmt(r.volume)} ml${coffee.recipes.filter(other => other.volume === r.volume).length > 1 ? `<small>${esc(r.method || 'Wariant')} · ${coffee.recipes.indexOf(r)+1}</small>` : ''}</button>`).join('')}<button class="volume add" data-action="add-recipe" aria-label="Dodaj wariant">＋</button></div></section>
+    <section class="volume-area" aria-label="Wybierz ilość wody"><div class="volume-options">${coffee.recipes.map(r => `<button class="volume ${recipe?.id === r.id ? 'selected' : ''}" data-recipe="${r.id}" aria-pressed="${recipe?.id === r.id}">${fmt(r.volume)} ml${coffee.recipes.filter(other => other.volume === r.volume).length > 1 || new Set(coffee.recipes.map(brewerType)).size > 1 ? `<small>${esc(recipeMethodLabel(r))}${coffee.recipes.filter(other => other.volume === r.volume && brewerType(other) === brewerType(r) && other.method === r.method).length > 1 ? ` · ${coffee.recipes.indexOf(r)+1}` : ''}</small>` : ''}</button>`).join('')}<button class="volume add" data-action="add-recipe" aria-label="Dodaj wariant">＋</button></div></section>
     ${recipe ? recipeView(recipe) : `<div class="empty">Brak przepisów. ${button('+ Dodaj przepis','add-recipe','')}</div>`}
     <div class="detail-actions">${button('＋ Nowy wariant','add-recipe')}${button('↥ Import do tej kawy','import')}</div></div>`;
   if (inlineFocus) {
@@ -72,13 +73,19 @@ function renderCards() {
   const filtered = coffees.filter(c => c.name.toLocaleLowerCase('pl').includes(search.toLocaleLowerCase('pl')));
   document.querySelector('#coffee-grid').innerHTML = filtered.length ? `<div class="grid">${filtered.map(c => `<a class="coffee-card ${coffeeTone(c)}" href="#coffee/${c.id}"><h2>${esc(c.name)}</h2><p class="card-description">${esc([c.roaster,c.country].filter(Boolean).join(' · ') || c.description || '')}</p><div class="cup-wrap"><img src="/cup.svg" alt="" width="168" height="190"></div><div class="card-bottom"><span>${c.recipes.length} ${plural(c.recipes.length)}</span><span class="arrow" aria-hidden="true">↗</span></div></a>`).join('')}</div>` : `<div class="empty">${search ? 'Nie znaleziono kawy.' : 'Dodaj swoją pierwszą kawę lub zaimportuj przepisy.'}</div>`;
 }
+function recipeMethodLabel(recipe) {
+  const type = brewerType(recipe), label = appConfig.brewers[type] || BREWERS[type];
+  if (type === 'pour_over') return recipe.method || label;
+  return recipe.method && recipe.method.toLowerCase() !== label.toLowerCase() ? `${label} · ${recipe.method}` : label;
+}
 function recipeView(r) {
   let total = 0;
-  return `<section data-recipe-view aria-label="Przepis na ${fmt(r.volume)} ml"><div class="recipe-top"><h2>Przepis${r.method ? `<span class="tag">${esc(r.method)}</span>` : ''}</h2><button class="edit-recipe" data-action="edit-recipe">Edytuj przepis ↗</button></div>
+  const type = brewerType(r), aero = type === 'aeropress' && r.aeropress ? aeropressData(r.aeropress) : null;
+  return `<section data-recipe-view aria-label="Przepis na ${fmt(r.volume)} ml"><div class="recipe-top"><h2>Przepis<span class="tag">${esc(recipeMethodLabel(r))}</span></h2><button class="edit-recipe" data-action="edit-recipe">Edytuj przepis ↗</button></div>
     ${grinderCard(r)}
     <div class="stats"><div class="stat"><span>KAWA</span><strong>${fmt(r.dose)}<small> g</small></strong></div><div class="stat"><span>WODA</span><strong>${fmt(r.volume)}<small> g</small></strong></div><div class="stat"><span>TEMP.</span><strong>${fmt(r.temperature)}<small> °C</small></strong></div><div class="stat"><span>PROPORCJA</span><strong>1:${fmt(r.volume/r.dose)}</strong></div></div>
-    <div class="equipment">${[['Dripper',r.dripper],['Czas',r.duration],['Napar',r.yield]].filter(([,v]) => v).map(([k,v]) => `<span>${k}: <b>${esc(v)}</b></span>`).join('')}</div>
-    <div class="recipe-columns"><section class="panel"><h2>Zalania</h2>${r.pours.length ? `<table><thead><tr><th scope="col">CZAS</th><th scope="col">DOLEJ</th><th scope="col">SUMA</th></tr></thead><tbody>${r.pours.map(p => {total += p.amount; return `<tr><td>${esc(p.time)}</td><td>${fmt(p.amount)} g</td><td>${fmt(total)} g</td></tr>`;}).join('')}${r.duration ? `<tr class="finish"><td>${esc(r.duration)}</td><td colspan="2">Koniec parzenia</td></tr>` : ''}</tbody></table>` : '<p class="intro">Bez podziału na zalania.</p>'}</section><div class="instructions">${r.steps.length ? `<details class="panel"><summary>Przygotowanie <small>${r.steps.length} kroków</small></summary><ol class="steps">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol></details>` : ''}${r.notes ? `<details class="panel"><summary>Uwagi</summary><div class="notes">${esc(r.notes)}</div></details>` : ''}</div></div></section>`;
+    <div class="equipment">${[[type === 'pour_over' ? 'Dripper' : 'Sprzęt',r.dripper],['Czas',r.duration],['Napar',r.yield]].filter(([,v]) => v).map(([k,v]) => `<span>${k}: <b>${esc(v)}</b></span>`).join('')}</div>
+    <div class="recipe-columns ${type !== 'pour_over' && !aero && !r.pours.length && !r.duration ? 'single' : ''}"><section class="panel" ${type !== 'pour_over' && !aero && !r.pours.length && !r.duration ? 'hidden' : ''}><h2>${type === 'pour_over' ? 'Zalania' : 'Parzenie'}</h2>${aero ? `<dl class="brew-facts"><div><dt>Ułożenie</dt><dd>${aero.position === 'inverted' ? 'Odwrócone' : 'Klasyczne'}</dd></div>${aero.press_start ? `<div><dt>Przeciskanie od</dt><dd>${esc(aero.press_start)}</dd></div>` : ''}${aero.press_duration ? `<div><dt>Przeciskanie</dt><dd>${esc(aero.press_duration)}</dd></div>` : ''}${aero.dilution ? `<div><dt>Dolewka po parzeniu</dt><dd>${fmt(aero.dilution)} g</dd></div>` : ''}</dl>` : ''}${r.pours.length ? `<table><thead><tr><th scope="col">CZAS</th><th scope="col">DOLEJ</th><th scope="col">SUMA</th></tr></thead><tbody>${r.pours.map(p => {total += p.amount; return `<tr><td>${esc(p.time)}</td><td>${fmt(p.amount)} g</td><td>${fmt(total)} g</td></tr>`;}).join('')}${r.duration ? `<tr class="finish"><td>${esc(r.duration)}</td><td colspan="2">Koniec parzenia</td></tr>` : ''}</tbody></table>` : aero ? '' : type !== 'pour_over' ? (r.duration ? `<p class="intro">Czas: ${esc(r.duration)}</p>` : '') : '<p class="intro">Bez podziału na zalania.</p>'}</section><div class="instructions">${r.steps.length ? `<details class="panel"><summary>Przygotowanie <small>${r.steps.length} kroków</small></summary><ol class="steps">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol></details>` : ''}${r.notes ? `<details class="panel"><summary>Uwagi</summary><div class="notes">${esc(r.notes)}</div></details>` : ''}</div></div></section>`;
 }
 function grinderSyncLabel() {
   return {loading:'Odczytuję pamięć…',saved:'Pamięć młynka zsynchronizowana.',syncing:'Synchronizuję ustawienie…',pending:'Zapisano na urządzeniu. Czeka na synchronizację.',offline:'Ostatnie zapamiętane ustawienie · offline.',conflict:'Dwa urządzenia zapisały różne ustawienia.',auth:'Zaloguj się ponownie, aby wysłać ustawienie.',rejected:'Nie udało się zsynchronizować ustawienia. Spróbuj ponownie.'}[Store.grinderSyncStatus] || '';
@@ -90,15 +97,16 @@ function grinderCard(recipe) {
   const conflict = Store.grinderSyncStatus === 'conflict';
   const kind = conflict ? 'warning' : status.kind;
   const label = conflict ? 'Porównaj' : kind === 'ok' ? 'Zgodne' : kind === 'warning' ? 'Przestaw' : 'Sprawdź';
-  const numeric = status.target && clickSetting(status.current?.setting || status.target.setting);
-  const targetClicks = status.target && clickSetting(status.target.setting);
+  const numeric = status.target && grinderScale(status.target.name,status.current?.setting || status.target.setting);
+  const targetScale = status.target && grinderScale(status.target.name,status.target.setting);
+  const targetClicks = targetScale?.value !== null ? targetScale : null;
   const draftKey = `${recipe.id}:${status.target?.name}`;
   const draft = inlineGrinderDraft?.key === draftKey ? inlineGrinderDraft : null;
-  const sameScale = numeric && targetClicks && numeric.suffix === targetClicks.suffix;
-  const comparison = status.current && sameScale ? `Teraz ${numeric.value} · przepis ${targetClicks.value}` :
+  const sameScale = numeric && numeric.value !== null && targetClicks && numeric.type === targetClicks.type && numeric.suffix === targetClicks.suffix;
+  const comparison = status.current && sameScale ? `Teraz ${scaleLabel(numeric,numeric.value)} · przepis ${scaleLabel(targetClicks,targetClicks.value)}` :
     status.target ? `${status.current ? 'Teraz '+status.current.setting : 'Nie zapamiętano'} · przepis ${status.target.setting}` : recipe.grind ? 'Dodaj model i ustawienie w edycji przepisu' : 'Dodaj ustawienie w przepisie';
   const syncNote = {pending:'Zapis na urządzeniu',offline:'Offline',conflict:'Sprawdź zapis z drugiego urządzenia',auth:'Zaloguj się ponownie',rejected:'Sprawdź synchronizację'}[Store.grinderSyncStatus];
-  return `<section class="grinder grinder-memory grinder-${kind}" aria-label="Ustawienie młynka"><button type="button" class="grinder-summary" data-action="grinder" aria-label="${esc(status.target?.name || 'Młynek')}. ${esc(comparison)}. ${label}. Zmień ustawienie"><span class="grinder-symbol">${icon('grinder')}</span><span class="grinder-copy"><span class="grinder-title"><strong>${esc(status.target?.name || recipe.grind || 'Młynek')}</strong><span class="grinder-result">${kind === 'ok' ? '✓' : kind === 'warning' ? '!' : '○'} ${label}</span></span><span class="grinder-comparison">${status.current && sameScale ? `<span class="grinder-mobile-current">Teraz ${numeric.value} · </span>Przepis: ${targetClicks.value}` : esc(comparison)}</span>${syncNote ? `<span class="grinder-sync-note">${esc(syncNote)}</span>` : ''}</span><span class="grinder-chevron" aria-hidden="true">↗</span></button><div class="grinder-inline">${numeric && !conflict ? `<form id="inline-grinder-form" data-dirty="${!!draft}" aria-label="Zmień zapamiętane ustawienie"><div class="inline-grinder-dial ${kind !== 'ok' && targetClicks ? 'has-match' : ''}"><button type="button" class="dial-button" data-action="grinder-minus" aria-label="Zmniejsz o jeden klik" ${inlineGrinderSaving || (!status.current && !draft) ? 'disabled' : ''}>−</button><input id="inline-grinder-value" aria-label="Aktualna liczba klików" type="number" inputmode="numeric" min="0" max="1000" step="1" required value="${esc(draft ? draft.value : status.current ? numeric.value : '')}" placeholder="—"><button type="button" class="dial-button" data-action="grinder-plus" aria-label="Zwiększ o jeden klik" ${inlineGrinderSaving || (!status.current && !draft) ? 'disabled' : ''}>+</button>${kind !== 'ok' && targetClicks ? `<button type="button" class="button subtle small inline-grinder-match" data-action="grinder-match" ${inlineGrinderSaving ? 'disabled' : ''}>Ustaw ${targetClicks.value}</button>` : ''}<button class="button small inline-grinder-save" type="submit" ${inlineGrinderSaving ? 'disabled' : ''}>Zapisz</button></div></form>` : button(conflict ? 'Porównaj ustawienia' : 'Zapisz ustawienie','grinder','subtle small')}</div></section>`;
+  return `<section class="grinder grinder-memory grinder-${kind}" aria-label="Ustawienie młynka"><button type="button" class="grinder-summary" data-action="grinder" aria-label="${esc(status.target?.name || 'Młynek')}. ${esc(comparison)}. ${label}. Zmień ustawienie"><span class="grinder-symbol">${icon('grinder')}</span><span class="grinder-copy"><span class="grinder-title"><strong>${esc(status.target?.name || recipe.grind || 'Młynek')}</strong><span class="grinder-result">${kind === 'ok' ? '✓' : kind === 'warning' ? '!' : '○'} ${label}</span></span><span class="grinder-comparison">${status.current && sameScale ? `<span class="grinder-mobile-current">Teraz ${esc(scaleLabel(numeric,numeric.value))} · </span>Przepis: ${esc(scaleLabel(targetClicks,targetClicks.value))}` : esc(comparison)}</span>${syncNote ? `<span class="grinder-sync-note">${esc(syncNote)}</span>` : ''}</span><span class="grinder-chevron" aria-hidden="true">↗</span></button><div class="grinder-inline">${numeric && !conflict ? `<form id="inline-grinder-form" data-dirty="${!!draft}" aria-label="Zmień zapamiętane ustawienie"><div class="inline-grinder-dial ${kind !== 'ok' && targetClicks ? 'has-match' : ''}"><button type="button" class="dial-button" data-action="grinder-minus" aria-label="Zmniejsz o jedną pozycję" ${inlineGrinderSaving || (!status.current && !draft) ? 'disabled' : ''}>−</button>${scaleInput(numeric,'inline-grinder-value','',draft ? draft.value : status.current ? numeric.value : null)}<button type="button" class="dial-button" data-action="grinder-plus" aria-label="Zwiększ o jedną pozycję" ${inlineGrinderSaving || (!status.current && !draft) ? 'disabled' : ''}>+</button>${kind !== 'ok' && targetClicks ? `<button type="button" class="button subtle small inline-grinder-match" data-action="grinder-match" ${inlineGrinderSaving ? 'disabled' : ''}>Ustaw ${esc(scaleLabel(targetClicks,targetClicks.value))}</button>` : ''}<button class="button small inline-grinder-save" type="submit" ${inlineGrinderSaving ? 'disabled' : ''}>Zapisz</button></div></form>` : button(conflict ? 'Porównaj ustawienia' : 'Zapisz ustawienie','grinder','subtle small')}</div></section>`;
 }
 async function setInlineGrinder(action) {
   if (inlineGrinderSaving) return;
@@ -106,15 +114,15 @@ async function setInlineGrinder(action) {
   if (!recipe) return;
   const status = grinderStatus(recipe.grind,Store.grinderMemory?.grinders);
   if (!status.target || Store.grinderMemory?.conflict) return grinderEditor();
-  const numeric = clickSetting(status.current?.setting || status.target.setting);
+  const numeric = grinderScale(status.target.name,status.current?.setting || status.target.setting);
   if (!numeric) return grinderEditor();
   const input = document.querySelector('#inline-grinder-value');
   let setting = status.target.setting;
   if (action !== 'match') {
     if (!input?.reportValidity()) return;
     const value = Number(input.value) + (action === 'minus' ? -1 : action === 'plus' ? 1 : 0);
-    if (!Number.isInteger(value) || value < 0 || value > 1000) return;
-    setting = value + numeric.suffix;
+    if (!Number.isInteger(value) || value < numeric.min || value > numeric.max) return;
+    setting = numeric.format(value);
   }
   const focus = document.activeElement?.id || document.activeElement?.dataset.action;
   inlineGrinderSaving = true;
@@ -127,6 +135,26 @@ async function setInlineGrinder(action) {
     const control = focus === 'inline-grinder-value' ? document.getElementById(focus) : app.querySelector(`[data-action="${focus}"]`);
     control?.focus({preventScroll:true});
   }
+}
+
+function scaleInput(scale,inputId,name,value) {
+  const attrs = `id="${inputId}" ${name ? `name="${name}"` : ''} aria-label="Ustawienie młynka" required`;
+  if (scale.type === 'stepped') return `<select ${attrs}><option value="" ${value === null || value === '' ? 'selected' : ''} disabled>—</option>${scale.options.map(o => `<option value="${o.value}" ${String(value) === String(o.value) ? 'selected' : ''}>${esc(o.setting)}</option>`).join('')}</select>`;
+  return `<input ${attrs} type="number" inputmode="numeric" min="${scale.min}" max="${scale.max}" step="1" value="${value ?? ''}" placeholder="—">`;
+}
+function knownGrinders() {
+  const map = new Map();
+  for (const item of [...(Store.grinderMemory?.grinders || []),...coffees.flatMap(c => c.recipes.map(r => parseGrind(r.grind)).filter(Boolean))]) {
+    if (!map.has(grinderKey(item.name))) map.set(grinderKey(item.name),item);
+  }
+  return [...map.values()];
+}
+function grindersEditor() {
+  openEditor(`<h2>Młynki</h2><div class="equipment-list">${knownGrinders().map(item => {
+    const saved = Store.grinderMemory?.grinders.find(g => grinderKey(g.name) === grinderKey(item.name));
+    return `<button type="button" class="version-row" data-grinder-edit="${esc(item.name)}"><span><strong>${esc(item.name)}</strong><small>${esc(saved?.setting || 'Nie zapamiętano ustawienia')}</small></span><span aria-hidden="true">↗</span></button>`;
+  }).join('')}</div>${button('＋ Dodaj młynek','add-grinder','')}`);
+  editor.querySelectorAll('[data-grinder-edit]').forEach(button => button.onclick = () => grinderEditor(button.dataset.grinderEdit));
 }
 
 function refreshGrinderDialog() {
@@ -143,44 +171,45 @@ function refreshGrinderDialog() {
   }
   editor.querySelector('#grinder-save').disabled = !conflict.hidden;
 }
-function grinderEditor() {
+function grinderEditor(selectedName,adding=false) {
   const target = parseGrind(selection().recipe?.grind);
   const known = new Map();
   for (const item of [...(Store.grinderMemory?.grinders || []),...coffees.flatMap(c => c.recipes.map(r => parseGrind(r.grind)).filter(Boolean))]) {
     if (!known.has(grinderKey(item.name))) known.set(grinderKey(item.name),item.name);
   }
-  const name = target?.name || known.values().next().value || '';
-  openEditor(`<h2>Młynek</h2><form id="grinder-form">${field('Model','grinder-name',name,'required maxlength="120" list="grinder-names" placeholder="np. Timemore C3S" autocomplete="off"')}<datalist id="grinder-names">${[...known.values()].map(name => `<option value="${esc(name)}"></option>`).join('')}</datalist><div id="grinder-control"></div><p class="help" data-grinder-sync role="status" hidden></p><div class="warning grinder-conflict" data-grinder-conflict hidden><strong>Sprawdź fizyczne ustawienie młynka</strong><p>To urządzenie: <span data-local-grinders></span></p><p>Serwer: <span data-remote-grinders></span></p><div class="form-actions">${button('Wczytaj z serwera','grinder-server')}${button('Zachowaj zapis z tego urządzenia','grinder-local','')}</div></div><p class="error" role="alert"></p><div class="form-actions">${button('Anuluj','cancel')}<button class="button" id="grinder-save" type="submit">Zapisz</button></div></form>`);
+  const name = adding ? '' : selectedName || target?.name || known.values().next().value || '';
+  openEditor(`${button('← Młynki','grinders','subtle small')}<h2>${adding ? 'Dodaj młynek' : 'Młynek'}</h2>${adding ? `<div class="grinder-presets">${appConfig.grinders.map(g => `<button type="button" class="button subtle small" data-grinder-preset="${esc(g.name)}">${esc(g.name)}</button>`).join('')}</div>` : ''}<form id="grinder-form">${field('Model','grinder-name',name,'required maxlength="120" list="grinder-names" placeholder="np. Timemore C3S" autocomplete="off"')}<datalist id="grinder-names">${[...known.values()].map(name => `<option value="${esc(name)}"></option>`).join('')}</datalist><div id="grinder-control"></div><p class="help" data-grinder-sync role="status" hidden></p><div class="warning grinder-conflict" data-grinder-conflict hidden><strong>Sprawdź fizyczne ustawienie młynka</strong><p>To urządzenie: <span data-local-grinders></span></p><p>Serwer: <span data-remote-grinders></span></p><div class="form-actions">${button('Wczytaj z serwera','grinder-server')}${button('Zachowaj zapis z tego urządzenia','grinder-local','')}</div></div><p class="error" role="alert"></p><div class="form-actions">${button('Anuluj','cancel')}<button class="button" id="grinder-save" type="submit">Zapisz</button></div></form>`);
   const form = editor.querySelector('#grinder-form');
   const nameInput = form.elements['grinder-name'];
-  let suffix = '';
+  let activeScale = null;
   const loadSetting = () => {
     const current = Store.grinderMemory?.grinders.find(item => grinderKey(item.name) === grinderKey(nameInput.value));
     const expected = target && grinderKey(target.name) === grinderKey(nameInput.value) ? target : null;
-    const numeric = clickSetting(current?.setting || expected?.setting || '');
-    suffix = numeric?.suffix || '';
+    const numeric = grinderScale(nameInput.value,current?.setting || expected?.setting || '');
+    activeScale = numeric;
     const value = current?.setting || '';
-    editor.querySelector('#grinder-control').innerHTML = `${numeric ? `<div class="grinder-dial"><button type="button" class="dial-button" data-dial="-1" aria-label="Zmniejsz o jeden klik">−</button><input id="grinder-value" name="grinder-setting" aria-label="Aktualna liczba klików" type="number" inputmode="numeric" min="0" max="1000" step="1" required value="${current ? numeric.value : ''}" placeholder="—"><button type="button" class="dial-button" data-dial="1" aria-label="Zwiększ o jeden klik">+</button></div>` : field('Aktualne ustawienie','grinder-setting',value,'id="grinder-value" required maxlength="180" placeholder="np. 17 klików od zera"')}${expected ? `<div class="grinder-target"><button class="button subtle small" type="button" id="use-recipe-setting">Z przepisu: ${esc(clickSetting(expected.setting)?.value ?? expected.setting)}</button></div>` : ''}`;
+    editor.querySelector('#grinder-control').innerHTML = `${numeric ? `<div class="grinder-dial"><button type="button" class="dial-button" data-dial="-1" aria-label="Zmniejsz o jedną pozycję">−</button>${scaleInput(numeric,'grinder-value','grinder-setting',current ? numeric.value : null)}<button type="button" class="dial-button" data-dial="1" aria-label="Zwiększ o jedną pozycję">+</button></div>` : field('Aktualne ustawienie','grinder-setting',value,'id="grinder-value" required maxlength="180" placeholder="np. 17 klików od zera"')}${expected ? `<div class="grinder-target"><button class="button subtle small" type="button" id="use-recipe-setting">Z przepisu: ${esc(clickSetting(expected.setting)?.value ?? expected.setting)}</button></div>` : ''}`;
     editor.querySelector('#use-recipe-setting')?.addEventListener('click',() => {
       const input = form.elements['grinder-setting'];
-      input.value = numeric ? clickSetting(expected.setting)?.value ?? '' : expected.setting;
+      input.value = numeric ? grinderScale(expected.name,expected.setting)?.value ?? '' : expected.setting;
       // Keep the recipe's reference point when explicitly selecting its setting.
-      if (numeric && clickSetting(expected.setting)) suffix = clickSetting(expected.setting).suffix;
+      if (numeric) activeScale = grinderScale(expected.name,expected.setting);
     });
   };
   nameInput.addEventListener('change',loadSetting);
+  editor.querySelectorAll('[data-grinder-preset]').forEach(button => button.onclick = () => {nameInput.value = button.dataset.grinderPreset;loadSetting();});
   form.addEventListener('click',event => {
     const step = event.target.closest('[data-dial]')?.dataset.dial;
     if (!step) return;
     const input = form.elements['grinder-setting'];
-    input.value = Math.max(0,Math.min(1000,Number(input.value || 0) + Number(step)));
+    input.value = Math.max(activeScale.min,Math.min(activeScale.max,Number(input.value || 0) + Number(step)));
   });
   loadSetting(); refreshGrinderDialog();
   form.onsubmit = async event => {
     event.preventDefault();
     await save(form,async () => {
       const setting = form.elements['grinder-setting'].value.trim();
-      await Store.saveGrinder(nameInput.value,setting + suffix);
+      await Store.saveGrinder(nameInput.value,activeScale ? activeScale.format(Number(setting)) : setting,{create:adding});
       dialog.close();render();toast('Zapamiętano ustawienie młynka.');
     });
     refreshGrinderDialog();
@@ -266,14 +295,44 @@ function logoutEditor() {
 function pourRow(p={}) {
   return `<div class="pour-row">${field('Czas','pour-time',p.time,'required maxlength="100" placeholder="0:00–0:15"')}${field('Dolej (g)','pour-amount',p.amount,'type="number" inputmode="decimal" required min="0.1" max="10000" step="0.1" placeholder="75"')}<button class="icon-button" type="button" data-remove-pour aria-label="Usuń zalanie">×</button></div>`;
 }
+function recipeGrinderFields(recipe) {
+  const parsed = parseGrind(recipe.grind);
+  const names = new Map([...appConfig.grinders,...knownGrinders(),...(parsed ? [parsed] : [])].map(g => [grinderKey(g.name),g.name]));
+  const selected = parsed ? names.get(grinderKey(parsed.name)) : '';
+  return `<div class="full"><div class="form-grid"><label>Młynek<select name="grinder-model"><option value="">Bez modelu</option>${[...names.values()].map(name => `<option value="${esc(name)}" ${name === selected ? 'selected' : ''}>${esc(name)}</option>`).join('')}<option value="__custom">Inny młynek…</option></select></label><div id="recipe-grind-setting"></div><label class="full" id="recipe-custom-model" hidden>Model<input name="grinder-custom" maxlength="120"></label></div></div>`;
+}
+function scaleLabel(scale,value) {return scale.type === 'clicks' ? String(value) : scale.format(value);}
+
 function recipeEditor(coffee,r) {
   const recipe = r || {};
-  openEditor(`<h2>${r ? 'Edytuj przepis' : 'Nowy przepis'}</h2><p class="intro">${esc(coffee.name)}</p><form id="recipe-form"><div class="form-grid">${field('Woda (g / ml) *','volume',recipe.volume,'type="number" inputmode="decimal" min="1" max="10000" step="0.1" required placeholder="500"')}${field('Kawa (g) *','dose',recipe.dose,'type="number" inputmode="decimal" min="0.1" max="1000" step="0.1" required placeholder="30"')}${field('Temperatura (°C) *','temperature',recipe.temperature,'type="number" inputmode="decimal" min="1" max="100" step="0.1" required placeholder="91"')}${field('Metoda','method',recipe.method,'maxlength="300" placeholder="4:6"')}<div class="full">${field('Młynek i ustawienie','grind',recipe.grind,'maxlength="300" placeholder="Timemore C3S · 17 klików od zera"')}</div></div>
-    <details class="form-extra"><summary>Dripper, czas i ilość naparu</summary><div class="form-grid">${field('Dripper','dripper',recipe.dripper,'maxlength="300" placeholder="Hario V60 02"')}${field('Docelowy czas','duration',recipe.duration,'maxlength="300" placeholder="4:00–4:40"')}${field('Gotowy napar','yield',recipe.yield,'maxlength="300" placeholder="440–450 ml"')}</div></details>
+  const type = brewerType(recipe), aero = aeropressData(recipe.aeropress);
+  openEditor(`<h2>${r ? 'Edytuj przepis' : 'Nowy przepis'}</h2><p class="intro">${esc(coffee.name)}</p><form id="recipe-form"><label class="form-section">Sposób parzenia<select name="brewer">${Object.entries(appConfig.brewers).map(([key,label]) => `<option value="${key}" ${key === type ? 'selected' : ''}>${esc(label)}</option>`).join('')}</select></label><div class="form-grid">${field('Woda (g / ml) *','volume',recipe.volume,'type="number" inputmode="decimal" min="1" max="10000" step="0.1" required placeholder="500"')}${field('Kawa (g) *','dose',recipe.dose,'type="number" inputmode="decimal" min="0.1" max="1000" step="0.1" required placeholder="30"')}${field('Temperatura (°C) *','temperature',recipe.temperature,'type="number" inputmode="decimal" min="1" max="100" step="0.1" required placeholder="91"')}${field('Metoda','method',recipe.method,'maxlength="300" placeholder="4:6"')}${recipeGrinderFields(recipe)}</div>
+    <details class="form-extra"><summary>Sprzęt, czas i napar</summary><div class="form-grid">${field('Sprzęt','dripper',recipe.dripper,'maxlength="300" placeholder="Hario V60 02"')}${field('Docelowy czas','duration',recipe.duration,'maxlength="300" placeholder="4:00–4:40"')}${field('Gotowy napar','yield',recipe.yield,'maxlength="300" placeholder="440–450 ml"')}</div></details>
+    <fieldset id="aeropress-options" class="brew-options" ${type !== 'aeropress' ? 'hidden' : ''}><legend>AeroPress</legend><div class="form-grid"><label>Ułożenie<select name="aero-position"><option value="standard" ${aero.position === 'standard' ? 'selected' : ''}>Klasyczne</option><option value="inverted" ${aero.position === 'inverted' ? 'selected' : ''}>Odwrócone</option></select></label>${field('Przeciskanie od','aero-start',aero.press_start,'maxlength="100" placeholder="1:30"')}${field('Czas przeciskania','aero-duration',aero.press_duration,'maxlength="100" placeholder="0:30"')}${field('Dolewka po parzeniu (g)','aero-dilution',aero.dilution,'type="number" min="0" max="10000" step="0.1" inputmode="decimal"')}</div></fieldset>
     <h3 class="form-section">Zalania</h3><div id="pours">${(recipe.pours || []).map(pourRow).join('')}</div><button class="button subtle small" type="button" id="add-pour">＋ Zalanie</button><p class="help" id="pour-total"></p>
     <label class="form-section">Przygotowanie<textarea name="steps" rows="4" placeholder="Każdy krok w osobnej linii">${esc((recipe.steps || []).join('\n'))}</textarea></label>
     <label class="form-section">Uwagi<textarea name="notes" maxlength="10000" rows="2">${esc(recipe.notes)}</textarea></label>${formEnd(!!r,'recipe')}`);
   const form = document.querySelector('#recipe-form');
+  let recipeScale = null;
+  const model = () => form.elements['grinder-model'].value === '__custom' ? form.elements['grinder-custom'].value.trim() : form.elements['grinder-model'].value;
+  const renderSetting = (setting='') => {
+    recipeScale = grinderScale(model(),setting);
+    document.querySelector('#recipe-grind-setting').innerHTML = recipeScale ? `<label>Ustawienie${scaleInput(recipeScale,'recipe-grind-value','grinder-setting',setting ? recipeScale.value : null)}</label>` : field('Ustawienie','grinder-setting',setting,'id="recipe-grind-value" maxlength="180" placeholder="np. 17 klików od zera"');
+    // Unassigned legacy grind text remains optional; selecting a model requires its setting.
+    form.elements['grinder-setting'].required = form.elements['grinder-model'].value !== '';
+  };
+  renderSetting(parseGrind(recipe.grind)?.setting || recipe.grind || '');
+  form.elements['grinder-model'].onchange = () => {
+    document.querySelector('#recipe-custom-model').hidden = form.elements['grinder-model'].value !== '__custom';
+    form.elements['grinder-custom'].required = form.elements['grinder-model'].value === '__custom';
+    renderSetting();
+  };
+  const updateBrewer = () => {
+    const active = form.elements.brewer.value === 'aeropress';
+    document.querySelector('#aeropress-options').hidden = !active;
+    document.querySelectorAll('#aeropress-options input,#aeropress-options select').forEach(input => input.disabled = !active);
+  };
+  form.elements.brewer.onchange = updateBrewer;updateBrewer();
   const updateTotal = () => {
     const sum = [...form.querySelectorAll('[name="pour-amount"]')].reduce((n,input) => n+Number(input.value || 0),0);
     document.querySelector('#pour-total').textContent = `Suma: ${fmt(sum)} / ${fmt(Number(form.elements.volume.value || 0))} g`;
@@ -292,6 +351,14 @@ function recipeEditor(coffee,r) {
       for (const key of ['volume','dose','temperature']) data[key] = Number(data[key]);
       data.pours = [...form.querySelectorAll('.pour-row')].map(row => ({time:row.querySelector('[name="pour-time"]').value,amount:Number(row.querySelector('[name="pour-amount"]').value)}));
       data.steps = lines(data.steps);
+      const rawSetting = form.elements['grinder-setting'].value;
+      const setting = rawSetting === '' ? '' : recipeScale ? recipeScale.format(Number(rawSetting)) : rawSetting.trim();
+      const original = parseGrind(recipe.grind);
+      data.grind = setting ? model() ? `${model()} · ${setting}` : setting : '';
+      if (original && grinderKey(original.name) === grinderKey(model()) && original.setting === setting) data.grind = recipe.grind;
+      if (data.brewer === 'aeropress') data.aeropress = {
+        position:form.elements['aero-position'].value,press_start:form.elements['aero-start'].value,
+        press_duration:form.elements['aero-duration'].value,dilution:Number(form.elements['aero-dilution'].value || 0)};
       const clean = validateRecipe(data), recipeId = r?.id || id();
       await Store.edit(all => {
         const target = requireCoffee(all,coffee.id);
@@ -375,7 +442,7 @@ async function aiEditor(source='') {
 }
 function settingsEditor() {
   const labels = {saved:'Kawy i przepisy zapisane na serwerze.',syncing:'Trwa synchronizacja z serwerem.',pending:'Zmiany zapisane na urządzeniu. Wyślemy je, gdy serwer będzie dostępny.',offline:'Przeglądasz dane zapisane na tym urządzeniu.',conflict:'Inne urządzenie zmieniło przepisy. Twoje zmiany pozostały tutaj. Pobierz kopię JSON i porównaj ją z wersją serwera.',auth:'Zaloguj się ponownie. Lokalne zmiany pozostają na urządzeniu.',rejected:'Serwer odrzucił synchronizację. Pobierz kopię JSON. Sprawdź, czy serwer i aplikacja mają tę samą wersję.'};
-  openEditor(`<h2>Więcej</h2>${!['saved','syncing','loading'].includes(Store.status) ? `<p class="${Store.status === 'conflict' ? 'warning' : 'intro'}">${esc(labels[Store.status])}</p>` : ''}${!['saved','syncing','loading'].includes(Store.grinderSyncStatus) ? `<p class="intro">${esc(grinderSyncLabel())}</p>` : ''}<div class="settings-list">${menuButton('Młynek','grinder','grinder')}${menuButton('Synchronizuj teraz','sync-now','refresh')}${menuButton('Historia wersji','history','history')}${menuButton('Pobierz kopię JSON','export','download')}${menuButton('Import JSON / Markdown','import','upload')}${menuButton('Instrukcja dla AI','ai','file')}${!isInstalled() ? menuButton('Zainstaluj aplikację','install','install') : ''}${!persistentStorage ? menuButton('Zabezpiecz dane offline','persist','offline') : ''}${registration?.waiting ? menuButton('Aktualizuj aplikację','update','refresh','') : ''}${Store.status === 'conflict' ? menuButton('Wczytaj wersję z serwera…','resolve','server','danger') : ''}${Store.auth.required ? menuButton('Wyloguj się','logout','logout','danger') : ''}</div>`);
+  openEditor(`<h2>Więcej</h2>${!['saved','syncing','loading'].includes(Store.status) ? `<p class="${Store.status === 'conflict' ? 'warning' : 'intro'}">${esc(labels[Store.status])}</p>` : ''}${!['saved','syncing','loading'].includes(Store.grinderSyncStatus) ? `<p class="intro">${esc(grinderSyncLabel())}</p>` : ''}<div class="settings-list">${menuButton('Młynki','grinders','grinder')}${menuButton('Synchronizuj teraz','sync-now','refresh')}${menuButton('Historia wersji','history','history')}${menuButton('Pobierz kopię JSON','export','download')}${menuButton('Import JSON / Markdown','import','upload')}${menuButton('Instrukcja dla AI','ai','file')}${!isInstalled() ? menuButton('Zainstaluj aplikację','install','install') : ''}${!persistentStorage ? menuButton('Zabezpiecz dane offline','persist','offline') : ''}${registration?.waiting ? menuButton('Aktualizuj aplikację','update','refresh','') : ''}${Store.status === 'conflict' ? menuButton('Wczytaj wersję z serwera…','resolve','server','danger') : ''}${Store.auth.required ? menuButton('Wyloguj się','logout','logout','danger') : ''}</div>`);
 }
 const versionDate = value => new Intl.DateTimeFormat('pl-PL',{dateStyle:'short',timeStyle:'short'}).format(new Date(value));
 async function historyEditor() {
@@ -436,6 +503,8 @@ document.addEventListener('click',async event => {
   if (action === 'edit-coffee' && coffee) coffeeEditor(coffee);
   if (action === 'add-recipe' && coffee) recipeEditor(coffee);
   if (action === 'grinder' && Store.access === 'ready') grinderEditor();
+  if (action === 'grinders' && Store.access === 'ready') grindersEditor();
+  if (action === 'add-grinder' && Store.access === 'ready') grinderEditor('',true);
   if (['grinder-minus','grinder-plus','grinder-match'].includes(action)) await setInlineGrinder(action.replace('grinder-',''));
   if (action === 'edit-recipe' && recipe) recipeEditor(coffee,recipe);
   if (action === 'cancel') dialog.close();
@@ -506,7 +575,12 @@ Store.subscribe(() => {
 });
 async function boot() {
   loadError = ''; loading = true;
-  try {await Store.init();} catch (err) {loadError = err instanceof TypeError || err.name === 'AbortError' ? 'Połącz się z serwerem podczas pierwszego uruchomienia. Potem przepisy będą dostępne offline.' : err.message;}
+  try {
+    const response = await fetch('/config.json');
+    if (!response.ok) throw Error('Nie można wczytać konfiguracji aplikacji.');
+    appConfig = await response.json();configureGrinders(appConfig);
+    if (!appConfig.brewers || Object.keys(appConfig.brewers).length !== Object.keys(BREWERS).length || Object.keys(BREWERS).some(key => typeof appConfig.brewers[key] !== 'string' || !appConfig.brewers[key].trim())) throw Error('Sprawdź metody parzenia w config.json.');
+    await Store.init();} catch (err) {loadError = err instanceof TypeError || err.name === 'AbortError' ? 'Połącz się z serwerem podczas pierwszego uruchomienia. Potem przepisy będą dostępne offline.' : err.message;}
   loading = false; render();
 }
 let updateRequested = false;

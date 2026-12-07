@@ -1,0 +1,19 @@
+select{display:block;width:100%;margin-top:7px;min-height:46px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);font:inherit;font-size:16px;max-width:100%}
+select:focus-visible{outline:2px solid var(--green);outline-offset:1px}
+.grinder-presets{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+.equipment-list{margin-bottom:20px}
+.equipment-list .version-row{gap:12px}
+.equipment-list .version-row span{min-width:0;overflow-wrap:anywhere}
+#grinder-form{margin-top:18px}
+#grinder-form select{min-width:0}
+.grinder-dial select{font-size:35px;font-weight:650;color:var(--green);text-align:center;min-height:74px;padding:8px;min-width:0;margin:0}
+.brew-options{border:1px solid var(--line);border-radius:16px;padding:16px;margin:20px 0}
+.brew-options legend{font-size:13px;font-weight:650;padding:0 6px}
+.brew-facts{margin:0 0 16px;display:grid;gap:12px;font-size:12px}
+.brew-facts div{display:flex;justify-content:space-between;align-items:baseline;gap:16px}
+.brew-facts dt{color:var(--muted)}
+.brew-facts dd{margin:0;text-align:right;overflow-wrap:anywhere}
+@media(min-width:700px){
+ .inline-grinder-dial select{min-width:0;width:100%;min-height:44px;height:44px;margin:0;padding:0 5px;font-size:22px;font-weight:650;color:var(--text);text-align:center;background:var(--bg);border-radius:13px}
+}
+.recipe-columns.single{grid-template-columns:1fr}
