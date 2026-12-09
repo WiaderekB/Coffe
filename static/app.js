@@ -156,7 +156,7 @@ async function setInlineGrinder(action) {
 
 function scaleInput(scale,inputId,name,value) {
   const attrs = `id="${inputId}" ${name ? `name="${name}"` : ''} aria-label="Ustawienie młynka" required`;
-  if (scale.type === 'stepped') return `<select ${attrs}><option value="" ${value === null || value === '' ? 'selected' : ''} disabled>—</option>${scale.options.map(o => `<option value="${o.value}" ${String(value) === String(o.value) ? 'selected' : ''}>${esc(o.setting)}</option>`).join('')}</select>`;
+  if (scale.type === 'stepped') return `<span class="scale-select"><select ${attrs}><option value="" ${value === null || value === '' ? 'selected' : ''} disabled>—</option>${scale.options.map(o => `<option value="${o.value}" ${String(value) === String(o.value) ? 'selected' : ''}>${esc(o.setting)}</option>`).join('')}</select></span>`;
   return `<input ${attrs} type="number" inputmode="numeric" min="${scale.min}" max="${scale.max}" step="1" value="${value ?? ''}" placeholder="—">`;
 }
 function knownGrinders() {

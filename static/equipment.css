@@ -35,3 +35,18 @@ select:focus-visible{outline:2px solid var(--green);outline-offset:1px}
 
 .brew-table td.long-time{white-space:normal}
 .brew-table .long-time .brew-time-end{display:block}
+
+/* Reserve room for the full dial value and use one consistent picker arrow on iPad. */
+.scale-select{display:block;position:relative;width:100%;min-width:0;color:var(--muted)}
+.scale-select:after{content:'';position:absolute;right:13px;top:calc(50% - 5px);width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);pointer-events:none}
+.scale-select select{appearance:none;-webkit-appearance:none;padding-right:32px;text-overflow:clip}
+.grinder-dial .scale-select select{padding:8px 30px 8px 12px;text-align:center;text-align-last:center;font-variant-numeric:tabular-nums}
+@media(min-width:700px){
+ .grinder-memory{grid-template-columns:minmax(170px,1fr) max-content;gap:20px}
+ .grinder-inline{padding-left:20px}
+ .inline-grinder-dial,.inline-grinder-dial.has-match{grid-template-columns:44px 124px 44px;gap:10px}
+ .inline-grinder-dial.has-match{grid-template-columns:44px 124px 44px auto}
+ .inline-grinder-dial .scale-select select{height:44px;min-height:44px;margin:0;padding:0 30px 0 10px;line-height:normal;font-size:20px;text-align:center;text-align-last:center;font-variant-numeric:tabular-nums}
+ .inline-grinder-dial input{font-size:24px;padding:0 10px}
+ .inline-grinder-match{margin-left:2px}
+}
