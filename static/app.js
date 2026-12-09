@@ -2,7 +2,7 @@ import {sortCoffees,createVisitTracker} from './activity.js';
 import {ACTIONS,timelineForRecipe} from './timeline.js';
 import {grinderKey, parseGrind, clickSetting, grinderStatus, grinderScale, configureGrinders} from './grinder.js';
 import * as Store from './store.js';
-import {recipe as validateRecipe, coffee as validateCoffee, parseImport, mergeImport, id, ACCENTS, COFFEE_FIELDS, coffeeInfo, coffeeKey, removeCoffee, BREWERS, brewerType, aeropressData} from './core.js';
+import {recipe as validateRecipe, coffee as validateCoffee, parseImport, mergeImport, id, ACCENTS, resolveAccent, COFFEE_FIELDS, coffeeInfo, coffeeKey, removeCoffee, BREWERS, brewerType, aeropressData} from './core.js';
 const app = document.querySelector('#app');
 const dialog = document.querySelector('#editor');
 const editor = document.querySelector('#editor-body');
@@ -50,7 +50,7 @@ function connection() {
   const status = document.querySelector('#connection'); status.textContent = labels[combined]; status.dataset.status = combined;
   status.setAttribute('aria-label',`Synchronizacja: ${labels[combined]}. Pokaż szczegóły`);
 }
-function coffeeTone(coffee) { return `coffee-accent-${Object.hasOwn(ACCENTS,coffee.accent) ? coffee.accent : 'rose'}`; }
+function coffeeTone(coffee) { return `coffee-accent-${resolveAccent(coffee.accent)}`; }
 function render() {
   const inlineFocus = document.activeElement?.closest('.grinder-inline') ? {id:document.activeElement.id,action:document.activeElement.dataset.action} : null;
   trackVisit();
@@ -285,7 +285,7 @@ function coffeeEditor(coffee) {
   const current = coffee || {accent:'rose'};
   openEditor(`<h2>${coffee ? 'Edytuj kawę' : 'Nowa kawa'}</h2><form id="coffee-form">${field('Nazwa kawy *','name',coffee?.name,'required maxlength="120" placeholder="np. Parallel 12"')}
     <label class="stock-toggle"><input type="checkbox" name="out_of_stock" ${current.out_of_stock ? 'checked' : ''}>Brak kawy</label>
-    <fieldset class="accent-picker"><legend>Kolor kawy</legend><div class="accent-options">${Object.entries(ACCENTS).map(([key,label]) => `<label class="accent-choice coffee-accent-${key}"><input type="radio" name="accent" value="${key}" ${current.accent === key ? 'checked' : ''} required><span class="accent-swatch" aria-hidden="true"></span><span>${label}</span></label>`).join('')}</div></fieldset>
+    <fieldset class="accent-picker"><legend>Kolor kawy</legend><div class="accent-options">${Object.entries(ACCENTS).map(([key,label]) => `<label class="accent-choice coffee-accent-${key}"><input type="radio" name="accent" value="${key}" ${resolveAccent(current.accent) === key ? 'checked' : ''} required><span class="accent-swatch" aria-hidden="true"></span><span>${label}</span></label>`).join('')}</div></fieldset>
     <details class="form-extra" ${coffee ? '' : 'open'}><summary>Informacje o kawie</summary><div class="form-grid">${Object.entries(COFFEE_FIELDS).map(([key,label]) => `<div class="${key === 'tasting_notes' ? 'full' : ''}">${field(label,key,coffee?.[key],'maxlength="300"')}</div>`).join('')}</div></details>
     <label class="form-section">Opis<textarea name="description" maxlength="1000" rows="2" placeholder="Dodatkowe uwagi o kawie…">${esc(coffee?.description)}</textarea></label>${formEnd(!!coffee,'coffee')}`);
   document.querySelector('#coffee-form').onsubmit = async event => {
@@ -493,7 +493,7 @@ function importEditor() {
   };
 }
 function importPreview(incoming,summary,source) {
-  openEditor(`<h2>Podgląd importu</h2><p class="intro">${[[summary.coffees,'Nowe kawy'],[summary.recipes,'Nowe przepisy'],[summary.skipped,'Duplikaty'],[summary.updated,'Uzupełnione kawy']].filter(([count]) => count).map(([count,label]) => `${label}: ${count}`).join(' · ') || 'Brak nowych danych'}</p>${incoming.map(c => `<div class="preview-item"><strong>${esc(c.name)}</strong><span>${esc([c.roaster,c.country,c.process,c.tasting_notes].filter(Boolean).join(' · '))}${[c.roaster,c.country,c.process,c.tasting_notes].some(Boolean) ? '<br>' : ''}Kolor: ${esc(ACCENTS[c.accent])}<br>${c.recipes.map(r => `${fmt(r.volume)} ml · ${esc(r.grind || 'brak ustawienia młynka')}`).join('<br>') || 'Kawa bez przepisów'}</span></div>`).join('')}<form id="import-confirm"><p class="error" role="alert"></p><div class="form-actions"><button class="button subtle" type="button" id="import-back">Wróć</button><button class="button" type="submit" ${summary.coffees+summary.recipes+summary.updated ? '' : 'disabled'}>Dodaj do przepiśnika</button></div></form>`);
+  openEditor(`<h2>Podgląd importu</h2><p class="intro">${[[summary.coffees,'Nowe kawy'],[summary.recipes,'Nowe przepisy'],[summary.skipped,'Duplikaty'],[summary.updated,'Uzupełnione kawy']].filter(([count]) => count).map(([count,label]) => `${label}: ${count}`).join(' · ') || 'Brak nowych danych'}</p>${incoming.map(c => `<div class="preview-item"><strong>${esc(c.name)}</strong><span>${esc([c.roaster,c.country,c.process,c.tasting_notes].filter(Boolean).join(' · '))}${[c.roaster,c.country,c.process,c.tasting_notes].some(Boolean) ? '<br>' : ''}Kolor: ${esc(ACCENTS[resolveAccent(c.accent)])}<br>${c.recipes.map(r => `${fmt(r.volume)} ml · ${esc(r.grind || 'brak ustawienia młynka')}`).join('<br>') || 'Kawa bez przepisów'}</span></div>`).join('')}<form id="import-confirm"><p class="error" role="alert"></p><div class="form-actions"><button class="button subtle" type="button" id="import-back">Wróć</button><button class="button" type="submit" ${summary.coffees+summary.recipes+summary.updated ? '' : 'disabled'}>Dodaj do przepiśnika</button></div></form>`);
   document.querySelector('#import-back').onclick = () => {importEditor();document.querySelector('[name="source"]').value = source;};
   document.querySelector('#import-confirm').onsubmit = async event => {
     event.preventDefault(); await save(event.currentTarget,async () => {

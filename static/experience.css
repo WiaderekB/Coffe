@@ -53,24 +53,15 @@ main{min-height:calc(100dvh - 74px)}
 #editor .dialog-back .ui-icon{width:22px;height:22px}
 @media(prefers-reduced-motion:no-preference){#editor .icon-button{transition:background .16s ease,transform .16s ease}#editor .icon-button:active{background:var(--surface);transform:scale(.94)}}
 
-/* Packaging colours; darker cards use light text and a lighter control accent. */
-.coffee-accent-cream{--coffee-color:#ede5d5;}
-.coffee-accent-pearl{--coffee-color:#dce5e7;}
-.coffee-accent-yellow{--coffee-color:#efd063;}
-.coffee-accent-orange{--coffee-color:#e7ad77;}
-.coffee-accent-coral{--coffee-color:#e99688;}
-.coffee-accent-red{--coffee-color:#b45155;--coffee-ink:#f6f7ed;--coffee-highlight:#e7a2a3;--coffee-footer:#18271f38;}
-.coffee-accent-burgundy{--coffee-color:#703b45;--coffee-ink:#f6f7ed;--coffee-highlight:#dbafb4;--coffee-footer:#18271f38;}
-.coffee-accent-forest{--coffee-color:#435c39;--coffee-ink:#f6f7ed;--coffee-highlight:#bad0a6;--coffee-footer:#18271f38;}
-.coffee-accent-teal{--coffee-color:#3c7770;--coffee-ink:#f6f7ed;--coffee-highlight:#a7cdc6;--coffee-footer:#18271f38;}
-.coffee-accent-blue{--coffee-color:#91add3;}
-.coffee-accent-indigo{--coffee-color:#525b87;--coffee-ink:#f6f7ed;--coffee-highlight:#b8bfdf;--coffee-footer:#18271f38;}
-.coffee-accent-plum{--coffee-color:#79536d;--coffee-ink:#f6f7ed;--coffee-highlight:#d8b8ce;--coffee-footer:#18271f38;}
-.coffee-card,.coffee-heading{color:var(--coffee-ink,var(--bg))}
-.coffee-card .card-bottom{background:var(--coffee-footer,#ffffff9c)}
-.coffee-heading .coffee-description{color:var(--coffee-ink,#1d3926)}
-.detail-content{--green:var(--coffee-highlight,var(--coffee-color))}
-.accent-choice input:checked + .accent-swatch{outline-color:var(--coffee-highlight,var(--coffee-color))}
-.accent-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(68px,1fr));gap:10px 6px}
+/* One lightness range keeps every card and its controls visually consistent. */
+.coffee-accent-cream{--coffee-color:#e2ddcf}
+.coffee-accent-coral{--coffee-color:#dda68f}
+.coffee-accent-teal{--coffee-color:#a1c3b4}
+.coffee-card,.coffee-heading{color:var(--bg)}
+.coffee-card .card-description{opacity:.8}
+.coffee-card .card-bottom{background:#ffffff80;border-color:#ffffff77;color:var(--bg)}
+.coffee-heading .coffee-description{color:var(--bg);opacity:.8}
+.detail-content{--green:var(--coffee-color)}
+.accent-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 8px}
 .accent-choice{min-width:0;text-align:center;line-height:1.3}
-.coffee-card.coffee-accent-red .card-description,.coffee-card.coffee-accent-burgundy .card-description,.coffee-card.coffee-accent-forest .card-description,.coffee-card.coffee-accent-teal .card-description,.coffee-card.coffee-accent-indigo .card-description,.coffee-card.coffee-accent-plum .card-description{opacity:1}
+.accent-choice input:checked + .accent-swatch{outline-color:var(--coffee-color)}

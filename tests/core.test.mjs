@@ -129,3 +129,15 @@ test('old reads and responses after logout cannot resurrect deleted data',() => 
   assert.equal(reconcileSyncedState(deleted,sent,{coffees:sent.coffees,revision:'v1'}),deleted);
   assert.equal(reconcileSyncedState(null,sent,{coffees:sent.coffees,revision:'v1'}),null);
 });
+
+test('curated palette has eight choices and preserves legacy colour identifiers',async () => {
+  const {ACCENTS,LEGACY_ACCENTS,resolveAccent}=await import('../static/core.js');
+  assert.equal(Object.keys(ACCENTS).length,8);
+  for (const [old,current] of Object.entries(LEGACY_ACCENTS)) {
+    assert.equal(resolveAccent(old),current);
+    assert.ok(Object.hasOwn(ACCENTS,current));
+    assert.equal(coffee({name:'Existing coffee',accent:old}).accent,old);
+    assert.equal(parseImport(JSON.stringify({name:'Backup',accent:old,recipes:[]}))[0].accent,old);
+  }
+  assert.equal(resolveAccent('__proto__'),'rose');
+});

@@ -19,7 +19,8 @@ DB_PATH = Path(os.environ.get('DB_PATH', ROOT / 'data' / 'coffee.sqlite3'))
 USERNAME = os.environ.get('APP_USERNAME', '')
 PASSWORD = os.environ.get('APP_PASSWORD', '')
 API_TOKEN = os.environ.get('APP_API_TOKEN', '')
-ACCENTS = ('rose', 'lime', 'sky', 'honey', 'lavender', 'cream', 'pearl', 'yellow', 'orange', 'coral', 'red', 'burgundy', 'forest', 'teal', 'blue', 'indigo', 'plum')
+ACCENTS = ('rose', 'lime', 'sky', 'honey', 'lavender', 'cream', 'coral', 'teal')
+LEGACY_ACCENTS = {'pearl': 'cream', 'yellow': 'honey', 'orange': 'coral', 'red': 'rose', 'burgundy': 'rose', 'forest': 'lime', 'blue': 'sky', 'indigo': 'lavender', 'plum': 'lavender'}
 COFFEE_FIELDS = ('roaster', 'country', 'region', 'variety', 'process', 'roast', 'tasting_notes')
 SESSION_SECONDS = 30 * 24 * 60 * 60
 COOKIE_NAME = 'coffee_session'
@@ -264,7 +265,7 @@ def validate_coffee(data):
     if 'out_of_stock' in data and not isinstance(data['out_of_stock'], bool):
         raise ValueError('Dostępność kawy musi być wartością true lub false.')
     accent = data.get('accent', 'rose')
-    if accent not in ACCENTS:
+    if not isinstance(accent, str) or (accent not in ACCENTS and accent not in LEGACY_ACCENTS):
         raise ValueError('Wybierz kolor z dostępnej palety.')
     return {**({'out_of_stock': data['out_of_stock']} if 'out_of_stock' in data else {}), 'name': string(data.get('name'), 'nazwa kawy', True, 120),
             'description': string(data.get('description', ''), 'opis', limit=1000),

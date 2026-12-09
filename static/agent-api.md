@@ -77,7 +77,7 @@ Reassigning a recipe to another coffee is not supported.
 ## Data
 
 Coffee: required `name` (1–120 characters); optional `description` (max 1000),
-`accent` (`rose`, `lime`, `sky`, `honey`, `lavender`, `cream`, `pearl`, `yellow`, `orange`, `coral`, `red`, `burgundy`, `forest`, `teal`, `blue`, `indigo`, `plum`, default `rose`), and text
+`accent` (`rose`, `lime`, `sky`, `honey`, `lavender`, `cream`, `coral`, `teal`, default `rose`), and text
 fields `roaster`, `country`, `region`, `variety`, `process`, `roast`, `tasting_notes`
 (max 300 each). Unknown metadata should be empty; never infer origin or roaster
 from the name. `recipes` is not accepted on coffee writes: use the recipe endpoint.
@@ -224,3 +224,10 @@ Timeline times accept elapsed `m:ss` or `h:mm:ss` for long infusions, e.g.
 use start/end for its duration. Times are normalised to h:mm:ss from one hour.
 `duration` remains a free-text target, e.g. “18 h”; pours still count only brewing water.
 See examples/cold-brew.json and .md for equivalent format examples, not tested recipes.
+
+### Colour compatibility
+The picker offers eight coordinated, light backgrounds, all with dark text.
+Legacy identifiers remain accepted and stored unchanged, so old offline copies,
+backups and revisions keep working. They display as: pearl → cream, yellow → honey,
+orange → coral, red/burgundy → rose, forest → lime, blue → sky, indigo/plum → lavender.
+Use only the eight current identifiers for new coffee entries.

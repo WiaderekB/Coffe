@@ -1,10 +1,14 @@
 import {validateTimeline,timelinePours,seconds,clock} from './timeline.js';
-export const ACCENTS = {rose:'Różowy',lime:'Pistacjowy',sky:'Błękitny',honey:'Miodowy',lavender:'Lawendowy',cream:'Kremowy',pearl:'Perłowy',yellow:'Żółty',orange:'Pomarańczowy',coral:'Koralowy',red:'Czerwony',burgundy:'Bordowy',forest:'Ciemnozielony',teal:'Morski',blue:'Niebieski',indigo:'Granatowy',plum:'Śliwkowy'};
+export const ACCENTS = {cream:"Kremowy",honey:"Miodowy",coral:"Terakota",rose:"Różowy",lime:"Pistacjowy",teal:"Morski",sky:"Błękitny",lavender:"Lawendowy"};
+export const LEGACY_ACCENTS = {"pearl":"cream","yellow":"honey","orange":"coral","red":"rose","burgundy":"rose","forest":"lime","blue":"sky","indigo":"lavender","plum":"lavender"};
+export function resolveAccent(accent) {
+  return Object.hasOwn(ACCENTS,accent) ? accent : Object.hasOwn(LEGACY_ACCENTS,accent) ? LEGACY_ACCENTS[accent] : 'rose';
+}
 export const COFFEE_FIELDS = {roaster:'Palarnia',country:'Kraj pochodzenia',region:'Region',variety:'Odmiana',process:'Obróbka',roast:'Stopień palenia',tasting_notes:'Nuty smakowe'};
 export function defaultAccent(coffeeId = 1) { return ['rose','lime','sky','honey','lavender'][(coffeeId-1) % 5] || 'rose'; }
 export function coffeeInfo(data) {
   const accent = data.accent ?? 'rose';
-  if (!Object.hasOwn(ACCENTS,accent)) throw Error('Wybierz kolor z dostępnej palety.');
+  if (typeof accent !== 'string' || (!Object.hasOwn(ACCENTS,accent) && !Object.hasOwn(LEGACY_ACCENTS,accent))) throw Error('Wybierz kolor z dostępnej palety.');
   if (data.out_of_stock !== undefined && typeof data.out_of_stock !== 'boolean') throw Error('Dostępność kawy musi być wartością true lub false.');
   return {...(data.out_of_stock !== undefined ? {out_of_stock:data.out_of_stock} : {}),name:text(data.name,'Nazwa kawy',true,120),description:text(data.description ?? '','Opis',false,1000),accent,
     ...Object.fromEntries(Object.entries(COFFEE_FIELDS).map(([key,label]) => [key,text(data[key] ?? '',label,false,300)]))};

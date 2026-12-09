@@ -1929,19 +1929,20 @@
               "honey",
               "lavender",
               "cream",
+              "coral",
+              "teal",
               "pearl",
               "yellow",
               "orange",
-              "coral",
               "red",
               "burgundy",
               "forest",
-              "teal",
               "blue",
               "indigo",
               "plum"
             ],
-            "default": "rose"
+            "default": "rose",
+            "description": "Choose rose, lime, sky, honey, lavender, cream, coral or teal. Other identifiers are legacy aliases rendered with the closest current colour and retained for compatibility."
           },
           "roaster": {
             "type": "string",
@@ -1999,19 +2000,20 @@
               "honey",
               "lavender",
               "cream",
+              "coral",
+              "teal",
               "pearl",
               "yellow",
               "orange",
-              "coral",
               "red",
               "burgundy",
               "forest",
-              "teal",
               "blue",
               "indigo",
               "plum"
             ],
-            "default": "rose"
+            "default": "rose",
+            "description": "Choose rose, lime, sky, honey, lavender, cream, coral or teal. Other identifiers are legacy aliases rendered with the closest current colour and retained for compatibility."
           },
           "roaster": {
             "type": "string",
@@ -2382,19 +2384,20 @@
               "honey",
               "lavender",
               "cream",
+              "coral",
+              "teal",
               "pearl",
               "yellow",
               "orange",
-              "coral",
               "red",
               "burgundy",
               "forest",
-              "teal",
               "blue",
               "indigo",
               "plum"
             ],
-            "default": "rose"
+            "default": "rose",
+            "description": "Choose rose, lime, sky, honey, lavender, cream, coral or teal. Other identifiers are legacy aliases rendered with the closest current colour and retained for compatibility."
           },
           "roaster": {
             "type": "string",

@@ -243,19 +243,19 @@ h3 {
     gap: 12px;
 }
 .coffee-accent-rose {
-    --coffee-color: var(--pink);
+    --coffee-color: #d6a5a9;
 }
 .coffee-accent-lime {
-    --coffee-color: #cbd48e;
+    --coffee-color: #bdc99d;
 }
 .coffee-accent-sky {
-    --coffee-color: #9cbdc9;
+    --coffee-color: #a8bdcf;
 }
 .coffee-accent-honey {
-    --coffee-color: #f4cf78;
+    --coffee-color: #e6cc83;
 }
 .coffee-accent-lavender {
-    --coffee-color: #c7b5df;
+    --coffee-color: #bcb0cb;
 }
 .coffee-card {
     border-radius: 24px;

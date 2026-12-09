@@ -438,11 +438,11 @@ class AppTests(unittest.TestCase):
         self.assertEqual(current['accent'], 'lavender')
         self.assertEqual(current['country'], 'Etiopia')
         self.assertEqual(self.request('POST', '/api/sync', {'coffees':state['coffees'],'revision':state['revision']})[0], 200)
-        for accent in server.ACCENTS:
+        for accent in (*server.ACCENTS, *server.LEGACY_ACCENTS):
             self.assertEqual(self.request('PUT', f"/api/coffees/{coffee['id']}", {'accent':accent})[0],200)
             saved = next(c for c in self.request('GET','/api/coffees')[1] if c['id']==coffee['id'])
             self.assertEqual(saved['accent'],accent)
-        for bad in [{'accent':'neon'}, {'country':42}, {'roaster':'x'*301}]:
+        for bad in [{'accent':'neon'}, {'accent':[]}, {'country':42}, {'roaster':'x'*301}]:
             self.assertEqual(self.request('PUT', f"/api/coffees/{coffee['id']}", bad)[0], 400)
         self.assertEqual(self.request('DELETE', f"/api/coffees/{coffee['id']}", {})[0], 200)
 
