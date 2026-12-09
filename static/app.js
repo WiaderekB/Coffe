@@ -1,3 +1,4 @@
+import {coffeeArtwork} from './artwork.js';
 import {sortCoffees,createVisitTracker} from './activity.js';
 import {ACTIONS,timelineForRecipe} from './timeline.js';
 import {grinderKey, parseGrind, clickSetting, grinderStatus, grinderScale, configureGrinders} from './grinder.js';
@@ -65,7 +66,7 @@ function render() {
   document.title = coffee ? `${coffee.name} · Moja kawa` : 'Moja kawa';
   if (!coffee) return renderHome();
   app.innerHTML = `<div class="detail-content ${coffeeTone(coffee)}"><a href="#" class="back">← Twoje kawy</a>
-    <section class="coffee-heading"><h1>${esc(coffee.name)}</h1>${coffee.out_of_stock ? '<span class="stock-badge">Brak kawy</span>' : ''}${coffee.description ? `<p class="coffee-description">${esc(coffee.description)}</p>` : ''}<img src="/cup.svg" alt="" width="177" height="200"><button class="heading-edit" data-action="edit-coffee" aria-label="Edytuj kawę">✎</button></section>
+    <section class="coffee-heading"><h1>${esc(coffee.name)}</h1>${coffee.out_of_stock ? '<span class="stock-badge">Brak kawy</span>' : ''}${coffee.description ? `<p class="coffee-description">${esc(coffee.description)}</p>` : ''}<div class="coffee-heading-art">${coffeeArtwork(coffee)}</div><button class="heading-edit" data-action="edit-coffee" aria-label="Edytuj kawę">✎</button></section>
     ${coffeeFacts(coffee)}
     <section class="volume-area" aria-label="Wybierz ilość wody"><div class="volume-options">${coffee.recipes.map(r => `<button class="volume ${recipe?.id === r.id ? 'selected' : ''}" data-recipe="${r.id}" aria-pressed="${recipe?.id === r.id}">${fmt(r.volume)} ml${coffee.recipes.filter(other => other.volume === r.volume).length > 1 || new Set(coffee.recipes.map(brewerType)).size > 1 ? `<small>${esc(recipeMethodLabel(r))}${coffee.recipes.filter(other => other.volume === r.volume && brewerType(other) === brewerType(r) && other.method === r.method).length > 1 ? ` · ${coffee.recipes.indexOf(r)+1}` : ''}</small>` : ''}</button>`).join('')}<button class="volume add" data-action="add-recipe" aria-label="Dodaj wariant">＋</button></div></section>
     ${recipe ? recipeView(recipe) : `<div class="empty">Brak przepisów. ${button('+ Dodaj przepis','add-recipe','')}</div>`}
@@ -84,7 +85,7 @@ function renderHome() {
 }
 function renderCards() {
   const filtered = sortCoffees(coffees,Store.brewActivity.events).filter(c => c.name.toLocaleLowerCase('pl').includes(search.toLocaleLowerCase('pl')));
-  document.querySelector('#coffee-grid').innerHTML = filtered.length ? `<div class="grid">${filtered.map(c => `<a class="coffee-card ${coffeeTone(c)} ${c.out_of_stock ? 'out-of-stock' : ''}" href="#coffee/${c.id}">${c.out_of_stock ? '<span class="stock-badge">Brak kawy</span>' : ''}<h2>${esc(c.name)}</h2><p class="card-description">${esc([c.roaster,c.country].filter(Boolean).join(' · ') || c.description || '')}</p><div class="cup-wrap"><img src="/cup.svg" alt="" width="168" height="190"></div><div class="card-bottom"><span>${c.recipes.length} ${plural(c.recipes.length)}</span><span class="arrow" aria-hidden="true">↗</span></div></a>`).join('')}</div>` : `<div class="empty">${search ? 'Nie znaleziono kawy.' : 'Dodaj swoją pierwszą kawę lub zaimportuj przepisy.'}</div>`;
+  document.querySelector('#coffee-grid').innerHTML = filtered.length ? `<div class="grid">${filtered.map(c => `<a class="coffee-card ${coffeeTone(c)} ${c.out_of_stock ? 'out-of-stock' : ''}" href="#coffee/${c.id}">${c.out_of_stock ? '<span class="stock-badge">Brak kawy</span>' : ''}<h2>${esc(c.name)}</h2><p class="card-description">${esc([c.roaster,c.country].filter(Boolean).join(' · ') || c.description || '')}</p><div class="coffee-art-wrap">${coffeeArtwork(c)}</div><div class="card-bottom"><span>${c.recipes.length} ${plural(c.recipes.length)}</span><span class="arrow" aria-hidden="true">↗</span></div></a>`).join('')}</div>` : `<div class="empty">${search ? 'Nie znaleziono kawy.' : 'Dodaj swoją pierwszą kawę lub zaimportuj przepisy.'}</div>`;
 }
 function recipeMethodLabel(recipe) {
   const type = brewerType(recipe), label = appConfig.brewers[type] || BREWERS[type];

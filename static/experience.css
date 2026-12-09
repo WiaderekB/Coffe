@@ -7,7 +7,7 @@ main{min-height:calc(100dvh - 74px)}
 .coffee-collection{width:100%}
 .home-layout .section-heading{margin:8px 0 16px}
 .stock-badge{display:inline-flex;align-self:start;border-radius:20px;background:#18271fd9;color:var(--text);padding:5px 9px;font-size:10px;line-height:1.2;margin-bottom:8px}
-.coffee-card.out-of-stock .cup-wrap{opacity:.4;filter:grayscale(.8)}
+.coffee-card.out-of-stock .coffee-art-wrap{opacity:.4;filter:grayscale(.8)}
 .stock-toggle{display:flex;align-items:center;gap:10px;margin:18px 0;font-size:13px}
 .stock-toggle input{width:20px;height:20px;margin:0;accent-color:var(--green)}
 #editor.grinder-sheet{position:fixed;inset:auto 0 0;margin:0 auto;width:min(560px,100%);max-width:100%;max-height:88dvh;border-radius:28px 28px 0 0;padding:16px 24px calc(24px + env(safe-area-inset-bottom));overscroll-behavior:contain;box-shadow:0 -16px 70px #0005}
@@ -28,8 +28,6 @@ main{min-height:calc(100dvh - 74px)}
  .home-layout .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
  .home-layout .coffee-card{min-height:240px;padding:20px}
  .home-layout .coffee-card h2{font-size:29px}
- .home-layout .coffee-card .cup-wrap{height:128px}
- .home-layout .coffee-card img{height:173px;width:153px;top:-18px}
 }
 @media(min-width:1200px){.home-layout .grid{grid-template-columns:repeat(3,minmax(0,1fr))}.home-layout .coffee-card h2{font-size:27px}}
 @media(prefers-reduced-motion:no-preference){
@@ -65,3 +63,15 @@ main{min-height:calc(100dvh - 74px)}
 .accent-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 8px}
 .accent-choice{min-width:0;text-align:center;line-height:1.3}
 .accent-choice input:checked + .accent-swatch{outline-color:var(--coffee-color)}
+
+.coffee-art-wrap{position:relative;display:grid;place-items:center;flex:1;min-height:140px;margin:6px 0 0}
+.coffee-art{display:block;width:133px;height:158px;max-width:100%;overflow:visible}
+.coffee-card .coffee-art{position:absolute;bottom:-4px;left:50%;transform:translateX(-50%)}
+.coffee-heading-art{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:126px;pointer-events:none}
+.coffee-heading-art .coffee-art{width:100%;height:auto}
+@media(min-width:600px){
+ .coffee-art-wrap{min-height:140px;margin-top:8px}
+ .coffee-card .coffee-art{width:136px;height:162px}
+ .coffee-heading-art{width:166px;right:26px}
+}
+@media(min-width:900px){.coffee-heading-art{width:180px;right:38px}}
