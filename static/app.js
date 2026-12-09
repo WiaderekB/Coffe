@@ -322,7 +322,7 @@ function requireCoffee(all,coffeeId) { const c = all.find(c => c.id === coffeeId
 function coffeeEditor(coffee) {
   const current = coffee || {accent:'rose'};
   openEditor(`<h2>${coffee ? 'Edytuj kawę' : 'Nowa kawa'}</h2><form id="coffee-form">${field('Nazwa kawy *','name',coffee?.name,'required maxlength="120" placeholder="np. Parallel 12"')}
-    <label class="stock-toggle"><input type="checkbox" name="out_of_stock" ${current.out_of_stock ? 'checked' : ''}>Brak kawy</label>
+    <label class="stock-toggle"><span>Brak kawy</span><input type="checkbox" name="out_of_stock" ${current.out_of_stock ? 'checked' : ''}><span class="stock-switch" aria-hidden="true"></span></label>
     <fieldset class="accent-picker"><legend>Kolor kawy</legend><div class="accent-options">${Object.entries(ACCENTS).map(([key,label]) => `<label class="accent-choice coffee-accent-${key}"><input type="radio" name="accent" value="${key}" ${resolveAccent(current.accent) === key ? 'checked' : ''} required><span class="accent-swatch" aria-hidden="true"></span><span>${label}</span></label>`).join('')}</div></fieldset>
     <details class="form-extra" ${coffee ? '' : 'open'}><summary>Informacje o kawie</summary><div class="form-grid">${Object.entries(COFFEE_FIELDS).map(([key,label]) => `<div class="${key === 'tasting_notes' ? 'full' : ''}">${field(label,key,coffee?.[key],'maxlength="300"')}</div>`).join('')}</div></details>
     <label class="form-section">Opis<textarea name="description" maxlength="1000" rows="2" placeholder="Dodatkowe uwagi o kawie…">${esc(coffee?.description)}</textarea></label>${formEnd(!!coffee,'coffee')}`);
