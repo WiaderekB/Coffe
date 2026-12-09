@@ -21,3 +21,15 @@ test('AeroPress JSON and Markdown examples are identical',()=>{
  const load=name=>readFileSync(new URL('../examples/'+name,import.meta.url),'utf8');
  assert.deepEqual(parseImport(load('aeropress.json')),parseImport(load('aeropress.md')));
 });
+test('Cold brew supports long timelines, filtration and matching JSON/Markdown examples',()=>{
+ const load=name=>readFileSync(new URL('../examples/'+name,import.meta.url),'utf8');
+ const result=parseImport(load('cold-brew.json'));
+ assert.deepEqual(result,parseImport(load('cold-brew.md')));
+ const cold=result[0].recipes[0];
+ assert.equal(cold.brewer,'cold_brew');assert.equal(cold.timeline[1].end,'18:00:00');
+ assert.equal(cold.timeline[2].action,'filter');
+ assert.equal(recipe({...cold,temperature:0}).temperature,0);
+ assert.equal(brewerType({method:'Cold brew'}),'cold_brew');
+ assert.equal(brewerType({dripper:'Cold-brew pot'}),'cold_brew');
+ assert.throws(()=>recipe({...cold,temperature:-1}));
+});

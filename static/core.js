@@ -18,10 +18,11 @@ function number(value, label, min, max) {
   if (typeof value !== 'number' || !Number.isFinite(value) || value < min || value > max) throw Error(`${label}: podaj liczbę od ${min} do ${max}.`);
   return value;
 }
-export const BREWERS = {pour_over:'Przelew / V60',aeropress:'AeroPress',french_press:'French press',other:'Inna metoda'};
+export const BREWERS = {pour_over:'Przelew / V60',aeropress:'AeroPress',french_press:'French press',cold_brew:'Cold brew',other:'Inna metoda'};
 export function brewerType(recipe) {
   if (recipe.brewer) return recipe.brewer;
   const description = `${recipe.method || ''} ${recipe.dripper || ''}`.toLowerCase();
+  if (/cold[\s-]*brew/u.test(description)) return 'cold_brew';
   if (/aero\s*press/u.test(description)) return 'aeropress';
   if (/french\s*press|cafeti[eè]re/u.test(description)) return 'french_press';
   return 'pour_over';
@@ -39,7 +40,7 @@ export function recipe(data) {
     const timeline = validateTimeline(data.timeline);
     data = {...data,timeline,pours:timelinePours(timeline)};
   }
-  const result = {volume:number(data.volume,'Woda',1,10000),dose:number(data.dose,'Kawa',.1,1000),temperature:number(data.temperature,'Temperatura',1,100)};
+  const result = {volume:number(data.volume,'Woda',1,10000),dose:number(data.dose,'Kawa',.1,1000),temperature:number(data.temperature,'Temperatura',0,100)};
   for (const key of ['grind','dripper','method','duration','yield','notes']) result[key] = text(data[key] ?? '',key,false,key === 'notes' ? 10000 : 300);
   if (!Array.isArray(data.pours ?? []) || (data.pours?.length ?? 0) > 50) throw Error('Maksymalnie 50 zalań.');
   result.pours = (data.pours ?? []).map(p => ({time:text(p?.time,'Czas zalania',true,100),amount:number(p?.amount,'Dolej',.1,10000)}));

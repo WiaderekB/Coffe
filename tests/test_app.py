@@ -301,6 +301,24 @@ class AppTests(unittest.TestCase):
             self.request('DELETE',path,headers=auth)
             self.assertFalse(any(e['coffee_id']==coffee_id for e in self.request('GET','/api/brews')[1]['events']))
 
+    def test_cold_brew_api_accepts_long_times_and_filtration(self):
+        example = json.loads((server.ROOT / 'examples/cold-brew.json').read_text())['recipes'][0]
+        with patch.object(server,'API_TOKEN','cold-brew-agent-'*4):
+            auth = {'Authorization':'Bearer '+server.API_TOKEN}
+            coffee = self.request('POST','/api/v1/coffees',{'name':'Cold brew QA'},auth)[1]['data']
+            path = f"/api/v1/coffees/{coffee['id']}/recipes"
+            status, created = self.request('POST',path,example,auth)
+            self.assertEqual(status,201)
+            recipe_path = f"/api/v1/recipes/{created['data']['id']}"
+            saved = self.request('GET',recipe_path,headers=auth)[1]
+            self.assertEqual(saved['brewer'],'cold_brew')
+            self.assertEqual(saved['timeline'][1]['end'],'18:00:00')
+            self.assertEqual(saved['timeline'][2]['action'],'filter')
+            self.assertEqual(self.request('PATCH',recipe_path,{'temperature':0},auth)[0],200)
+            self.assertEqual(self.request('PATCH',recipe_path,{'timeline':[{'start':'18:60:00','action':'filter'}]},auth)[0],400)
+            self.assertEqual(self.request('PATCH',recipe_path,{'temperature':-1},auth)[0],400)
+            self.request('DELETE',f"/api/v1/coffees/{coffee['id']}",headers=auth)
+
     def test_seed_and_idempotent_initialization(self):
         server.init_db()
         status, coffees = self.request('GET', '/api/coffees')

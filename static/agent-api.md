@@ -83,7 +83,7 @@ fields `roaster`, `country`, `region`, `variety`, `process`, `roast`, `tasting_n
 from the name. `recipes` is not accepted on coffee writes: use the recipe endpoint.
 
 Recipe: required numeric `volume` (water in g, 1–10000), `dose` (coffee in g,
-0.1–1000), `temperature` (°C, 1–100). Optional strings: `grind`, `dripper`, `method`,
+0.1–1000), `temperature` (°C, 0–100). Optional strings: `grind`, `dripper`, `method`,
 `duration`, `yield` (max 300), `notes` (max 10000). `grind` includes grinder name,
 setting and reference point, e.g. `Timemore C3S · 17 klików od zera`.
 `yield` is finished beverage, not water; do not invent it or scale recipes without
@@ -158,7 +158,7 @@ it cannot read a physical grinder. An unset/ambiguous model is not a match.
 
 ## Brewing methods and multiple grinders
 
-Recipes may include `brewer`: `pour_over`, `aeropress`, `french_press` or `other`.
+Recipes may include `brewer`: `pour_over`, `aeropress`, `french_press`, `cold_brew` or `other`.
 Without it, the app recognises AeroPress/French press in method/equipment text,
 then falls back to pour-over. `method` is still a free-text variant description;
 `dripper` holds the brewing device, including immersion brewers.
@@ -184,9 +184,9 @@ or secrets; custom user grinders are stored separately and synced through `/grin
 
 ### Brewing timeline
 Recipes support an optional `timeline` array (up to 100 entries), sorted by start.
-Each entry has `start` (m:ss), optional `end` (m:ss, >= start), `action` and optional
+Each entry has `start` (m:ss or h:mm:ss), optional `end` (same formats, >= start), `action` and optional
 `detail` (up to 300 characters). Actions: `pour`, `stir`, `wait`, `press`, `dilute`,
-`serve`, `other` (requires detail). Water actions `pour` and `dilute` require
+`filter`, `serve`, `other` (requires detail). Water actions `pour` and `dilute` require
 `amount` (0.1–10000 g). All times are elapsed since brewing began.
 Timeline is authoritative: `pours` is derived from `pour` actions and, when nonempty,
 must total `volume`. Dilution is separate. If `aeropress` is present, its legacy
@@ -215,3 +215,12 @@ minute. It counts only once per visit, even if the page remains open longer.
 The home list sorts available coffees first, then by brew count over 14 days,
 then alphabetically. Counts are not displayed. Agents must not invent brew events
 when creating recipes. Only submit activity explicitly requested by the user.
+
+## Cold brew
+Use `brewer: "cold_brew"`. Recipes without an explicit brewer are recognised when
+method/equipment contains “cold brew” or “cold-brew”. Temperature accepts 0–100 °C.
+Timeline times accept elapsed `m:ss` or `h:mm:ss` for long infusions, e.g.
+`{"start":"0:30","end":"18:00:00","action":"wait"}`. `filter` describes filtration;
+use start/end for its duration. Times are normalised to h:mm:ss from one hour.
+`duration` remains a free-text target, e.g. “18 h”; pours still count only brewing water.
+See examples/cold-brew.json and .md for equivalent format examples, not tested recipes.

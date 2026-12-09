@@ -27,6 +27,9 @@ AeroPress and French press recipes use an editable brewing timeline: pouring, st
 
 Coffee availability can be toggled without removing recipes. The home list prioritizes available coffees and brewing activity from the last 14 days. A continuous visible minute on a coffee page counts once per visit; activity syncs offline and across devices, without displaying counters. Grinder settings open in a bottom sheet from the header shortcut. Haptic feedback is used only on supporting devices.
 
+
+Cold brew is available as a brewing method, with temperatures down to 0 °C, filtration steps and hour-based timeline entries (`h:mm:ss`). See the [format example](examples/cold-brew.md).
+
 ## A recipe book built around the coffee
 
 **Coffee → serving size → recipe.** One coffee can have several independently tuned recipes for different water volumes or brewing methods. Water, coffee dose, grinder setting, temperature, pours and preparation stay together in one view.

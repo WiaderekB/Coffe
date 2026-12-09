@@ -102,7 +102,8 @@
         "pour_over",
         "aeropress",
         "french_press",
-        "other"
+        "other",
+        "cold_brew"
       ],
       "additionalProperties": false,
       "properties": {
@@ -122,6 +123,11 @@
           "pattern": "\\S"
         },
         "other": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "cold_brew": {
           "type": "string",
           "minLength": 1,
           "pattern": "\\S"

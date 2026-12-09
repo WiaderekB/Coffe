@@ -24,3 +24,9 @@ test('legacy display uses known timing without mutating old recipes',()=>{
  assert.deepEqual(timelineForRecipe({...old,timeline:[]}),[]);
  assert.equal('timeline' in recipe(base),false);
 });
+test('hour-based elapsed times support cold brew while preserving minute timings',()=>{
+ assert.equal(seconds('18:30:15'),66615);assert.equal(seconds('0:30'),30);
+ assert.equal(validateTimeline([{start:'0:30',end:'24:00:00',action:'wait'}])[0].end,'24:00:00');
+ for (const time of ['18:60:00','1:00:60','1:2:00','18h','1000:00:00']) assert.equal(seconds(time),null);
+ assert.throws(()=>validateTimeline([{start:'18:00:00',end:'17:59:59',action:'wait'}]));
+});

@@ -1,0 +1,42 @@
+{
+  "name": "Przykład Cold brew",
+  "description": "Przykład formatu danych, nie przetestowany przepis.",
+  "accent": "teal",
+  "recipes": [
+    {
+      "brewer": "cold_brew",
+      "method": "Cold brew",
+      "dripper": "Dzbanek i filtr",
+      "volume": 500,
+      "dose": 50,
+      "temperature": 4,
+      "duration": "18 h 3 min",
+      "timeline": [
+        {
+          "start": "0:00",
+          "end": "0:30",
+          "action": "pour",
+          "amount": 500
+        },
+        {
+          "start": "0:30",
+          "end": "18:00:00",
+          "action": "wait"
+        },
+        {
+          "start": "18:00:00",
+          "end": "18:03:00",
+          "action": "filter"
+        },
+        {
+          "start": "18:03:00",
+          "action": "serve"
+        }
+      ],
+      "steps": [
+        "Przygotuj czysty dzbanek i wsyp zmieloną kawę."
+      ],
+      "notes": "Przykład formatu danych, nie przetestowany przepis."
+    }
+  ]
+}

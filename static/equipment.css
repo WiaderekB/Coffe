@@ -32,3 +32,6 @@ select:focus-visible{outline:2px solid var(--green);outline-offset:1px}
 .timeline-row button{position:absolute;right:0;top:20px}
 #add-action{margin-top:16px}
 @media(min-width:700px){.timeline-row{grid-template-columns:80px 80px minmax(120px,1fr) 80px}.timeline-row .timeline-detail{grid-column:1/-1}}
+
+.brew-table td.long-time{white-space:normal}
+.brew-table .long-time .brew-time-end{display:block}

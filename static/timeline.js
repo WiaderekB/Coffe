@@ -1,14 +1,19 @@
-export const ACTIONS = {pour:'Zalej wodą',stir:'Zamieszaj',wait:'Poczekaj',press:'Przeciskaj',dilute:'Dolej wody',serve:'Przelej napar',other:'Działanie'};
+export const ACTIONS = {pour:'Zalej wodą',stir:'Zamieszaj',wait:'Poczekaj',press:'Przeciskaj',dilute:'Dolej wody',filter:'Przefiltruj',serve:'Przelej napar',other:'Działanie'};
 export function seconds(value) {
-  return typeof value === 'string' && /^\d{1,3}:[0-5]\d$/.test(value) ? Number(value.split(':')[0])*60+Number(value.split(':')[1]) : null;
+  if (typeof value !== 'string' || !/^(?:[0-9]{1,3}:[0-5][0-9]:[0-5][0-9]|[0-9]{1,3}:[0-5][0-9])$/.test(value)) return null;
+  const parts=value.split(':').map(Number);
+  return parts.at(-2)*60+parts.at(-1)+(parts.length === 3 ? parts[0]*3600 : 0);
 }
-export function clock(value) { return `${Math.floor(value/60)}:${String(value%60).padStart(2,'0')}`; }
+export function clock(value) {
+  const tail=String(value%60).padStart(2,'0');
+  return value >= 3600 ? `${Math.floor(value/3600)}:${String(Math.floor(value/60)%60).padStart(2,'0')}:${tail}` : `${Math.floor(value/60)}:${tail}`;
+}
 export function validateTimeline(value) {
   if (!Array.isArray(value) || value.length > 100) throw Error('Maksymalnie 100 działań.');
   return value.map(step => {
     if (!step || !Object.hasOwn(ACTIONS,step.action)) throw Error('Wybierz działanie.');
     const start = seconds(step.start), end = step.end ? seconds(step.end) : null;
-    if (start === null || (step.end && (end === null || end < start))) throw Error('Podaj czas od–do w formacie m:ss.');
+    if (start === null || (step.end && (end === null || end < start))) throw Error('Podaj czas od–do w formacie m:ss lub h:mm:ss.');
     const detail = step.detail ?? '';
     if (typeof detail !== 'string' || detail.length > 300 || (step.action === 'other' && !detail.trim())) throw Error('Uzupełnij opis działania (do 300 znaków).');
     const result = {start:clock(start),end:end === null ? '' : clock(end),action:step.action,detail:detail.trim()};

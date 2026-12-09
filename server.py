@@ -183,15 +183,15 @@ def validate_timeline(value):
     if not isinstance(value, list) or len(value) > 100:
         raise ValueError('Maksymalnie 100 działań.')
     def seconds(value):
-        if not isinstance(value, str) or not re.fullmatch(r'\d{1,3}:[0-5]\d', value, flags=re.ASCII):
-            raise ValueError('Podaj czas w formacie m:ss.')
-        minute, second = map(int, value.split(':'))
-        return minute * 60 + second
+        if not isinstance(value, str) or not re.fullmatch(r'(?:[0-9]{1,3}:[0-5][0-9]:[0-5][0-9]|[0-9]{1,3}:[0-5][0-9])', value, flags=re.ASCII):
+            raise ValueError('Podaj czas w formacie m:ss lub h:mm:ss.')
+        parts = list(map(int, value.split(':')))
+        return parts[-2] * 60 + parts[-1] + (parts[0] * 3600 if len(parts) == 3 else 0)
     def clock(value):
-        return f'{value // 60}:{value % 60:02d}'
+        return f'{value // 3600}:{value // 60 % 60:02d}:{value % 60:02d}' if value >= 3600 else f'{value // 60}:{value % 60:02d}'
     result = []
     for step in value:
-        if not isinstance(step, dict) or step.get('action') not in ('pour', 'stir', 'wait', 'press', 'dilute', 'serve', 'other'):
+        if not isinstance(step, dict) or step.get('action') not in ('pour', 'stir', 'wait', 'press', 'dilute', 'filter', 'serve', 'other'):
             raise ValueError('Nieznane działanie.')
         start = seconds(step.get('start'))
         end = seconds(step['end']) if step.get('end') else None
@@ -212,7 +212,7 @@ def validate_recipe(data):
             {'time': step['start'] + ('–' + step['end'] if step['end'] else ''), 'amount': step['amount']}
             for step in timeline if step['action'] == 'pour']}
     result = {key: number(data.get(key), label, low, high) for key, label, low, high in [
-        ('volume', 'woda', 1, 10000), ('dose', 'kawa', 0.1, 1000), ('temperature', 'temperatura', 1, 100)]}
+        ('volume', 'woda', 1, 10000), ('dose', 'kawa', 0.1, 1000), ('temperature', 'temperatura', 0, 100)]}
     for key in ['grind', 'dripper', 'method', 'duration', 'yield', 'notes']:
         result[key] = string(data.get(key, ''), key, limit=10000 if key == 'notes' else 300)
     pours = data.get('pours', [])
@@ -229,7 +229,7 @@ def validate_recipe(data):
         raise ValueError('Suma zalań musi być równa ilości wody.')
     result['steps'] = [string(step, 'krok przygotowania', True, 3000) for step in steps]
     if 'brewer' in data:
-        if data['brewer'] not in ('pour_over', 'aeropress', 'french_press', 'other'):
+        if data['brewer'] not in ('pour_over', 'aeropress', 'french_press', 'cold_brew', 'other'):
             raise ValueError('Nieznany sposób parzenia.')
         result['brewer'] = data['brewer']
     if 'aeropress' in data:
@@ -250,10 +250,10 @@ def validate_recipe(data):
         aero['press_duration'] = ''
         if len(presses) == 1 and presses[0]['end']:
             def seconds(value):
-                minute, second = map(int, value.split(':'))
-                return minute * 60 + second
+                parts = list(map(int, value.split(':')))
+                return parts[-2] * 60 + parts[-1] + (parts[0] * 3600 if len(parts) == 3 else 0)
             duration = seconds(presses[0]['end']) - seconds(presses[0]['start'])
-            aero['press_duration'] = f'{duration // 60}:{duration % 60:02d}'
+            aero['press_duration'] = f'{duration // 3600}:{duration // 60 % 60:02d}:{duration % 60:02d}' if duration >= 3600 else f'{duration // 60}:{duration % 60:02d}'
         aero['dilution'] = number(sum(step['amount'] for step in data['timeline'] if step['action'] == 'dilute'), 'dolewka', 0, 10000)
     if 'timeline' in data:
         result['timeline'] = data['timeline']

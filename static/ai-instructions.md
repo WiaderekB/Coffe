@@ -99,7 +99,7 @@ Kolejne warianty rozpoczynaj od „## Przepis: N ml”, a kolejne kawy od „# K
 
 Dodatkowe młynki i metody:
 - grind nadal jest tekstem „MODEL · USTAWIENIE”. Każdy wariant przepisu może wskazywać inny młynek. Nie przeliczaj ustawienia pomiędzy modelami. Dla Fellow Ode 2 zapisuj pozycję pokrętła, np. „Fellow Ode 2 · 4”, „Fellow Ode 2 · 4 + 1” albo „Fellow Ode 2 · 4 + 2”. Są to kolejne kreski między 4 a 5, nie ustawienia Timemore. Skala Ode 2 kończy się na 11 (bez dodatkowych kresek za 11). Nie zmieniaj fizycznej pamięci młynka podczas importu przepisu.
-- Opcjonalne brewer: pour_over, aeropress, french_press lub other. method pozostaje opisem wariantu, np. „4:6” lub „AeroPress”. dripper oznacza sprzęt, także AeroPress lub French press.
+- Opcjonalne brewer: pour_over, aeropress, french_press, cold_brew lub other. method pozostaje opisem wariantu, np. „4:6” lub „AeroPress”. dripper oznacza sprzęt, także AeroPress lub French press.
 - Dla AeroPress ustaw brewer: "aeropress". Opcjonalny obiekt aeropress zawiera position (standard lub inverted), press_start (tekst, np. "1:30"), press_duration (tekst, np. "0:30") i dilution (liczba gramów dolewki po parzeniu, 0–10000). Nie zgaduj tych parametrów. Pominięte pola obiektu mają wartości standard / "" / "" / 0. Jeśli nie znasz ułożenia, pomiń cały obiekt lub zapytaj użytkownika.
 - volume oznacza wyłącznie wodę do parzenia. Dolewka aeropress.dilution jest osobna i nie wchodzi do sumy pours. Proporcja w aplikacji odnosi się do volume/dose. Gotowy napar podaj w yield tylko, jeśli jest znany.
 - Dla AeroPress i French press zapisuj przebieg parzenia w timeline, a steps pozostaw na przygotowanie sprzętu. Nie powtarzaj działań w obu miejscach.
@@ -109,8 +109,8 @@ Dodatkowe młynki i metody:
 ### Oś czasu parzenia
 Dla AeroPress i French press używaj opcjonalnej tablicy `timeline` (do 100 działań).
 Każdy wpis: `{"start":"1:30","end":"2:00","action":"press","detail":""}`.
-Czasy od początku parzenia mają format m:ss; end można pominąć przy pojedynczej czynności.
-Działania: pour (zalewanie), stir (mieszanie), wait (czekanie), press (przeciskanie / opuszczanie tłoka), dilute (dolewka), serve (przelanie naparu), other (wymaga detail).
+Czasy od początku parzenia mają format m:ss lub h:mm:ss; end można pominąć przy pojedynczej czynności.
+Działania: pour (zalewanie), stir (mieszanie), wait (czekanie), press (przeciskanie / opuszczanie tłoka), dilute (dolewka), filter (filtrowanie), serve (przelanie naparu), other (wymaga detail).
 Dla pour i dilute podaj amount w gramach (0,1–10000). detail to opcjonalny opis do 300 znaków.
 Koniec nie może poprzedzać początku. Aplikacja porządkuje wpisy chronologicznie.
 Timeline zastępuje pours: aplikacja wylicza zalania z działań pour; ich suma musi równać się volume, jeśli występują. Dolewki dilute nie wchodzą do volume.
@@ -126,3 +126,11 @@ przed pierwszym przepisem. Nie zgaduj dostępności; bez danych pomiń pole.
 Import do istniejącej kawy zachowuje jej aktualny status. Zmiany dostępności
 istniejącej kawy wykonuj w aplikacji albo przez PATCH API.
 Nie generuj statystyk zaparzeń ani zdarzeń aktywności przy tworzeniu przepisów.
+
+### Cold brew
+Ustaw `brewer: "cold_brew"`. Temperatura w przepisie może wynosić 0–100°C.
+Długie etapy zapisuj w timeline jako h:mm:ss, np. 18:00:00. Krótsze czasy mogą
+nadal używać m:ss. To czas od rozpoczęcia parzenia, nie godzina na zegarze.
+Do filtrowania używaj action: "filter". duration pozostaje opisem, np. „18 h”.
+Nie zgaduj temperatury, czasu ani proporcji. Przykłady samego formatu znajdziesz
+w examples/cold-brew.json i examples/cold-brew.md.

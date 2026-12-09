@@ -12,6 +12,9 @@ Przepisy AeroPress i French press obsługują edytowalną oś czasu: zalewanie, 
 
 Możesz oznaczyć brak kawy i później przywrócić jej dostępność bez usuwania przepisów. Lista uwzględnia dostępność i zaparzenia z ostatnich 14 dni. Minuta ciągłego wyświetlania strony kawy liczy się raz na wizytę; aktywność synchronizuje się także po pracy offline. Liczniki są ukryte. Skrót w nagłówku otwiera ustawienia młynków w karcie od dołu; obsługiwane urządzenia reagują delikatną wibracją.
 
+
+Cold brew jest dostępne jako typ parzenia: temperatura od 0°C, etap filtrowania i czasy godzinowe (`h:mm:ss`). Zobacz [przykład formatu](examples/cold-brew.md).
+
 ## Coolify
 
 1. Wypchnij to repozytorium do swojego serwera Git.
