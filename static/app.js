@@ -71,7 +71,7 @@ function render() {
   app.innerHTML = `<div class="detail-content ${coffeeTone(coffee)}"><a href="#" class="back">← Twoje kawy</a>
     <section class="coffee-heading"><h1>${esc(coffee.name)}</h1>${coffee.out_of_stock ? '<span class="stock-badge">Brak kawy</span>' : ''}${[coffee.roaster,coffee.country].some(Boolean) ? `<p class="coffee-description">${esc([coffee.roaster,coffee.country].filter(Boolean).join(' · '))}</p>` : ''}<button class="heading-edit" data-action="edit-coffee" aria-label="Edytuj kawę">✎</button></section>
     ${coffeeFacts(coffee)}
-    ${coffee.recipes.length ? `<section class="volume-area" aria-label="Wybierz ilość wody"><div class="volume-options">${coffee.recipes.map(r => `<button class="volume ${recipe?.id === r.id ? 'selected' : ''}" data-recipe="${r.id}" aria-pressed="${recipe?.id === r.id}">${methodIcon(r)}<span><strong>${esc(r.title || `${fmt(r.volume)} ml`)}</strong><small>${r.title ? `${fmt(r.volume)} ml · ` : ''}${esc(recipeMethodLabel(r))}</small></span></button>`).join('')}<button class="volume add" data-action="add-recipe" aria-label="Dodaj wariant">＋</button></div></section>` : ''}
+    ${coffee.recipes.length ? `<section class="volume-area" aria-label="Wybierz ilość wody"><div class="volume-options">${coffee.recipes.map(r => `<button class="volume ${recipe?.id === r.id ? 'selected' : ''}" data-recipe="${r.id}" aria-label="${esc([r.title,`${fmt(r.volume)} ml`,recipeMethodLabel(r)].filter(Boolean).join(' · '))}" aria-pressed="${recipe?.id === r.id}">${methodIcon(r)}<span><strong>${esc(r.title || `${fmt(r.volume)} ml`)}</strong><small>${esc([r.title ? `${fmt(r.volume)} ml` : '',variantTechnique(r)].filter(Boolean).join(' · '))}</small></span></button>`).join('')}<button class="volume add" data-action="add-recipe" aria-label="Dodaj wariant">＋</button></div></section>` : ''}
     ${recipe ? recipeView(recipe) : `<div class="empty">Brak przepisów. ${button('+ Dodaj przepis','add-recipe','')}</div>`}
     <div class="detail-actions">${coffee.recipes.length ? button('＋ Nowy wariant','add-recipe') : ''}${button('↥ Import do tej kawy','import')}${button(coffee.out_of_stock ? '✓ Mam znowu' : 'Oznacz brak','toggle-stock')}</div></div>`;
   if (inlineFocus) {
@@ -92,6 +92,10 @@ function renderCards() {
   document.querySelector('#coffee-grid').innerHTML = filtered.length ? `<div class="grid">${filtered.map(c => `<a class="coffee-card ${coffeeTone(c)} ${c.out_of_stock ? 'out-of-stock' : ''}" href="#coffee/${c.id}"><h2>${esc(c.name)}</h2><p class="card-description">${esc([c.roaster,c.country].filter(Boolean).join(' · ') || c.description || '')}</p><div class="cup-wrap"><img src="/cup.svg" alt="" width="168" height="190" loading="lazy"></div><div class="card-bottom"><span class="card-status">${c.out_of_stock ? `${icon('stock-empty')}Brak kawy` : `${c.recipes.length} ${plural(c.recipes.length)}`}</span><span class="arrow" aria-hidden="true">↗</span></div></a>`).join('')}</div>` : `<div class="empty">${search ? 'Nie znaleziono kawy.' : 'Dodaj swoją pierwszą kawę lub zaimportuj przepisy.'}</div>`;
 }
 function methodIcon(recipe) {return icon('brew-'+brewerType(recipe));}
+function variantTechnique(recipe) {
+  const label=appConfig.brewers[brewerType(recipe)] || BREWERS[brewerType(recipe)];
+  return recipe.method?.trim().toLowerCase() === label.toLowerCase() ? '' : recipe.method || '';
+}
 function recipeMethodLabel(recipe) {
   const type = brewerType(recipe), label = appConfig.brewers[type] || BREWERS[type];
   if (type === 'pour_over') return recipe.method || label;
