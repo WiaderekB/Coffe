@@ -1,3 +1,4 @@
+import {FORTNIGHT} from './activity.js';
 import {grinderKey} from './grinder.js';
 import {coffeeInfo, defaultAccent, reconcileSyncedState} from './core.js';
 const database = new Promise((resolve, reject) => {
@@ -9,6 +10,8 @@ const database = new Promise((resolve, reject) => {
 const channel = 'BroadcastChannel' in globalThis ? new BroadcastChannel('moja-kawa') : null;
 export let state = null;
 export let grinderMemory = null;
+export let brewActivity = {events:[],pending:[]};
+let brewsRunning = false;
 export let grinderSyncStatus = 'loading';
 let grinderRunning = false;
 export let status = 'loading';
@@ -84,6 +87,7 @@ export async function init() {
   if (!state) {access = 'login';status = 'auth';signal();return;}
   if (!onlineAuth) auth = {required:state.authRequired ?? true,authenticated:true,username:state.username || ''};
   access = 'ready';
+  brewActivity = await transaction(undefined,'brews') || {events:[],pending:[]};
   grinderMemory = await transaction(undefined,'grinders');
   grinderSyncStatus = grinderMemory?.conflict ? 'conflict' : grinderMemory?.dirty ? 'pending' : onlineAuth ? 'saved' : 'offline';
   status = state.dirty ? 'pending' : onlineAuth ? 'saved' : 'offline';
@@ -101,6 +105,7 @@ export async function logout() {
   generation++;
   state = await transaction(() => null);
   grinderMemory = await transaction(() => null,'grinders');
+  await transaction(() => null,'brews');brewActivity = {events:[],pending:[]};
   grinderSyncStatus = 'loading';
   auth = {...auth,authenticated:false,username:''};
   access = 'login'; status = 'auth'; stoppedForConflict = false;
@@ -132,6 +137,7 @@ export async function edit(mutator,label = 'Zmieniono przepisy') {
 }
 export async function sync() {
   void syncGrinders();
+  void syncBrews();
   if (running || stoppedForConflict || !state || access !== 'ready') return;
   if (!navigator.onLine) { status = state.dirty ? 'pending' : 'offline'; signal(); return; }
   running = true;
@@ -155,7 +161,7 @@ export async function sync() {
     else if (error.status === 401) { status = 'auth'; access = 'login'; auth = {...auth,authenticated:false}; }
     else if (error.status) status = 'rejected';
     else status = state?.dirty ? 'pending' : 'offline';
-  } finally { running = false; signal(); if (repeat) void sync(); }
+  } finally { running = false; signal(); if (repeat) void sync(); else void syncBrews(); }
 }
 export async function useServer() {
   if (running) throw Error('Poczekaj na zakończenie synchronizacji.');
@@ -164,6 +170,7 @@ export async function useServer() {
   stoppedForConflict = false; status = 'saved'; channel?.postMessage('synced'); signal();
 }
 channel?.addEventListener('message', async event => {
+  brewActivity = await transaction(undefined,'brews') || {events:[],pending:[]};
   state = await transaction();
   grinderMemory = await transaction(undefined,'grinders');
   if (grinderMemory?.conflict) grinderSyncStatus = 'conflict';
@@ -237,4 +244,40 @@ export async function resolveGrinders(keepLocal=false) {
   grinderSyncStatus = keepLocal ? 'pending' : 'saved';
   signal();channel?.postMessage('grinders-changed');
   void syncGrinders();
+}
+
+
+export async function recordBrew(coffeeId) {
+  if (access !== 'ready') return;
+  const now = Date.now();
+  brewActivity = await transaction(current => {
+    if (access !== 'ready') return null;
+    const value = current || {events:[],pending:[]};
+    const events = value.events.filter(e => e.at >= now-FORTNIGHT);
+    // Two open tabs looking at the same coffee count as one visit.
+    if (events.some(e => e.coffee_id === coffeeId && now-e.at < 60000)) return {...value,events};
+    const event = {id:crypto.randomUUID(),coffee_id:coffeeId,at:now};
+    return {events:[...events,event],pending:[...value.pending.filter(e => e.at >= now-FORTNIGHT),event]};
+  },'brews') || {events:[],pending:[]};
+  channel?.postMessage('brews-changed');signal();void syncBrews();
+}
+export async function syncBrews() {
+  if (brewsRunning || running || state?.dirty || access !== 'ready' || !navigator.onLine) return;
+  brewsRunning=true;
+  const sentGeneration=generation;
+  try {
+    const local=await transaction(undefined,'brews') || {events:[],pending:[]};
+    const pending=local.pending.slice(0,500);
+    const remote=await request('/api/brews',pending.length ? {events:pending} : undefined);
+    if (generation !== sentGeneration || access !== 'ready') return;
+    const acknowledged=new Set(pending.map(e=>e.id));
+    brewActivity=await transaction(current => {
+      if (generation !== sentGeneration || access !== 'ready') return current || null;
+      const remaining=(current?.pending || []).filter(e=>!acknowledged.has(e.id) && e.at >= Date.now()-FORTNIGHT);
+      const merged=new Map([...(current?.events || []),...remote.events,...remaining].filter(e=>e.at >= Date.now()-FORTNIGHT).map(e=>[e.id,e]));
+      return {events:[...merged.values()],pending:remaining};
+    },'brews') || {events:[],pending:[]};
+    channel?.postMessage('brews-synced');signal();
+  } catch { /* Offline visits remain queued; normal sync retries them. */ }
+  finally {brewsRunning=false;}
 }

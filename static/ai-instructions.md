@@ -118,3 +118,11 @@ Jeśli podajesz obiekt aeropress wraz z timeline, zostaw w nim position; czasy p
 Nie wymyślaj czasów. Jeśli nie znasz przebiegu, zachowaj opis w steps lub zapytaj użytkownika.
 W Markdown użyj sekcji `### Oś czasu` i tabeli `Od | Do | Działanie | Ilość (g) | Opis`.
 Przykłady: examples/aeropress.json i examples/aeropress.md.
+
+### Dostępność kawy
+Opcjonalne `out_of_stock: true` oznacza brak kawy; `false` oznacza dostępność.
+W Markdown zapisz `Brak kawy: true` lub `Brak kawy: false` w informacjach o kawie,
+przed pierwszym przepisem. Nie zgaduj dostępności; bez danych pomiń pole.
+Import do istniejącej kawy zachowuje jej aktualny status. Zmiany dostępności
+istniejącej kawy wykonuj w aplikacji albo przez PATCH API.
+Nie generuj statystyk zaparzeń ani zdarzeń aktywności przy tworzeniu przepisów.

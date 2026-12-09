@@ -196,3 +196,22 @@ override an existing timeline. To return to a pour schedule, PUT a recipe withou
 timeline. Existing recipes without timeline retain their original data.
 Use steps for equipment preparation rather than duplicating timed actions.
 See examples/aeropress.json and .md for equivalent examples.
+
+## Availability and brewing activity
+Coffee POST/PATCH accepts optional `out_of_stock` (boolean). Omitted on old records
+means available. PATCH with `false` marks a restock without removing recipes.
+JSON imports accept the same field; Markdown uses `Brak kawy: true` or `false`.
+Import into an existing coffee preserves its current stock status.
+
+`GET /api/v1/brews` returns `{ "events": [{ "id": "UUID", "coffee_id": 123,
+"at": 1796800000000 }] }`. `POST /api/v1/brews` merges up to 500 events in the
+same shape, deduplicating by id; retries must reuse each event's id. `at` is Unix
+milliseconds, at most 60 seconds ahead of server time. Events older than 14 days
+or referencing a deleted coffee are ignored. Activity has its own additive sync;
+it does not change recipe revisions or appear in recipe history/JSON backups.
+The UI counts one brew per uninterrupted visible 60-second visit to a coffee;
+recipe switches do not restart the visit. Hiding the page resets an unfinished
+minute. It counts only once per visit, even if the page remains open longer.
+The home list sorts available coffees first, then by brew count over 14 days,
+then alphabetically. Counts are not displayed. Agents must not invent brew events
+when creating recipes. Only submit activity explicitly requested by the user.

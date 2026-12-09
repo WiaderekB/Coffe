@@ -268,6 +268,39 @@ class AppTests(unittest.TestCase):
             self.assertEqual(self.request('GET',recipe_path,headers=auth)[1]['timeline'],[])
             self.request('DELETE',f"/api/v1/coffees/{coffee['id']}",headers=auth)
 
+    def test_stock_and_brew_activity_are_synced_and_idempotent(self):
+        coffee = {'name':'Stock and activity', 'out_of_stock':True}
+        with patch.object(server, 'API_TOKEN', 'stock-agent-'*4):
+            auth = {'Authorization':'Bearer '+server.API_TOKEN}
+            created = self.request('POST','/api/v1/coffees',coffee,auth)[1]['data']
+            coffee_id = created['id']
+            self.assertTrue(created['out_of_stock'])
+            path = f'/api/v1/coffees/{coffee_id}'
+            self.assertEqual(self.request('PATCH',path,{'out_of_stock':'yes'},auth)[0],400)
+            self.assertEqual(self.request('PATCH',path,{'out_of_stock':False},auth)[0],200)
+            self.assertFalse(self.request('GET',path,headers=auth)[1]['out_of_stock'])
+            before = self.request('GET','/api/state')[1]
+            now = int(time.time()*1000)
+            event = {'id':'test-brew-event-123456', 'coffee_id':coffee_id, 'at':now}
+            for _ in range(2):
+                self.assertEqual(self.request('POST','/api/v1/brews',{'events':[event]},auth)[0],200)
+            events = self.request('GET','/api/brews')[1]['events']
+            self.assertEqual(sum(e['id']==event['id'] for e in events),1)
+            self.assertEqual(self.request('GET','/api/state')[1]['revision'],before['revision'])
+            # Snapshot sync must not erase activity for coffees it retains.
+            self.assertEqual(self.request('POST','/api/sync',{'coffees':before['coffees'],'revision':before['revision']})[0],200)
+            self.assertIn(event,self.request('GET','/api/brews')[1]['events'])
+            for bad in [{'id':'x', 'coffee_id':coffee_id, 'at':now},event | {'at':now+120000},event | {'coffee_id':True}]:
+                self.assertEqual(self.request('POST','/api/v1/brews',{'events':[bad]},auth)[0],400)
+            old = event | {'id':'expired-brew-event-123', 'at':now-15*86400000}
+            self.assertEqual(self.request('POST','/api/v1/brews',{'events':[old]},auth)[0],200)
+            self.assertNotIn(old,self.request('GET','/api/brews')[1]['events'])
+            with patch.object(server, 'PASSWORD', 'locked'):
+                self.assertEqual(self.request('GET','/api/brews')[0],401)
+                self.assertEqual(self.request('POST','/api/brews',{'events':[event]})[0],401)
+            self.request('DELETE',path,headers=auth)
+            self.assertFalse(any(e['coffee_id']==coffee_id for e in self.request('GET','/api/brews')[1]['events']))
+
     def test_seed_and_idempotent_initialization(self):
         server.init_db()
         status, coffees = self.request('GET', '/api/coffees')

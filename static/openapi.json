@@ -1814,6 +1814,85 @@
           }
         }
       }
+    },
+    "/brews": {
+      "get": {
+        "summary": "Read recent brewing activity",
+        "operationId": "listBrews",
+        "responses": {
+          "200": {
+            "description": "Recent deduplicated brewing events. Independent of recipe revisions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "events": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/BrewEvent"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Merge brewing events idempotently",
+        "operationId": "saveBrews",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "events"
+                ],
+                "properties": {
+                  "events": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/BrewEvent"
+                    },
+                    "maxItems": 500
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Recent deduplicated brewing events. Independent of recipe revisions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "events": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/BrewEvent"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid event data"
+          },
+          "401": {
+            "description": "Authentication required"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1879,6 +1958,10 @@
           "tasting_notes": {
             "type": "string",
             "maxLength": 300
+          },
+          "out_of_stock": {
+            "type": "boolean",
+            "description": "True when unavailable. Omitted on older records means available."
           }
         }
       },
@@ -1933,6 +2016,10 @@
           "tasting_notes": {
             "type": "string",
             "maxLength": 300
+          },
+          "out_of_stock": {
+            "type": "boolean",
+            "description": "True when unavailable. Omitted on older records means available."
           }
         }
       },
@@ -2308,6 +2395,10 @@
             "items": {
               "$ref": "#/components/schemas/Recipe"
             }
+          },
+          "out_of_stock": {
+            "type": "boolean",
+            "description": "True when unavailable. Omitted on older records means available."
           }
         }
       },
@@ -2491,6 +2582,31 @@
           }
         },
         "description": "Elapsed times; end >= start. Water actions require amount, other requires detail."
+      },
+      "BrewEvent": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "coffee_id",
+          "at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{16,80}$"
+          },
+          "coffee_id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "at": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Unix milliseconds. At most 60 seconds ahead; events older than 14 days are ignored."
+          }
+        }
       }
     }
   }

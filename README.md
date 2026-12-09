@@ -24,6 +24,9 @@
 
 AeroPress and French press recipes use an editable brewing timeline: pouring, stirring, waiting, pressing and dilution with elapsed start/end times. JSON, Markdown, offline sync and the agent API share the same optional `timeline` format; see [the example](examples/aeropress.md). Existing recipes remain compatible.
 
+
+Coffee availability can be toggled without removing recipes. The home list prioritizes available coffees and brewing activity from the last 14 days. A continuous visible minute on a coffee page counts once per visit; activity syncs offline and across devices, without displaying counters. Grinder settings open in a bottom sheet from the header shortcut. Haptic feedback is used only on supporting devices.
+
 ## A recipe book built around the coffee
 
 **Coffee → serving size → recipe.** One coffee can have several independently tuned recipes for different water volumes or brewing methods. Water, coffee dose, grinder setting, temperature, pours and preparation stay together in one view.

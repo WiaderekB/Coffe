@@ -5,7 +5,8 @@ export function defaultAccent(coffeeId = 1) { return Object.keys(ACCENTS)[(coffe
 export function coffeeInfo(data) {
   const accent = data.accent ?? 'rose';
   if (!Object.hasOwn(ACCENTS,accent)) throw Error('Wybierz kolor z dostępnej palety.');
-  return {name:text(data.name,'Nazwa kawy',true,120),description:text(data.description ?? '','Opis',false,1000),accent,
+  if (data.out_of_stock !== undefined && typeof data.out_of_stock !== 'boolean') throw Error('Dostępność kawy musi być wartością true lub false.');
+  return {...(data.out_of_stock !== undefined ? {out_of_stock:data.out_of_stock} : {}),name:text(data.name,'Nazwa kawy',true,120),description:text(data.description ?? '','Opis',false,1000),accent,
     ...Object.fromEntries(Object.entries(COFFEE_FIELDS).map(([key,label]) => [key,text(data[key] ?? '',label,false,300)]))};
 }
 // Shared validation for the form, import and offline storage. No HTML is rendered from imports.
@@ -87,7 +88,7 @@ function parseMarkdown(source, selectedName) {
   const coffees = [];
   let current, r, section = '';
   const numeric = value => Number(value.replace(',','.').replace(/\s*(?:g|ml|°c)\s*$/i,''));
-  const coffeeFields = {'opis':'description','kolor':'accent','palarnia':'roaster','kraj':'country','kraj pochodzenia':'country','region':'region','odmiana':'variety','obróbka':'process','palenie':'roast','stopień palenia':'roast','nuty':'tasting_notes','nuty smakowe':'tasting_notes'};
+  const coffeeFields = {'brak kawy':'out_of_stock','opis':'description','kolor':'accent','palarnia':'roaster','kraj':'country','kraj pochodzenia':'country','region':'region','odmiana':'variety','obróbka':'process','palenie':'roast','stopień palenia':'roast','nuty':'tasting_notes','nuty smakowe':'tasting_notes'};
   const fields = {'kawa':'dose','temperatura':'temperature','mielenie':'grind','dripper':'dripper','metoda':'method','czas':'duration','napar':'yield','sposób parzenia':'brewer'};
   for (let raw of source.replace(/\r/g,'').split('\n')) {
     const line = raw.trim();
@@ -102,7 +103,8 @@ function parseMarkdown(source, selectedName) {
     else if (current && !r && (match = line.match(/^([^:]+):\s*(.*)$/))) {
       const key = coffeeFields[match[1].toLowerCase()];
       if (!key) throw Error(`Nieznane pole kawy: ${match[1]}.`);
-      current[key] = match[2];
+      if (key === 'out_of_stock' && !['true','false'].includes(match[2])) throw Error('Brak kawy: użyj true lub false.');
+      current[key] = key === 'out_of_stock' ? match[2] === 'true' : match[2];
     }
     else if (r && section === 'oś czasu') {
       r.timeline ||= [];

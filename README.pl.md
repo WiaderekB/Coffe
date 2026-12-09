@@ -9,6 +9,9 @@ Kawy i przepisy można dodawać, edytować i usuwać w aplikacji. Każdy wariant
 
 Przepisy AeroPress i French press obsługują edytowalną oś czasu: zalewanie, mieszanie, czekanie, przeciskanie i dolewkę z czasem od–do. Opcjonalne pole `timeline` działa w JSON, Markdown, synchronizacji offline i API. Zobacz [przykład](examples/aeropress.md). Starsze przepisy pozostają zgodne.
 
+
+Możesz oznaczyć brak kawy i później przywrócić jej dostępność bez usuwania przepisów. Lista uwzględnia dostępność i zaparzenia z ostatnich 14 dni. Minuta ciągłego wyświetlania strony kawy liczy się raz na wizytę; aktywność synchronizuje się także po pracy offline. Liczniki są ukryte. Skrót w nagłówku otwiera ustawienia młynków w karcie od dołu; obsługiwane urządzenia reagują delikatną wibracją.
+
 ## Coolify
 
 1. Wypchnij to repozytorium do swojego serwera Git.

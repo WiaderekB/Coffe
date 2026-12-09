@@ -88,6 +88,10 @@ def init_db():
                 label TEXT NOT NULL, revision TEXT NOT NULL, data TEXT NOT NULL,
                 coffee_count INTEGER NOT NULL, recipe_count INTEGER NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS brew_events (
+                id TEXT PRIMARY KEY, coffee_id INTEGER NOT NULL, at INTEGER NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS brew_events_time ON brew_events(at);
             CREATE TABLE IF NOT EXISTS grinder_memory (
                 singleton INTEGER PRIMARY KEY CHECK(singleton=1), data TEXT NOT NULL
             );
@@ -122,6 +126,8 @@ def get_coffees(db):
         coffee = dict(row)
         info = json.loads(coffee.pop('info'))
         coffee.update({key: info.get(key, '') for key in COFFEE_FIELDS})
+        if 'out_of_stock' in info:
+            coffee['out_of_stock'] = info['out_of_stock']
         coffee['recipes'] = []
         coffees.append(coffee)
     by_id = {c['id']: c for c in coffees}
@@ -131,6 +137,34 @@ def get_coffees(db):
     for coffee in coffees:
         coffee['recipes'].sort(key=lambda r: (r['volume'], r['id']))
     return coffees
+
+
+def brew_snapshot(db):
+    cutoff = int(time.time() * 1000) - 14 * 86400000
+    db.execute('DELETE FROM brew_events WHERE at < ? OR coffee_id NOT IN (SELECT id FROM coffees)', (cutoff,))
+    return {'events': [dict(row) for row in db.execute('SELECT * FROM brew_events ORDER BY at, id')]}
+
+
+def save_brews(db, events):
+    if not isinstance(events, list) or len(events) > 500:
+        raise ValueError('Maksymalnie 500 zaparzeń w jednym żądaniu.')
+    now = int(time.time() * 1000)
+    validated = []
+    for event in events:
+        if not isinstance(event, dict) or set(event) != {'id', 'coffee_id', 'at'}:
+            raise ValueError('Nieprawidłowe zaparzenie.')
+        event_id = string(event['id'], 'identyfikator zaparzenia', True, 80)
+        if not re.fullmatch(r'[A-Za-z0-9_-]{16,80}', event_id, flags=re.ASCII):
+            raise ValueError('Nieprawidłowy identyfikator zaparzenia.')
+        coffee_id = number(event['coffee_id'], 'kawa', 1, 2**53-1)
+        at = number(event['at'], 'czas zaparzenia', 0, now + 60000)
+        if not isinstance(coffee_id, int) or not isinstance(at, int):
+            raise ValueError('Id i czas muszą być liczbami całkowitymi.')
+        validated.append((event_id, coffee_id, min(at, now)))
+    for event_id, coffee_id, at in validated:
+        if at >= now - 14 * 86400000 and db.execute('SELECT 1 FROM coffees WHERE id=?', (coffee_id,)).fetchone():
+            db.execute('INSERT OR IGNORE INTO brew_events VALUES (?, ?, ?)', (event_id, coffee_id, at))
+    return brew_snapshot(db)
 
 
 def string(value, name, required=False, limit=10000):
@@ -227,10 +261,12 @@ def validate_recipe(data):
 
 
 def validate_coffee(data):
+    if 'out_of_stock' in data and not isinstance(data['out_of_stock'], bool):
+        raise ValueError('Dostępność kawy musi być wartością true lub false.')
     accent = data.get('accent', 'rose')
     if accent not in ACCENTS:
         raise ValueError('Wybierz kolor z dostępnej palety.')
-    return {'name': string(data.get('name'), 'nazwa kawy', True, 120),
+    return {**({'out_of_stock': data['out_of_stock']} if 'out_of_stock' in data else {}), 'name': string(data.get('name'), 'nazwa kawy', True, 120),
             'description': string(data.get('description', ''), 'opis', limit=1000),
             'accent': accent,
             **{key: string(data.get(key, ''), key, limit=300) for key in COFFEE_FIELDS}}
@@ -242,7 +278,7 @@ def coffee_key(name):
 
 def coffee_values(coffee):
     return (coffee['name'], coffee['description'], coffee['accent'],
-            json.dumps({key: coffee[key] for key in COFFEE_FIELDS}, ensure_ascii=False))
+            json.dumps({key: coffee[key] for key in (*COFFEE_FIELDS, 'out_of_stock') if key in coffee}, ensure_ascii=False))
 
 
 def snapshot(db):
@@ -429,6 +465,9 @@ class Handler(SimpleHTTPRequestHandler):
                                       'username': USERNAME if authenticated and PASSWORD else ''})
         if (self.agent_api() or path.startswith('/api/')) and not self.authorized():
             return
+        if path == '/api/brews':
+            with connect() as db:
+                return self.respond(200, brew_snapshot(db))
         if path == '/api/grinders':
             with connect() as db:
                 current = grinder_snapshot(db)
@@ -512,12 +551,12 @@ class Handler(SimpleHTTPRequestHandler):
                 raise ValueError('Nieprawidłowe dane.')
             parts = path.strip('/').split('/')
             if self.agent_api():
-                if parts[:2] not in (['api', 'coffees'], ['api', 'recipes'], ['api', 'grinders']):
+                if parts[:2] not in (['api', 'coffees'], ['api', 'recipes'], ['api', 'grinders'], ['api', 'brews']):
                     return self.respond(404, {'error': 'Nie znaleziono.'})
                 for part in parts[2:]:
                     if part.isdigit() and (len(part) > 16 or not 1 <= int(part) < 2**53):
                         return self.respond(404, {'error': 'Nie znaleziono.'})
-                fields = {'grinders', 'revision'} if parts == ['api', 'grinders'] else set(('name', 'description', 'accent', *COFFEE_FIELDS)) if parts[:2] == ['api', 'coffees'] and len(parts) <= 3 else set(SEED) | {'brewer', 'aeropress', 'timeline'}
+                fields = {'events'} if parts == ['api', 'brews'] else {'grinders', 'revision'} if parts == ['api', 'grinders'] else set(('name', 'description', 'accent', 'out_of_stock', *COFFEE_FIELDS)) if parts[:2] == ['api', 'coffees'] and len(parts) <= 3 else set(SEED) | {'brewer', 'aeropress', 'timeline'}
                 unknown = set(data) - (set() if method == 'DELETE' else fields)
                 if unknown:
                     raise ValueError('Nieznane pola: ' + ', '.join(sorted(unknown)))
@@ -530,6 +569,10 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.respond(200, {'ok': True}, {'Set-Cookie': self.cookie_header(clear=True)})
             with connect() as db:
                 db.execute('BEGIN IMMEDIATE')
+                if parts == ['api', 'brews'] and method == 'POST':
+                    result = save_brews(db, data.get('events'))
+                    db.commit()
+                    return self.respond(200, result)
                 if parts == ['api', 'grinders'] and method == 'POST':
                     items = validate_grinders(data.get('grinders'))
                     current = grinder_snapshot(db)
@@ -568,6 +611,7 @@ class Handler(SimpleHTTPRequestHandler):
                         for recipe in coffee['recipes']:
                             db.execute('INSERT INTO recipes(id, coffee_id, data) VALUES (?, ?, ?)',
                                        (recipe['id'], coffee['id'], json.dumps({k: v for k, v in recipe.items() if k != 'id'}, ensure_ascii=False)))
+                    brew_snapshot(db)
                     result = snapshot(db)
                 elif parts == ['api', 'coffees'] and method == 'POST':
                     coffee = validate_coffee(data)
@@ -585,6 +629,7 @@ class Handler(SimpleHTTPRequestHandler):
                     if not db.execute('SELECT 1 FROM coffees WHERE id=?', (coffee_id,)).fetchone():
                         return self.respond(404, {'error': 'Nie znaleziono kawy.'})
                     if method == 'DELETE':
+                        db.execute('DELETE FROM brew_events WHERE coffee_id=?', (coffee_id,))
                         db.execute('DELETE FROM recipes WHERE coffee_id=?', (coffee_id,))
                         db.execute('DELETE FROM coffees WHERE id=?', (coffee_id,))
                     else:
