@@ -2151,6 +2151,11 @@
               "$ref": "#/components/schemas/TimelineStep"
             },
             "description": "Authoritative chronological actions. Derives pours and AeroPress timing/dilution; see agent-api.md."
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Optional recipe variant name. Empty text removes the title; method remains separate."
           }
         }
       },
@@ -2251,6 +2256,11 @@
               "$ref": "#/components/schemas/TimelineStep"
             },
             "description": "Authoritative chronological actions. Derives pours and AeroPress timing/dilution; see agent-api.md."
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Optional recipe variant name. Empty text removes the title; method remains separate."
           }
         }
       },
@@ -2360,6 +2370,11 @@
               "$ref": "#/components/schemas/TimelineStep"
             },
             "description": "Authoritative chronological actions. Derives pours and AeroPress timing/dilution; see agent-api.md."
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Optional recipe variant name. Empty text removes the title; method remains separate."
           }
         }
       },

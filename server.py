@@ -229,6 +229,10 @@ def validate_recipe(data):
     if pours and abs(sum(p['amount'] for p in result['pours']) - result['volume']) > 0.01:
         raise ValueError('Suma zalań musi być równa ilości wody.')
     result['steps'] = [string(step, 'krok przygotowania', True, 3000) for step in steps]
+    if 'title' in data:
+        title = string(data['title'], 'nazwa przepisu', limit=120)
+        if title:
+            result['title'] = title
     if 'brewer' in data:
         if data['brewer'] not in ('pour_over', 'aeropress', 'french_press', 'cold_brew', 'other'):
             raise ValueError('Nieznany sposób parzenia.')
@@ -557,7 +561,7 @@ class Handler(SimpleHTTPRequestHandler):
                 for part in parts[2:]:
                     if part.isdigit() and (len(part) > 16 or not 1 <= int(part) < 2**53):
                         return self.respond(404, {'error': 'Nie znaleziono.'})
-                fields = {'events'} if parts == ['api', 'brews'] else {'grinders', 'revision'} if parts == ['api', 'grinders'] else set(('name', 'description', 'accent', 'out_of_stock', *COFFEE_FIELDS)) if parts[:2] == ['api', 'coffees'] and len(parts) <= 3 else set(SEED) | {'brewer', 'aeropress', 'timeline'}
+                fields = {'events'} if parts == ['api', 'brews'] else {'grinders', 'revision'} if parts == ['api', 'grinders'] else set(('name', 'description', 'accent', 'out_of_stock', *COFFEE_FIELDS)) if parts[:2] == ['api', 'coffees'] and len(parts) <= 3 else set(SEED) | {'brewer', 'aeropress', 'timeline', 'title'}
                 unknown = set(data) - (set() if method == 'DELETE' else fields)
                 if unknown:
                     raise ValueError('Nieznane pola: ' + ', '.join(sorted(unknown)))

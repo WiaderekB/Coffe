@@ -51,6 +51,7 @@ export function recipe(data) {
   if (result.pours.length && Math.abs(result.pours.reduce((sum,p) => sum+p.amount,0)-result.volume) > .01) throw Error('Suma zalań musi być równa ilości wody.');
   if (!Array.isArray(data.steps ?? []) || (data.steps?.length ?? 0) > 100) throw Error('Maksymalnie 100 kroków.');
   result.steps = (data.steps ?? []).map(s => text(s,'Krok',true,3000));
+  if (data.title !== undefined) {const title=text(data.title,'Nazwa przepisu',false,120);if(title)result.title=title;}
   if (data.brewer !== undefined) {
     if (!Object.hasOwn(BREWERS,data.brewer)) throw Error('Nieznany sposób parzenia.');
     result.brewer = data.brewer;
@@ -94,7 +95,7 @@ function parseMarkdown(source, selectedName) {
   let current, r, section = '';
   const numeric = value => Number(value.replace(',','.').replace(/\s*(?:g|ml|°c)\s*$/i,''));
   const coffeeFields = {'brak kawy':'out_of_stock','opis':'description','kolor':'accent','palarnia':'roaster','kraj':'country','kraj pochodzenia':'country','region':'region','odmiana':'variety','obróbka':'process','palenie':'roast','stopień palenia':'roast','nuty':'tasting_notes','nuty smakowe':'tasting_notes'};
-  const fields = {'kawa':'dose','temperatura':'temperature','mielenie':'grind','dripper':'dripper','metoda':'method','czas':'duration','napar':'yield','sposób parzenia':'brewer'};
+  const fields = {'kawa':'dose','temperatura':'temperature','mielenie':'grind','dripper':'dripper','metoda':'method','czas':'duration','napar':'yield','sposób parzenia':'brewer','nazwa':'title'};
   for (let raw of source.replace(/\r/g,'').split('\n')) {
     const line = raw.trim();
     if (!line || /^<!--.*-->$/.test(line)) continue;

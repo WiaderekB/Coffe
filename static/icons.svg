@@ -14,4 +14,10 @@
   <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
   <symbol id="grinder" viewBox="0 0 24 24"><path d="M7 8h10v13H7zM6 11h12M6 18h12M10 5h4M12 5V2h8v3M9 23h6"/></symbol>
   <symbol id="chevron-left" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></symbol>
+  <symbol id="brew-pour_over" viewBox="0 0 24 24"><path d="M4 5h16l-6 10h-4zM7 18h10M9 21h6M8 5l3 10m5-10-3 10"/></symbol>
+  <symbol id="brew-aeropress" viewBox="0 0 24 24"><path d="M8 2h8M10 2v5m4-5v5M7 7h10v12H7zM5 19h14M9 22h6M10 10h4M10 14h4"/></symbol>
+  <symbol id="brew-french_press" viewBox="0 0 24 24"><path d="M6 7h11v14H6zM5 7h13M8 3h7M12 3v14M8 16h7M17 9h3v8h-3"/></symbol>
+  <symbol id="brew-cold_brew" viewBox="0 0 24 24"><path d="M8 2h8v4l2 3v12H6V9l2-3zM8 6h8M12 11v7m-3-5 6 3m-6 0 6-3"/></symbol>
+  <symbol id="brew-other" viewBox="0 0 24 24"><path d="M4 7h12v10a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM16 9h2a3 3 0 0 1 0 6h-2M7 2v2m6-2v2"/></symbol>
+  <symbol id="stock-empty" viewBox="0 0 24 24"><path d="M6 3h12l-1 4 2 14H5L7 7zM7 7h10M9 14h6"/></symbol>
 </svg>

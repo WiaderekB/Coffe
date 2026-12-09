@@ -231,3 +231,11 @@ Legacy identifiers remain accepted and stored unchanged, so old offline copies,
 backups and revisions keep working. They display as: pearl → cream, yellow → honey,
 orange → coral, red/burgundy → rose, forest → lime, blue → sky, indigo/plum → lavender.
 Use only the eight current identifiers for new coffee entries.
+
+### Recipe variant names
+Optional `title` (up to 120 characters) names a recipe variant separately from
+`brewer` and `method`, e.g. `"title": "Morning pour"`. PATCH with an empty string
+removes it. Omitted/empty titles do not change the shape of legacy recipes.
+The interface identifies variants by title, water volume and brewing method;
+grinder settings remain inside each recipe. JSON imports support title and
+Markdown uses `Nazwa: Morning pour` below the recipe heading.

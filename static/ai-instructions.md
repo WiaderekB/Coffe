@@ -134,3 +134,10 @@ nadal używać m:ss. To czas od rozpoczęcia parzenia, nie godzina na zegarze.
 Do filtrowania używaj action: "filter". duration pozostaje opisem, np. „18 h”.
 Nie zgaduj temperatury, czasu ani proporcji. Przykłady samego formatu znajdziesz
 w examples/cold-brew.json i examples/cold-brew.md.
+
+### Nazwa wariantu
+Opcjonalne `title` (do 120 znaków) to krótka nazwa wariantu, np. „Poranny przelew”.
+W Markdown użyj pola `Nazwa: Poranny przelew` pod nagłówkiem przepisu.
+`brewer` określa metodę i ikonę, `method` opisuje technikę, np. „4:6”.
+Nie dodawaj modelu młynka do nazwy wariantu. Ustawienie młynka pozostaje w grind.
+Brak title lub pusty tekst oznacza wariant opisany objętością i metodą.

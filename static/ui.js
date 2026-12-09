@@ -1,0 +1,67 @@
+import {BREWERS,brewerType} from './core.js';
+export function matchesCoffee(coffee,query) {
+  const normalise=value=>String(value || '').normalize('NFD').replace(/\p{M}/gu,'').replace(/ł/g,'l').replace(/Ł/g,'L').toLocaleLowerCase('pl');
+  const haystack=normalise([coffee.name,coffee.roaster,coffee.country,coffee.region,coffee.tasting_notes,...(coffee.recipes || []).flatMap(r=>[r.title,r.method,BREWERS[brewerType(r)]])].join(' '));
+  return normalise(query).trim().split(/\s+/).every(word=>haystack.includes(word));
+}
+export function viewContent(coffees,memory,status,events) {
+  const visibleStatus=['loading','saved','syncing'].includes(status) ? 'quiet' : status;
+  return JSON.stringify([coffees,memory?.grinders,memory?.conflict,visibleStatus,events]);
+}
+// Latest setting wins; writes remain ordered even when storage is slow.
+export function latestWriter(write,onError=()=>{}) {
+  let pending=null,running=null;
+  return value=>{
+    pending=value;
+    if (!running) running=(async()=>{
+      while (pending !== null) {
+        const next=pending;pending=null;
+        try {await write(next);} catch(error) {onError(error);}
+      }
+    })().finally(()=>{running=null;});
+    return running;
+  };
+}
+export function mountWizard(form,steps) {
+  const error=form.querySelector('.error'),actions=form.querySelector('.form-actions');
+  const submit=actions.querySelector('[type="submit"]');
+  const cancel=actions.querySelector('[data-action="cancel"]');
+  const nav=document.createElement('nav');nav.className='wizard-nav';nav.setAttribute('aria-label','Kroki kreatora');
+  const pages=steps.map((step,index)=>{
+    const page=document.createElement('section');page.className='wizard-page';page.setAttribute('aria-label',step.title);
+    page.append(...step.nodes.filter(Boolean));
+    const button=document.createElement('button');button.type='button';button.textContent=step.title;button.onclick=()=>go(index);nav.append(button);
+    return page;
+  });
+  const back=document.createElement('button');back.type='button';back.className='button subtle wizard-back';back.textContent='Wstecz';
+  const next=document.createElement('button');next.type='button';next.className='button wizard-next';next.textContent='Dalej';
+  actions.insertBefore(back,submit);actions.append(next);submit.textContent='Gotowe';form.noValidate=true;
+  form.replaceChildren(nav,...pages,error,actions);
+  let current=0;
+  function display(index,focus=true) {
+    current=index;pages.forEach((page,i)=>page.hidden=i!==index);
+    [...nav.children].forEach((button,i)=>{if(i===index)button.setAttribute('aria-current','step');else button.removeAttribute('aria-current');});
+    back.hidden=index===0;cancel.hidden=index>0;next.hidden=index===pages.length-1;submit.hidden=index!==pages.length-1;
+    const remove=actions.querySelector('[data-delete]');if(remove)remove.hidden=index!==pages.length-1;
+    error.textContent='';const surface=form.closest('[data-editor-surface]');if(surface?.tagName==='DIALOG')surface.scrollTop=0;else window.scrollTo(0,0);
+    if(focus)nav.children[index].focus({preventScroll:true});
+  }
+  function validate(index) {
+    const invalid=[...pages[index].querySelectorAll('input,select,textarea')].find(input=>!input.disabled && !input.validity.valid);
+    if(!invalid)return true;
+    display(index,false);invalid.closest('details')?.setAttribute('open','');invalid.reportValidity();return false;
+  }
+  function go(index) {
+    if(index>current) {
+      for(let i=0;i<index;i++)if(!validate(i))return;
+      try {form.beforeWizardNext?.(current,index);} catch(e){error.textContent=e.message;return;}
+    }
+    display(index);
+  }
+  back.onclick=()=>go(current-1);next.onclick=()=>go(current+1);
+  form.addEventListener('submit',event=>{
+    if(current<pages.length-1){event.preventDefault();event.stopImmediatePropagation();go(current+1);return;}
+    for(let i=0;i<pages.length;i++)if(!validate(i)){event.preventDefault();event.stopImmediatePropagation();return;}
+  },true);
+  display(0,false);
+}

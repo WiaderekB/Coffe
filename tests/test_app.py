@@ -302,7 +302,7 @@ class AppTests(unittest.TestCase):
             self.assertFalse(any(e['coffee_id']==coffee_id for e in self.request('GET','/api/brews')[1]['events']))
 
     def test_cold_brew_api_accepts_long_times_and_filtration(self):
-        example = json.loads((server.ROOT / 'examples/cold-brew.json').read_text())['recipes'][0]
+        example = json.loads((server.ROOT / 'examples/cold-brew.json').read_text())['recipes'][0] | {'title':'Cold brew QA'}
         with patch.object(server,'API_TOKEN','cold-brew-agent-'*4):
             auth = {'Authorization':'Bearer '+server.API_TOKEN}
             coffee = self.request('POST','/api/v1/coffees',{'name':'Cold brew QA'},auth)[1]['data']
@@ -312,6 +312,9 @@ class AppTests(unittest.TestCase):
             recipe_path = f"/api/v1/recipes/{created['data']['id']}"
             saved = self.request('GET',recipe_path,headers=auth)[1]
             self.assertEqual(saved['brewer'],'cold_brew')
+            self.assertEqual(saved['title'],'Cold brew QA')
+            self.assertEqual(self.request('PATCH',recipe_path,{'title':''},auth)[0],200)
+            self.assertNotIn('title',self.request('GET',recipe_path,headers=auth)[1])
             self.assertEqual(saved['timeline'][1]['end'],'18:00:00')
             self.assertEqual(saved['timeline'][2]['action'],'filter')
             self.assertEqual(self.request('PATCH',recipe_path,{'temperature':0},auth)[0],200)
