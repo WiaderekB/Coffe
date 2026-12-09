@@ -124,7 +124,7 @@ class AppTests(unittest.TestCase):
             self.assertNotIn(server.API_TOKEN, json.dumps(spec))
             self.assertEqual(self.request('GET', '/agent-api.md')[0], 200)
             self.assertEqual(self.request('POST', '/api/v1/coffees', {'name':'Bad','recipes':[]}, auth)[0], 400)
-            self.assertEqual(self.request('POST', '/api/v1/coffees', {'name':'Bad','accent':'orange'}, auth)[0], 400)
+            self.assertEqual(self.request('POST', '/api/v1/coffees', {'name':'Bad','accent':'neon'}, auth)[0], 400)
             coffee = self.request('GET', '/api/v1/coffees', headers=auth)[1][0]
             path = f"/api/v1/coffees/{coffee['id']}/recipes"
             for bad in [{'temperature':None}, {'volume':float('nan')}, {'pours':[None]}, {'dose':False}, {'water':500}]:
@@ -420,7 +420,11 @@ class AppTests(unittest.TestCase):
         self.assertEqual(current['accent'], 'lavender')
         self.assertEqual(current['country'], 'Etiopia')
         self.assertEqual(self.request('POST', '/api/sync', {'coffees':state['coffees'],'revision':state['revision']})[0], 200)
-        for bad in [{'accent':'red'}, {'country':42}, {'roaster':'x'*301}]:
+        for accent in server.ACCENTS:
+            self.assertEqual(self.request('PUT', f"/api/coffees/{coffee['id']}", {'accent':accent})[0],200)
+            saved = next(c for c in self.request('GET','/api/coffees')[1] if c['id']==coffee['id'])
+            self.assertEqual(saved['accent'],accent)
+        for bad in [{'accent':'neon'}, {'country':42}, {'roaster':'x'*301}]:
             self.assertEqual(self.request('PUT', f"/api/coffees/{coffee['id']}", bad)[0], 400)
         self.assertEqual(self.request('DELETE', f"/api/coffees/{coffee['id']}", {})[0], 200)
 

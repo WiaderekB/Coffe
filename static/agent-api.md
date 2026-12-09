@@ -77,7 +77,7 @@ Reassigning a recipe to another coffee is not supported.
 ## Data
 
 Coffee: required `name` (1–120 characters); optional `description` (max 1000),
-`accent` (`rose`, `lime`, `sky`, `honey`, `lavender`, default `rose`), and text
+`accent` (`rose`, `lime`, `sky`, `honey`, `lavender`, `cream`, `pearl`, `yellow`, `orange`, `coral`, `red`, `burgundy`, `forest`, `teal`, `blue`, `indigo`, `plum`, default `rose`), and text
 fields `roaster`, `country`, `region`, `variety`, `process`, `roast`, `tasting_notes`
 (max 300 each). Unknown metadata should be empty; never infer origin or roaster
 from the name. `recipes` is not accepted on coffee writes: use the recipe endpoint.

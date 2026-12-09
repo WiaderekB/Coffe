@@ -83,7 +83,7 @@ Bez obu zmiennych aplikacja działa bez logowania. To jedna wspólna kolekcja, b
 
 ## Informacje i kolor kawy
 
-Każda kawa ma nazwę, opis, stały akcent z palety (`rose`, `lime`, `sky`, `honey`, `lavender`) oraz opcjonalne pola: palarnia (`roaster`), kraj (`country`), region (`region`), odmiana (`variety`), obróbka (`process`), stopień palenia (`roast`) i nuty smakowe (`tasting_notes`). Pola informacyjne są tekstami do 300 znaków. Nieznane wartości pozostają puste.
+Każda kawa ma nazwę, opis, stały akcent z palety (`rose`, `lime`, `sky`, `honey`, `lavender`, `cream`, `pearl`, `yellow`, `orange`, `coral`, `red`, `burgundy`, `forest`, `teal`, `blue`, `indigo`, `plum`) oraz opcjonalne pola: palarnia (`roaster`), kraj (`country`), region (`region`), odmiana (`variety`), obróbka (`process`), stopień palenia (`roast`) i nuty smakowe (`tasting_notes`). Pola informacyjne są tekstami do 300 znaków. Nieznane wartości pozostają puste.
 
 Kolor wybiera się podczas dodawania lub edycji kawy. Jest zapisywany przy kawie i synchronizowany między urządzeniami; sortowanie, filtrowanie oraz zmiana nazwy nie wpływają na niego. Istniejące kawy przy pierwszym uruchomieniu nowej wersji otrzymują stały kolor z migracji. Ich przepisy pozostają zachowane. Wcześniejsze lokalne zmiany są migrowane bez nadpisywania danych z drugiego urządzenia; ewentualny konflikt nadal wymaga porównania kopii.
 

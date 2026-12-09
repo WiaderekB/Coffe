@@ -75,7 +75,7 @@ test('import fills missing coffee facts and never changes existing accent or fac
 });
 test('old files still work and unsupported accent names are rejected',() => {
   assert.equal(coffee({name:'Stara kawa'}).accent,'rose');
-  for (const accent of ['#fff','red','__proto__']) assert.throws(() => coffee({name:'QA',accent}));
+  for (const accent of ['#fff','neon','__proto__']) assert.throws(() => coffee({name:'QA',accent}));
   assert.throws(() => coffee({name:'QA',country:42}));
   assert.throws(() => coffee({name:'QA',variety:'x'.repeat(301)}));
 });

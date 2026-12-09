@@ -19,7 +19,7 @@ DB_PATH = Path(os.environ.get('DB_PATH', ROOT / 'data' / 'coffee.sqlite3'))
 USERNAME = os.environ.get('APP_USERNAME', '')
 PASSWORD = os.environ.get('APP_PASSWORD', '')
 API_TOKEN = os.environ.get('APP_API_TOKEN', '')
-ACCENTS = ('rose', 'lime', 'sky', 'honey', 'lavender')
+ACCENTS = ('rose', 'lime', 'sky', 'honey', 'lavender', 'cream', 'pearl', 'yellow', 'orange', 'coral', 'red', 'burgundy', 'forest', 'teal', 'blue', 'indigo', 'plum')
 COFFEE_FIELDS = ('roaster', 'country', 'region', 'variety', 'process', 'roast', 'tasting_notes')
 SESSION_SECONDS = 30 * 24 * 60 * 60
 COOKIE_NAME = 'coffee_session'
@@ -30,7 +30,7 @@ def credential_fingerprint():
 
 
 def default_accent(coffee_id):
-    return ACCENTS[(coffee_id - 1) % len(ACCENTS)]
+    return ACCENTS[(coffee_id - 1) % 5]
 
 
 SEED = {

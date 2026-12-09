@@ -1,7 +1,7 @@
 import {validateTimeline,timelinePours,seconds,clock} from './timeline.js';
-export const ACCENTS = {rose:'Różowy',lime:'Pistacjowy',sky:'Błękitny',honey:'Miodowy',lavender:'Lawendowy'};
+export const ACCENTS = {rose:'Różowy',lime:'Pistacjowy',sky:'Błękitny',honey:'Miodowy',lavender:'Lawendowy',cream:'Kremowy',pearl:'Perłowy',yellow:'Żółty',orange:'Pomarańczowy',coral:'Koralowy',red:'Czerwony',burgundy:'Bordowy',forest:'Ciemnozielony',teal:'Morski',blue:'Niebieski',indigo:'Granatowy',plum:'Śliwkowy'};
 export const COFFEE_FIELDS = {roaster:'Palarnia',country:'Kraj pochodzenia',region:'Region',variety:'Odmiana',process:'Obróbka',roast:'Stopień palenia',tasting_notes:'Nuty smakowe'};
-export function defaultAccent(coffeeId = 1) { return Object.keys(ACCENTS)[(coffeeId-1) % Object.keys(ACCENTS).length] || 'rose'; }
+export function defaultAccent(coffeeId = 1) { return ['rose','lime','sky','honey','lavender'][(coffeeId-1) % 5] || 'rose'; }
 export function coffeeInfo(data) {
   const accent = data.accent ?? 'rose';
   if (!Object.hasOwn(ACCENTS,accent)) throw Error('Wybierz kolor z dostępnej palety.');
