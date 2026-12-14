@@ -1,4 +1,4 @@
-Przygotuj dane do importu do aplikacji „Moja kawa”. Zwróć wyłącznie JSON lub Markdown zgodny z poniższym formatem, bez dodatkowego komentarza.
+Przygotuj dane do importu do aplikacji „Bloom”. Zwróć wyłącznie JSON lub Markdown zgodny z poniższym formatem, bez dodatkowego komentarza.
 
 Zasady:
 - Kawa jest głównym obiektem. Każda kawa ma tablicę niezależnych przepisów dla różnych objętości lub metod. Dla tej samej kawy używaj jednej nazwy i jednego obiektu; różne porcje oraz metody umieszczaj jako warianty w recipes.

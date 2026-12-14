@@ -709,5 +709,5 @@ if __name__ == '__main__':
         raise SystemExit('APP_API_TOKEN musi mieć co najmniej 32 znaki.')
     init_db()
     port = int(os.environ.get('PORT', '8080'))
-    print(f'Moja kawa: http://localhost:{port}', flush=True)
+    print(f'Bloom: http://localhost:{port}', flush=True)
     ThreadingHTTPServer(('0.0.0.0', port), Handler).serve_forever()

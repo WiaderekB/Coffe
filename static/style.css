@@ -74,19 +74,11 @@ header {
     gap: 9px;
     font-family: CoffeeDisplay, "Arial Narrow", sans-serif;
     font-stretch: condensed;
-    font-size: 23px;
-    font-weight: 900;
+    font-size: 27px;
+    font-weight: 800;
     letter-spacing: -0.5px;
     text-decoration: none;
     white-space: nowrap;
-}
-.brand-icon {
-    color: var(--green);
-    font-size: 31px;
-}
-.brand-dot {
-    color: var(--green);
-    margin-left: -8px;
 }
 .sync-status {
     border: 1px solid var(--line);
@@ -1108,7 +1100,7 @@ pre {
         padding: 0 14px;
     }
     .brand {
-        font-size: 20px;
+        font-size: 24px;
     }
     .hero {
         padding: 23px 20px;

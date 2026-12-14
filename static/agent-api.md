@@ -1,4 +1,4 @@
-# Moja kawa: instructions for AI agents
+# Bloom: instructions for AI agents
 
 Use this server-to-server API to manage the user's coffee recipe collection.
 Base URL: `https://YOUR-COFFEE-DOMAIN/api/v1`.

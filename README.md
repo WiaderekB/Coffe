@@ -1,6 +1,6 @@
 <div align="center">
-  <img src="static/logo.svg" alt="Moja kawa logo" width="72" height="72">
-  <h1>Moja kawa</h1>
+  <img src="static/bloom.svg" alt="Bloom logo" width="72" height="72">
+  <h1>Bloom</h1>
   <p><strong>A small, self-hosted home for your coffee recipes.</strong></p>
   <p>Keep your beans, brewing recipes and grinder settings together.<br>Install it on your phone or tablet. Take your recipes offline.</p>
   <p>
@@ -19,7 +19,7 @@
   </p>
 </div>
 
-![Moja kawa recipe view with grinder memory, brewing parameters and pour schedule](docs/images/recipe-desktop.jpg)
+![Bloom recipe view with grinder memory, brewing parameters and pour schedule](docs/images/recipe-desktop.jpg)
 
 
 AeroPress and French press recipes use an editable brewing timeline: pouring, stirring, waiting, pressing and dilution with elapsed start/end times. JSON, Markdown, offline sync and the agent API share the same optional `timeline` format; see [the example](examples/aeropress.md). Existing recipes remain compatible.

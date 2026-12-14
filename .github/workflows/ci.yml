@@ -55,10 +55,10 @@ jobs:
       - name: Validate Compose configuration
         run: docker compose -f compose.yaml -f compose.local.yaml config --quiet
       - name: Build image
-        run: docker build --tag moja-kawa:ci .
+        run: docker build --tag bloom:ci .
       - name: Check container startup
         run: |
-          docker run --detach --name coffee-ci moja-kawa:ci
+          docker run --detach --name coffee-ci bloom:ci
           for attempt in $(seq 1 20); do
             if docker exec coffee-ci python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=2)"; then
               exit 0

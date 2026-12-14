@@ -371,7 +371,7 @@ class AppTests(unittest.TestCase):
             with server.connect() as db:
                 db.execute('DELETE FROM login_attempts')
             self.assertEqual(self.request('GET', '/')[0], 200)
-            for path in ['/sw.js', '/app.js', '/logo.svg', '/manifest.webmanifest', '/icon-192.png']:
+            for path in ['/sw.js', '/app.js', '/bloom.svg', '/manifest.webmanifest', '/bloom-192.png']:
                 self.assertEqual(self.request('GET', path)[0], 200)
             code, body, headers = self.request('GET', '/api/coffees', include_headers=True)
             self.assertEqual(code, 401)
@@ -485,9 +485,19 @@ class AppTests(unittest.TestCase):
             server.DB_PATH = old_path
 
     def test_all_pwa_assets_are_available(self):
-        for path in ['/', '/app.js', '/style.css', '/sw.js', '/manifest.webmanifest', '/icon.svg', '/icon-180.png', '/icon-192.png', '/icon-512.png', '/logo.svg', '/core.js', '/store.js', '/cup.svg', '/ai-instructions.md', '/fonts/BarlowCondensed-ExtraBold.ttf']:
+        for path in ['/', '/app.js', '/style.css', '/sw.js', '/manifest.webmanifest', '/bloom-180.png', '/bloom.svg', '/core.js', '/store.js', '/cup.svg', '/ai-instructions.md', '/fonts/BarlowCondensed-ExtraBold.ttf']:
             with self.subTest(path=path):
                 self.assertEqual(self.request('GET', path)[0], 200)
+        manifest = json.loads(self.request('GET', '/manifest.webmanifest')[1])
+        worker = self.request('GET', '/sw.js')[1].decode()
+        for icon in manifest['icons']:
+            with self.subTest(icon=icon['src']):
+                status, png = self.request('GET', icon['src'])
+                self.assertEqual(status, 200)
+                self.assertIn(icon['src'], worker)
+                self.assertEqual(png[:8], b'\x89PNG\r\n\x1a\n')
+                dimensions = [int.from_bytes(png[i:i+4], 'big') for i in (16, 20)]
+                self.assertEqual(icon['sizes'], '%dx%d' % tuple(dimensions))
 
     def test_sync_is_atomic_and_survives_retry(self):
         status, initial = self.request('GET', '/api/state')

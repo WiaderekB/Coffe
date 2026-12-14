@@ -1,10 +1,10 @@
-const CACHE = 'moja-kawa-shell-v40';
-const SHELL = ['/', '/index.html', '/style.css', '/equipment.css', '/experience.css', '/config.json', '/app.js', '/core.js', '/timeline.js', '/activity.js', '/ui.js', '/grinder.js', '/store.js', '/cup.svg', '/logo.svg', '/icons.svg', '/icon.svg', '/icon-180.png', '/icon-192.png', '/icon-512.png', '/manifest.webmanifest', '/ai-instructions.md', '/fonts/BarlowCondensed-ExtraBold.ttf'];
+const CACHE = 'bloom-shell-v41';
+const SHELL = ['/', '/index.html', '/style.css', '/equipment.css', '/experience.css', '/config.json', '/app.js', '/core.js', '/timeline.js', '/activity.js', '/ui.js', '/grinder.js', '/store.js', '/cup.svg', '/bloom.svg', '/icons.svg', '/bloom-180.png', '/bloom-192.png', '/bloom-512.png', '/bloom-maskable-512.png', '/manifest.webmanifest', '/ai-instructions.md', '/fonts/BarlowCondensed-ExtraBold.ttf'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)));
 });
 self.addEventListener('activate', event => {
-  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('moja-kawa-') && key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim()));
+  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => (key.startsWith('moja-kawa-shell-') || key.startsWith('bloom-shell-')) && key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim()));
 });
 self.addEventListener('message', event => {
   if (event.data?.type === 'SKIP_WAITING') self.skipWaiting();

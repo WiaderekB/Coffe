@@ -2,7 +2,7 @@
 
 ## Deployment model
 
-Moja kawa stores one shared recipe collection. It is intended to run as one server instance with a persistent SQLite volume, behind an HTTPS reverse proxy.
+Bloom stores one shared recipe collection. It is intended to run as one server instance with a persistent SQLite volume, behind an HTTPS reverse proxy.
 
 - Set **both** `APP_USERNAME` and `APP_PASSWORD` to enable login. If both are empty, collection reads and writes are public to anyone who can reach the server.
 - The optional `APP_API_TOKEN` is a separate full-access agent secret. An empty value disables the versioned agent API. Keep real tokens in deployment secrets; replace the value and redeploy to revoke previous access.

@@ -1,6 +1,6 @@
 # Contributing
 
-Moja kawa is a small, self-hosted coffee recipe PWA. Changes should keep the interface compact, work on phones and tablets, and preserve offline editing and existing data.
+Bloom is a small, self-hosted coffee recipe PWA. Changes should keep the interface compact, work on phones and tablets, and preserve offline editing and existing data.
 
 ## Get started
 

@@ -66,7 +66,7 @@ function render() {
   if (Store.access === 'login') {closeEditor();renderLogin();return;}
   if (loadError) { app.innerHTML = `<div class="empty"><h2>Otwórz przepiśnik online</h2><p>${esc(loadError)}</p>${button('Spróbuj ponownie','retry','')}</div>`; return; }
   const {coffee,recipe} = selection();
-  document.title = coffee ? `${coffee.name} · Moja kawa` : 'Moja kawa';
+  document.title = coffee ? `${coffee.name} · Bloom` : 'Bloom';
   if (!coffee) return renderHome();
   app.innerHTML = `<div class="detail-content ${coffeeTone(coffee)}"><a href="#" class="back">← Twoje kawy</a>
     <section class="coffee-heading"><h1>${esc(coffee.name)}</h1>${coffee.out_of_stock ? '<span class="stock-badge">Brak kawy</span>' : ''}${[coffee.roaster,coffee.country].some(Boolean) ? `<p class="coffee-description">${esc([coffee.roaster,coffee.country].filter(Boolean).join(' · '))}</p>` : ''}<button class="heading-edit" data-action="edit-coffee" aria-label="Edytuj kawę">✎</button></section>
@@ -355,8 +355,8 @@ function coffeeFacts(coffee) {
   return `<details class="panel coffee-info"><summary>O kawie</summary>${coffee.description ? `<p class="coffee-facts-description">${esc(coffee.description)}</p>` : ''}<dl>${entries.map(([key,label]) => `<div><dt>${label}</dt><dd>${esc(coffee[key])}</dd></div>`).join('')}</dl></details>`;
 }
 function renderLogin() {
-  document.title = 'Zaloguj się · Moja kawa';
-  app.innerHTML = `<section class="login-screen"><div class="login-card"><img class="login-logo" src="/logo.svg" alt="" width="72" height="72"><h1>Zaloguj się</h1><form id="login-form">${field('Login','username',Store.state?.username || '','required autocomplete="username" maxlength="300" autocapitalize="none" spellcheck="false"')}${field('Hasło','password','','type="password" required autocomplete="current-password" maxlength="1000"')}<p class="error" role="alert"></p><button class="button login-submit" type="submit">Zaloguj się →</button></form>${registration?.waiting ? button('Aktualizuj aplikację','update','subtle small') : ''}</div></section>`;
+  document.title = 'Zaloguj się · Bloom';
+  app.innerHTML = `<section class="login-screen"><div class="login-card"><img class="login-logo" src="/bloom.svg" alt="Bloom" width="72" height="72"><h1>Zaloguj się</h1><form id="login-form">${field('Login','username',Store.state?.username || '','required autocomplete="username" maxlength="300" autocapitalize="none" spellcheck="false"')}${field('Hasło','password','','type="password" required autocomplete="current-password" maxlength="1000"')}<p class="error" role="alert"></p><button class="button login-submit" type="submit">Zaloguj się →</button></form>${registration?.waiting ? button('Aktualizuj aplikację','update','subtle small') : ''}</div></section>`;
   document.querySelector('#login-form').onsubmit = async event => {
     event.preventDefault();
     const form = event.currentTarget;
@@ -532,7 +532,7 @@ function download(name,body,type='application/json') {
   const anchor = document.createElement('a');anchor.href = url;anchor.download = name;anchor.click();setTimeout(() => URL.revokeObjectURL(url),5000);
 }
 function exportData() {
-  download('moja-kawa.json',JSON.stringify({version:2,coffees:coffees.map(({id,...c}) => ({...c,recipes:c.recipes.map(({id,...r}) => r)}))},null,2));
+  download('bloom.json',JSON.stringify({version:2,coffees:coffees.map(({id,...c}) => ({...c,recipes:c.recipes.map(({id,...r}) => r)}))},null,2));
   toast('Pobrano kopię JSON.');
 }
 function importEditor() {
@@ -585,7 +585,7 @@ async function aiEditor(source='') {
 }
 function settingsEditor() {
   const labels = {saved:'Kawy i przepisy zapisane na serwerze.',syncing:'Trwa synchronizacja z serwerem.',pending:'Zmiany zapisane na urządzeniu. Wyślemy je, gdy serwer będzie dostępny.',offline:'Przeglądasz dane zapisane na tym urządzeniu.',conflict:'Inne urządzenie zmieniło przepisy. Twoje zmiany pozostały tutaj. Pobierz kopię JSON i porównaj ją z wersją serwera.',auth:'Zaloguj się ponownie. Lokalne zmiany pozostają na urządzeniu.',rejected:'Serwer odrzucił synchronizację. Pobierz kopię JSON. Sprawdź, czy serwer i aplikacja mają tę samą wersję.'};
-  openEditor(`<h2>Więcej</h2>${!['saved','syncing','loading'].includes(Store.status) ? `<p class="${Store.status === 'conflict' ? 'warning' : 'intro'}">${esc(labels[Store.status])}</p>` : ''}${!['saved','syncing','loading'].includes(Store.grinderSyncStatus) ? `<p class="intro">${esc(grinderSyncLabel())}</p>` : ''}<div class="settings-list">${menuButton('Młynki','grinders','grinder')}${menuButton('Synchronizuj teraz','sync-now','refresh')}${menuButton('Historia wersji','history','history')}${menuButton('Pobierz kopię JSON','export','download')}${menuButton('Import JSON / Markdown','import','upload')}${menuButton('Instrukcja dla AI','ai','file')}${!isInstalled() ? menuButton('Zainstaluj aplikację','install','install') : ''}${!persistentStorage ? menuButton('Zabezpiecz dane offline','persist','offline') : ''}${registration?.waiting ? menuButton('Aktualizuj aplikację','update','refresh','') : ''}${Store.status === 'conflict' ? menuButton('Wczytaj wersję z serwera…','resolve','server','danger') : ''}${Store.auth.required ? menuButton('Wyloguj się','logout','logout','danger') : ''}</div>`);
+  openEditor(`<h2>Więcej</h2>${!['saved','syncing','loading'].includes(Store.status) ? `<p class="${Store.status === 'conflict' ? 'warning' : 'intro'}">${esc(labels[Store.status])}</p>` : ''}${!['saved','syncing','loading'].includes(Store.grinderSyncStatus) ? `<p class="intro">${esc(grinderSyncLabel())}</p>` : ''}<div class="settings-list">${menuButton('Młynki','grinders','grinder')}${menuButton('Synchronizuj teraz','sync-now','refresh')}${menuButton('Historia wersji','history','history')}${menuButton('Pobierz kopię JSON','export','download')}${menuButton('Import JSON / Markdown','import','upload')}${menuButton('Instrukcja dla AI','ai','file')}${!isInstalled() ? menuButton('Zainstaluj Bloom','install','install') : ''}${!persistentStorage ? menuButton('Zabezpiecz dane offline','persist','offline') : ''}${registration?.waiting ? menuButton('Aktualizuj aplikację','update','refresh','') : ''}${Store.status === 'conflict' ? menuButton('Wczytaj wersję z serwera…','resolve','server','danger') : ''}${Store.auth.required ? menuButton('Wyloguj się','logout','logout','danger') : ''}</div>`);
 }
 const versionDate = value => new Intl.DateTimeFormat('pl-PL',{dateStyle:'short',timeStyle:'short'}).format(new Date(value));
 async function historyEditor() {
@@ -636,7 +636,7 @@ async function install() {
     return;
   }
   const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  openEditor(`<h2>Zainstaluj aplikację</h2><p class="intro">${ios ? 'W Safari: <strong>Udostępnij → Dodaj do ekranu początkowego</strong>.' : 'W menu przeglądarki wybierz <strong>Zainstaluj aplikację</strong> lub <strong>Dodaj do ekranu głównego</strong>.'}</p>`);
+  openEditor(`<h2>Zainstaluj Bloom</h2><p class="intro">${ios ? 'W Safari: <strong>Udostępnij → Dodaj do ekranu początkowego</strong>.' : 'W menu przeglądarki wybierz <strong>Zainstaluj aplikację</strong> lub <strong>Dodaj do ekranu głównego</strong>.'}</p>`);
 }
 
 document.addEventListener('click',async event => {
@@ -717,7 +717,7 @@ window.addEventListener('hashchange',() => {
   });
 });
 window.addEventListener('beforeinstallprompt',event => {event.preventDefault();if (!isInstalled()) installPrompt = event;});
-window.addEventListener('appinstalled',() => {installedThisSession = true;refreshInstallActions();toast('Aplikacja zainstalowana.');});
+window.addEventListener('appinstalled',() => {installedThisSession = true;refreshInstallActions();toast('Zainstalowano Bloom.');});
 for (const mode of ['standalone','fullscreen','minimal-ui']) matchMedia(`(display-mode: ${mode})`).addEventListener('change',refreshInstallActions);
 window.addEventListener('pageshow',() => {refreshInstallActions();trackVisit();});
 window.addEventListener('pagehide',() => visit(selection().coffee?.id || null,false));
