@@ -24,7 +24,7 @@ export function reveal(node, direction = 0, duration = 180) {
   if (!node) return;
   stop(node);
   const transform = direction ? `translateX(${12 * direction}px)` : 'translateY(6px)';
-  play(node, [{opacity:.35, transform}, {opacity:1, transform:'none'}], duration);
+  play(node, [{transform}, {transform:'none'}], duration);
 }
 
 // Measure in the scrollable strip's coordinates, including a partially moved indicator.
@@ -70,10 +70,4 @@ export function removeRow(row, addButton) {
     const delta = offsets[i];
     if (delta) play(node, [{transform:`translateY(${delta}px)`},{transform:'none'}], 190);
   });
-}
-
-export function dialMotion(input) {
-  if (!input) return;
-  stop(input);
-  play(input, [{transform:'scale(.96)',opacity:.7},{transform:'none',opacity:1}], 140);
 }

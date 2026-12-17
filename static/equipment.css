@@ -6,16 +6,12 @@ select:focus-visible{outline:2px solid var(--green);outline-offset:1px}
 .equipment-list .version-row span{min-width:0;overflow-wrap:anywhere}
 #grinder-form{margin-top:18px}
 #grinder-form select{min-width:0}
-.grinder-dial select{font-size:35px;font-weight:650;color:var(--green);text-align:center;min-height:74px;padding:8px;min-width:0;margin:0}
 .brew-options{border:1px solid var(--line);border-radius:16px;padding:16px;margin:20px 0}
 .brew-options legend{font-size:13px;font-weight:650;padding:0 6px}
 .brew-facts{margin:0 0 16px;display:grid;gap:12px;font-size:12px}
 .brew-facts div{display:flex;justify-content:space-between;align-items:baseline;gap:16px}
 .brew-facts dt{color:var(--muted)}
 .brew-facts dd{margin:0;text-align:right;overflow-wrap:anywhere}
-@media(min-width:700px){
- .inline-grinder-dial select{min-width:0;width:100%;min-height:44px;height:44px;margin:0;padding:0 5px;font-size:22px;font-weight:650;color:var(--text);text-align:center;background:var(--bg);border-radius:13px}
-}
 .recipe-columns.single{grid-template-columns:1fr}
 .brew-position{color:var(--muted);font-size:12px;margin:6px 0 16px}
 .brew-table{font-size:12px;line-height:1.5}
@@ -36,17 +32,56 @@ select:focus-visible{outline:2px solid var(--green);outline-offset:1px}
 .brew-table td.long-time{white-space:normal}
 .brew-table .long-time .brew-time-end{display:block}
 
-/* Reserve room for the full dial value and use one consistent picker arrow on iPad. */
-.scale-select{display:block;position:relative;width:100%;min-width:0;color:var(--muted)}
-.scale-select:after{content:'';position:absolute;right:13px;top:calc(50% - 5px);width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);pointer-events:none}
-.scale-select select{appearance:none;-webkit-appearance:none;padding-right:32px;text-overflow:clip}
-.grinder-dial .scale-select select{padding:8px 30px 8px 12px;text-align:center;text-align-last:center;font-variant-numeric:tabular-nums}
-@media(min-width:700px){
- .grinder-memory{grid-template-columns:minmax(170px,1fr) max-content;gap:20px}
- .grinder-inline{padding-left:20px}
- .inline-grinder-dial,.inline-grinder-dial.has-match{grid-template-columns:44px 124px 44px;gap:10px}
- .inline-grinder-dial.has-match{grid-template-columns:44px 124px 44px auto}
- .inline-grinder-dial .scale-select select{height:44px;min-height:44px;margin:0;padding:0 30px 0 10px;line-height:normal;font-size:20px;text-align:center;text-align-last:center;font-variant-numeric:tabular-nums}
- .inline-grinder-dial input{font-size:24px;padding:0 10px}
- .inline-grinder-match{margin-left:2px}
+/* Radio tuning scale. A fixed needle marks the selection; the gold dot
+   travels with the recipe setting. Keep the whole window touchable. */
+.grind-dial {
+  position:relative;display:block;min-width:0;max-width:520px;margin-inline:auto;
+  height:62px;user-select:none;-webkit-user-select:none;touch-action:pan-y pinch-zoom;
+  cursor:grab;-webkit-tap-highlight-color:transparent;
 }
+.grind-dial:active {cursor:grabbing}
+.grind-dial input[type=range] {
+  position:absolute;inset:0;width:100%;height:100%;opacity:0;
+  margin:0;padding:0;border:0;pointer-events:none;
+}
+.grind-dial:has(input:focus-visible) {outline:2px solid var(--green);outline-offset:3px;border-radius:10px}
+.grind-dial .dial-window {
+  position:absolute;display:block;inset:0;overflow:hidden;pointer-events:none;
+  mask-image:linear-gradient(to right,transparent,#000 15% 85%,transparent);
+}
+.grind-dial .dial-strip {
+  position:absolute;display:flex;top:0;left:50%;height:100%;width:max-content;
+  font-variant-numeric:tabular-nums;
+}
+.grind-dial .dial-strip>span {
+  position:relative;display:block;width:var(--pitch);line-height:30px;text-align:center;
+  white-space:nowrap;font-size:14px;font-weight:600;color:var(--text);opacity:calc(.56 + .44 * var(--weight,0));
+}
+.grind-dial .dial-strip b {
+  display:block;font-weight:inherit;transform:scale(calc(1 + .26 * var(--weight,0)));
+}
+.grind-dial .dial-strip>span::before {
+  content:"";position:absolute;left:0;right:0;top:41px;height:7px;
+  background:repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px 25%);
+  opacity:.64;
+}
+.grind-dial .dial-strip>.is-first::before {clip-path:inset(0 0 0 50%)}
+.grind-dial .dial-strip>.is-last::before {clip-path:inset(0 50% 0 0)}
+.grind-dial .dial-strip>span::after {
+  content:"";position:absolute;left:calc(50% - 1px);top:34px;
+  height:14px;width:2px;border-radius:2px;background:currentColor;
+}
+.grind-dial .dial-strip>.is-target {
+  background:radial-gradient(circle at 50% 56px,var(--yellow) 2.5px,transparent 3px);
+}
+.grind-dial::after {
+  content:"";position:absolute;left:calc(50% - 1.5px);top:30px;
+  width:3px;height:21px;border-radius:2px;background:var(--green);pointer-events:none;
+  box-shadow:0 0 0 1px var(--bg),0 0 9px color-mix(in srgb,var(--green) 40%,transparent);
+}
+.grind-dial.is-empty::after {background:var(--muted)}
+@media (prefers-reduced-motion:no-preference) {
+  .grind-dial::after {transition:transform 140ms ease-out}
+  .grind-dial:active::after {transform:scaleX(1.35) scaleY(1.08)}
+}
+#recipe-grind-setting .grind-dial {margin-top:8px}

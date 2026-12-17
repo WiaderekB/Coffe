@@ -6,8 +6,28 @@ export function matchesCoffee(coffee,query) {
   return normalise(query).trim().split(/\s+/).every(word=>haystack.includes(word));
 }
 export function viewContent(coffees,memory,status,events) {
-  const visibleStatus=['loading','saved','syncing'].includes(status) ? 'quiet' : status;
+  const visibleStatus=['loading','saved','syncing','pending'].includes(status) ? 'quiet' : status;
   return JSON.stringify([coffees,memory?.grinders,memory?.conflict,visibleStatus,events]);
+}
+
+// Only the heading, coffee facts and variant labels determine the page structure.
+export function coffeeLayout({recipes,out_of_stock,...details}) {
+  return JSON.stringify([details,recipes.map(r => [r.id,r.title,r.volume,r.method,brewerType(r)])]);
+}
+
+// Fast sync cycles should not briefly resize the header or a grinder sheet.
+// Only transient labels wait. Values, errors and confirmations are immediate.
+export function settledStatus(show,schedule=setTimeout,cancel=clearTimeout) {
+  let latest, visible, timer;
+  return status => {
+    if (latest === status) return;
+    latest = status;
+    cancel(timer);
+    if (visible === status) return;
+    const publish = () => {visible = status; show(status);};
+    if (status === 'pending' || status === 'syncing') timer = schedule(publish,250);
+    else publish();
+  };
 }
 // Latest setting wins; writes remain ordered even when storage is slow.
 export function latestWriter(write,onError=()=>{}) {
@@ -23,6 +43,14 @@ export function latestWriter(write,onError=()=>{}) {
     return running;
   };
 }
+export function wizardReady(fields) {
+  for (const field of fields) {
+    if (field.disabled || !field.willValidate) continue;
+    if (!field.validity.valid || (field.required && !field.value.trim())) return false;
+  }
+  return true;
+}
+
 export function mountWizard(form,steps) {
   const error=form.querySelector('.error'),actions=form.querySelector('.form-actions');
   const submit=actions.querySelector('[type="submit"]');
@@ -36,14 +64,21 @@ export function mountWizard(form,steps) {
   });
   const back=document.createElement('button');back.type='button';back.className='button subtle wizard-back';back.textContent='Wstecz';
   const next=document.createElement('button');next.type='button';next.className='button wizard-next';next.textContent='Dalej';
-  actions.insertBefore(back,submit);actions.append(next);submit.textContent='Gotowe';form.noValidate=true;
+  submit.before(back,next);
+  form.noValidate=true;
   form.replaceChildren(nav,...pages,error,actions);
   let current=0;
+  function refreshSave() {
+    if (submit.hasAttribute('aria-busy')) return;
+    submit.disabled=!wizardReady(form.elements);
+    next.classList.toggle('subtle',!submit.disabled);
+  }
   function display(index,focus=true) {
     const previous=current;
     current=index;pages.forEach((page,i)=>page.hidden=i!==index);
     [...nav.children].forEach((button,i)=>{if(i===index)button.setAttribute('aria-current','step');else button.removeAttribute('aria-current');});
-    back.hidden=index===0;cancel.hidden=index>0;next.hidden=index===pages.length-1;submit.hidden=index!==pages.length-1;
+    back.hidden=index===0;cancel.hidden=index>0;next.hidden=index===pages.length-1;
+    refreshSave();
     const remove=actions.querySelector('[data-delete]');if(remove)remove.hidden=index!==pages.length-1;
     error.textContent='';const surface=form.closest('[data-editor-surface]');if(surface?.tagName==='DIALOG')surface.scrollTop=0;else window.scrollTo(0,0);
     if(focus)nav.children[index].focus({preventScroll:true});
@@ -65,8 +100,20 @@ export function mountWizard(form,steps) {
     display(index);
   }
   back.onclick=()=>go(current-1);next.onclick=()=>go(current+1);
+  form.addEventListener('input',refreshSave);
+  form.addEventListener('change',refreshSave);
+  // Method changes and adding/removing a row can change required fields without an input event.
+  form.addEventListener('click',event=>{
+    if (event.target.closest('button[type="button"]')) refreshSave();
+  });
+  form.addEventListener('keydown',event=>{
+    if (event.key==='Enter' && !event.isComposing && event.target.tagName==='INPUT' && !next.hidden) {
+      event.preventDefault();
+      next.click();
+    }
+  });
   form.addEventListener('submit',event=>{
-    if(current<pages.length-1){event.preventDefault();event.stopImmediatePropagation();go(current+1);return;}
+    if(submit.disabled){event.preventDefault();event.stopImmediatePropagation();return;}
     for(let i=0;i<pages.length;i++)if(!validate(i)){event.preventDefault();event.stopImmediatePropagation();return;}
   },true);
   display(0,false);

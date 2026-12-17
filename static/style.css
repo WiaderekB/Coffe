@@ -1389,13 +1389,14 @@ pre {
 .grinder-memory .grinder-mobile-current {
     display: inline;
 }
+.inline-grinder-match,
 .grinder-inline {
     display: none;
 }
 @media (min-width: 700px) {
     .grinder-memory {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) 280px;
+        grid-template-columns: minmax(0, 1fr) 48%;
         align-items: center;
         gap: 22px;
         padding: 12px 20px;
@@ -1425,42 +1426,17 @@ pre {
         border-left: 1px solid var(--line);
         padding-left: 22px;
     }
-    .inline-grinder-dial {
-        display: grid;
-        grid-template-columns: 44px minmax(0, 1fr) 44px;
-        gap: 9px;
+    .grinder-info {
+        display: flex;
         align-items: center;
-    }
-    .inline-grinder-dial .dial-button {
-        width: 44px;
-        height: 44px;
-        font-size: 25px;
-    }
-    .inline-grinder-dial input {
+        gap: 8px;
         min-width: 0;
-        width: 100%;
-        height: 44px;
-        margin: 0;
-        padding: 0 5px;
-        border: 1px solid var(--line);
-        border-radius: 13px;
-        background: var(--bg);
-        text-align: center;
-        font-size: 29px;
-        font-weight: 650;
-        color: var(--text);
-        appearance: textfield;
-        -moz-appearance: textfield;
     }
-    .inline-grinder-dial input::-webkit-inner-spin-button,
-    .inline-grinder-dial input::-webkit-outer-spin-button {
-        -webkit-appearance: none;
-        margin: 0;
-    }
-    .inline-grinder-dial.has-match {
-        grid-template-columns: 44px minmax(44px, 1fr) 44px auto;
-    }
+    .grinder-summary {min-width: 0}
+    .grinder-info:has(.inline-grinder-match:not([hidden])) .grinder-chevron {display: none}
     .inline-grinder-match {
+        display: inline-flex;
+        flex-shrink: 0;
         min-height: 44px !important;
         padding: 8px 10px !important;
         font-size: 10px !important;
@@ -1469,52 +1445,12 @@ pre {
     .grinder-memory .grinder-mobile-current {
         display: none;
     }
-    .inline-grinder-save {
+}
+@media (min-width:700px) and (max-width:799px) {
+    .grinder-info:has(.inline-grinder-match:not([hidden])) .grinder-result {
         display: none;
-        grid-column: 1/-1;
-        justify-self: end;
-        min-height: 44px;
     }
-    [data-dirty="true"] .inline-grinder-save {
-        display: inline-flex;
-    }
-}
-.grinder-dial {
-    display: grid;
-    grid-template-columns: 52px minmax(0, 1fr) 52px;
-    gap: 12px;
-    align-items: center;
-    max-width: 340px;
-    margin: 0 auto;
-}
-.dial-button {
-    width: 52px;
-    height: 52px;
-    border-radius: 50%;
-    border: 1px solid var(--line);
-    background: var(--raised);
-    color: var(--text);
-    font-size: 29px;
-    display: grid;
-    place-items: center;
-}
-.grinder-dial input {
-    min-width: 0;
-    width: 100%;
-    text-align: center;
-    padding: 8px 0;
-    border: 0;
-    background: transparent;
-    font-size: 62px;
-    font-weight: 700;
-    color: var(--green);
-    appearance: textfield;
-    -moz-appearance: textfield;
-}
-.grinder-dial input::-webkit-inner-spin-button,
-.grinder-dial input::-webkit-outer-spin-button {
-    -webkit-appearance: none;
-    margin: 0;
+    .grinder-warning .inline-grinder-match {color: var(--yellow)}
 }
 .grinder-target {
     display: flex;

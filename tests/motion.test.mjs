@@ -53,10 +53,9 @@ test('enabling reduced motion stops active feedback and suppresses further movem
       return {finished:Promise.resolve(), cancel:() => cancelled++};
     }
   };
-  motion.dialMotion(input);
+  motion.reveal(input);
   preference.matches = true;
   onChange();
-  motion.dialMotion(input);
   motion.reveal(input,1);
   assert.deepEqual({started,cancelled},{started:1,cancelled:1});
 });

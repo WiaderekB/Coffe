@@ -40,7 +40,7 @@ The interface is currently **in Polish**. This README and the agent API guide ar
 | --- | --- |
 | Coffee library | Store the roaster, origin, variety, processing, roast level and tasting notes, with a persistent accent colour for each coffee. |
 | Recipe variants | Keep separate recipes for each volume or method, with ratios, pour schedules, preparation and notes. |
-| Grinder memory | Remember the current setting across devices and see whether it matches the selected recipe. Adjust clicks directly on tablets and desktops. |
+| Grinder memory | Remember the current setting across devices and see whether it matches the selected recipe. Drag the scale or tap a number to adjust the setting. |
 | Offline editing | Browse, add, edit, delete, import and export after the first successful load, even without a connection. |
 | Device sync | Send local changes when connectivity returns; conflicting edits stay available for review. |
 | Version history | Browse and restore the last 20 distinct collection snapshots saved on the server. |
@@ -187,6 +187,12 @@ Writes use the same storage and conflict protection as the PWA. Recipe changes a
 **Więcej → Młynki → Dodaj młynek** adds another grinder. Saved models have independent,
 synchronised settings. Choose a model and its target setting in the recipe editor;
 existing free-text grind descriptions remain supported.
+
+On phones, tap the grinder in a recipe to open its settings. On wider screens,
+the dial also appears next to the recipe. Drag the numbers under the fixed
+needle or tap a number. Bloom remembers the setting on release. The gold dot
+marks the recipe target. In the recipe editor, the dial changes the target only.
+Both coffee and recipe editors let you save from any step once required fields are complete.
 
 The Fellow Ode 2 preset uses [Fellow's 31 dial positions](https://fellowproducts.com/collections/grinders/products/ode-brew-grinder-gen-2):
 `4 → 4 + 1 → 4 + 2 → 5`. Intermediate marks are preserved when stepping or comparing

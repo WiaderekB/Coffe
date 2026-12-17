@@ -97,9 +97,8 @@ main{min-height:calc(100dvh - 74px)}
 /* Keep labels legible on both sides of the moving, pastel highlight. */
 .volume-options:has(.moving-indicator) .volume>:is(.ui-icon,span){
   mix-blend-mode:difference;
-  color:white;
+  color:#cfefe0;
 }
-.volume-options:has(.moving-indicator) .volume small{opacity:1}
 .wizard-nav [aria-current=step]:has(>.moving-indicator){border-bottom-color:var(--line)}
 .wizard-nav .moving-indicator{inset:auto 0 -2px;height:2px;border-radius:0}
 
@@ -112,8 +111,6 @@ dialog:not([open]),dialog:not([open])::backdrop{pointer-events:none}
   .brew-methods button{transition:color 140ms,border-color 140ms,background-color 140ms}
   .accent-swatch{transition:transform 130ms var(--settle),box-shadow 130ms}
   .accent-choice:active .accent-swatch{transform:scale(.9)}
-  .just-aligned{animation:confirm-setting 180ms var(--settle)}
-  @keyframes confirm-setting{from{opacity:.5;transform:scale(.92)}}
   button[aria-busy=true]::after{animation:working 850ms ease-in-out infinite alternate}
   @keyframes working{
     from{transform:translateX(-32%) scaleX(.35)}
@@ -146,4 +143,20 @@ dialog:not([open]),dialog:not([open])::backdrop{pointer-events:none}
     }
     details.panel[open]::details-content{block-size:auto}
   }
+}
+
+/* Keep Back, Next and Save on a single row even on narrow phones. */
+.wizard-nav~.form-actions [type=submit]:disabled{cursor:not-allowed}
+@media(max-width:390px){
+  .wizard-nav~.form-actions .button{padding-inline:12px}
+}
+
+.grinder-memory .grinder-result{display:inline-flex;align-items:center;gap:4px}
+.grinder-result svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media (prefers-reduced-motion:no-preference) {
+  .grinder-memory{transition:background-color 200ms ease,border-color 200ms ease}
+  .grinder-result{transition:color 160ms ease}
+  .just-aligned svg>*{stroke-dasharray:1;animation:draw-confirmation 160ms ease-out both}
+  .just-aligned svg path{animation-delay:95ms}
+  @keyframes draw-confirmation{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 }
