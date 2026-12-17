@@ -1,3 +1,4 @@
+import {dialMotion,glide,removeRow,reveal} from './motion.js';
 import {matchesCoffee,viewContent,mountWizard,latestWriter} from './ui.js';
 import {sortCoffees,createVisitTracker} from './activity.js';
 import {ACTIONS,timelineForRecipe} from './timeline.js';
@@ -18,9 +19,7 @@ function trackVisit() {visit(Store.access === 'ready' ? selection().coffee?.id |
 function haptic() {try {if (!matchMedia('(prefers-reduced-motion: reduce)').matches) navigator.vibrate?.(8);} catch {}}
 function dialFeedback(input) {
   haptic();
-  if (!input?.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  input.getAnimations().forEach(a => a.cancel());
-  input.animate([{transform:'scale(.94)',opacity:.65},{transform:'scale(1)',opacity:1}],{duration:160,easing:'ease-out'});
+  dialMotion(input);
 }
 let appConfig = {grinders:[],brewers:BREWERS};
 function isInstalled() {
@@ -68,12 +67,28 @@ function render() {
   const {coffee,recipe} = selection();
   document.title = coffee ? `${coffee.name} · Bloom` : 'Bloom';
   if (!coffee) return renderHome();
-  app.innerHTML = `<div class="detail-content ${coffeeTone(coffee)}"><a href="#" class="back">← Twoje kawy</a>
+  const current = app.querySelector(`[data-coffee="${coffee.id}"]`);
+  const strip = current?.querySelector('.volume-options');
+  const scrollLeft = strip?.scrollLeft || 0;
+  const active = strip?.querySelector('.selected');
+  const restoreFocus = active && document.activeElement === active;
+  const expanded = [...(current?.querySelectorAll('details.panel[open]') || [])]
+    .map(panel => panel.dataset.panel);
+  app.innerHTML = `<div class="detail-content ${coffeeTone(coffee)}" data-coffee="${coffee.id}"><a href="#" class="back">← Twoje kawy</a>
     <section class="coffee-heading"><h1>${esc(coffee.name)}</h1>${coffee.out_of_stock ? '<span class="stock-badge">Brak kawy</span>' : ''}${[coffee.roaster,coffee.country].some(Boolean) ? `<p class="coffee-description">${esc([coffee.roaster,coffee.country].filter(Boolean).join(' · '))}</p>` : ''}<button class="heading-edit" data-action="edit-coffee" aria-label="Edytuj kawę">✎</button></section>
     ${coffeeFacts(coffee)}
     ${coffee.recipes.length ? `<section class="volume-area" aria-label="Wybierz ilość wody"><div class="volume-options">${coffee.recipes.map(r => `<button class="volume ${recipe?.id === r.id ? 'selected' : ''}" data-recipe="${r.id}" aria-label="${esc([r.title,`${fmt(r.volume)} ml`,recipeMethodLabel(r)].filter(Boolean).join(' · '))}" aria-pressed="${recipe?.id === r.id}">${methodIcon(r)}<span><strong>${esc(r.title || `${fmt(r.volume)} ml`)}</strong><small>${esc([r.title ? `${fmt(r.volume)} ml` : '',variantTechnique(r)].filter(Boolean).join(' · '))}</small></span></button>`).join('')}<button class="volume add" data-action="add-recipe" aria-label="Dodaj wariant">＋</button></div></section>` : ''}
     ${recipe ? recipeView(recipe) : `<div class="empty">Brak przepisów. ${button('+ Dodaj przepis','add-recipe','')}</div>`}
     <div class="detail-actions">${coffee.recipes.length ? button('＋ Nowy wariant','add-recipe') : ''}${button('↥ Import do tej kawy','import')}${button(coffee.out_of_stock ? '✓ Mam znowu' : 'Oznacz brak','toggle-stock')}</div></div>`;
+  for (const panel of app.querySelectorAll('details.panel')) {
+    if (expanded.includes(panel.dataset.panel)) panel.open = true;
+  }
+  const selected = app.querySelector('.volume.selected');
+  if (selected) {
+    selected.parentElement.scrollLeft = scrollLeft;
+    if (active?.dataset.recipe !== selected.dataset.recipe) glide(null,selected);
+    if (restoreFocus) selected.focus({preventScroll:true});
+  }
   if (inlineFocus) {
     const control = inlineFocus.id ? document.getElementById(inlineFocus.id) : app.querySelector(`[data-action="${inlineFocus.action}"]`);
     control?.focus({preventScroll:true});
@@ -112,7 +127,7 @@ function recipeView(r) {
     ${grinderCard(r)}
     <div class="stats"><div class="stat"><span>KAWA</span><strong>${fmt(r.dose)}<small> g</small></strong></div><div class="stat"><span>WODA</span><strong>${fmt(r.volume)}<small> g</small></strong></div><div class="stat"><span>TEMP.</span><strong>${fmt(r.temperature)}<small> °C</small></strong></div><div class="stat"><span>PROPORCJA</span><strong>1:${fmt(r.volume/r.dose)}</strong></div></div>
     <div class="equipment">${[[type === 'pour_over' ? 'Dripper' : 'Sprzęt',r.dripper],['Czas',r.duration],['Napar',r.yield]].filter(([,v]) => v).map(([k,v]) => `<span>${k}: <b>${esc(v)}</b></span>`).join('')}</div>
-    <div class="recipe-columns"><section class="panel"><h2>${type === 'pour_over' && r.timeline === undefined ? 'Zalania' : 'Parzenie'}</h2>${type !== 'pour_over' || r.timeline !== undefined ? brewingTable(r,type,aero) : r.pours.length ? `<table><thead><tr><th scope="col">CZAS</th><th scope="col">DOLEJ</th><th scope="col">SUMA</th></tr></thead><tbody>${r.pours.map(p => {total += p.amount; return `<tr><td>${esc(p.time)}</td><td>${fmt(p.amount)} g</td><td>${fmt(total)} g</td></tr>`;}).join('')}${r.duration ? `<tr class="finish"><td>${esc(r.duration)}</td><td colspan="2">Koniec parzenia</td></tr>` : ''}</tbody></table>` : aero ? '' : type !== 'pour_over' ? (r.duration ? `<p class="intro">Czas: ${esc(r.duration)}</p>` : '') : '<p class="intro">Bez podziału na zalania.</p>'}</section><div class="instructions">${r.steps.length ? `<details class="panel"><summary>Przygotowanie <small>${r.steps.length} kroków</small></summary><ol class="steps">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol></details>` : ''}${r.notes ? `<details class="panel"><summary>Uwagi</summary><div class="notes">${esc(r.notes)}</div></details>` : ''}</div></div></section>`;
+    <div class="recipe-columns"><section class="panel"><h2>${type === 'pour_over' && r.timeline === undefined ? 'Zalania' : 'Parzenie'}</h2>${type !== 'pour_over' || r.timeline !== undefined ? brewingTable(r,type,aero) : r.pours.length ? `<table><thead><tr><th scope="col">CZAS</th><th scope="col">DOLEJ</th><th scope="col">SUMA</th></tr></thead><tbody>${r.pours.map(p => {total += p.amount; return `<tr><td>${esc(p.time)}</td><td>${fmt(p.amount)} g</td><td>${fmt(total)} g</td></tr>`;}).join('')}${r.duration ? `<tr class="finish"><td>${esc(r.duration)}</td><td colspan="2">Koniec parzenia</td></tr>` : ''}</tbody></table>` : aero ? '' : type !== 'pour_over' ? (r.duration ? `<p class="intro">Czas: ${esc(r.duration)}</p>` : '') : '<p class="intro">Bez podziału na zalania.</p>'}</section><div class="instructions">${r.steps.length ? `<details class="panel" data-panel="steps"><summary>Przygotowanie <small>${r.steps.length} kroków</small></summary><ol class="steps">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol></details>` : ''}${r.notes ? `<details class="panel" data-panel="notes"><summary>Uwagi</summary><div class="notes">${esc(r.notes)}</div></details>` : ''}</div></div></section>`;
 }
 function grinderSyncLabel() {
   return {loading:'Odczytuję pamięć…',saved:'Pamięć młynka zsynchronizowana.',syncing:'Synchronizuję ustawienie…',pending:'Zapisano na urządzeniu. Czeka na synchronizację.',offline:'Ostatnie zapamiętane ustawienie · offline.',conflict:'Dwa urządzenia zapisały różne ustawienia.',auth:'Zaloguj się ponownie, aby wysłać ustawienie.',rejected:'Nie udało się zsynchronizować ustawienia. Spróbuj ponownie.'}[Store.grinderSyncStatus] || '';
@@ -152,16 +167,29 @@ async function setInlineGrinder(action) {
     if (!Number.isInteger(value) || value < numeric.min || value > numeric.max) return;
     setting = numeric.format(value);
   }
-  const focus = document.activeElement?.id || document.activeElement?.dataset.action;
+  clearTimeout(inlineSaveTimer);
+  const focus = document.activeElement?.closest('.grinder-inline') && document.activeElement;
+  const wasAligned = status.kind === 'ok';
+  let saved = false;
   inlineGrinderSaving = true;
   try {
     await Store.saveGrinder(status.target.name,setting);
+    saved = true;
     inlineGrinderDraft = null;
   } catch (error) {toast(error.message);}
-  finally {
-    inlineGrinderSaving = false;render();
-    const control = focus === 'inline-grinder-value' ? document.getElementById(focus) : app.querySelector(`[data-action="${focus}"]`);
-    control?.focus({preventScroll:true});
+  finally {inlineGrinderSaving = false;}
+  if (selection().recipe?.id !== recipe.id) {
+    render(); // Re-enable controls if navigation occurred during the write.
+    return;
+  }
+  const restoreFocus = focus && (document.activeElement === focus || document.activeElement === document.body);
+  render();
+  const aligned = app.querySelector('.grinder-ok .grinder-result');
+  if (saved && !wasAligned && aligned) aligned.classList.add('just-aligned');
+  else if (saved && action !== 'save') dialMotion(document.querySelector('#inline-grinder-value'));
+  if (restoreFocus) {
+    const control = focus.id ? document.getElementById(focus.id) : app.querySelector(`[data-action="${focus.dataset.action}"]`);
+    (control || document.getElementById('inline-grinder-value'))?.focus({preventScroll:true});
   }
 }
 
@@ -244,7 +272,7 @@ function grinderEditor(selectedName,adding=false) {
   });
   let rememberTimer;
   form.addEventListener('input',event=>{if(event.target.name==='grinder-setting' && !adding){clearTimeout(rememberTimer);rememberTimer=setTimeout(()=>{if(form.isConnected)void remember();},550);}});
-  form.addEventListener('change',event => {if (event.target.name === 'grinder-setting') {dialFeedback(event.target);void remember();}});
+  form.addEventListener('change',event => {if (event.target.name === 'grinder-setting') {clearTimeout(rememberTimer);dialFeedback(event.target);void remember();}});
   form.querySelector('#grinder-save').textContent=adding ? 'Dodaj młynek' : 'Zamknij';
   form.querySelector('[data-action="cancel"]').hidden=!adding;
   loadSetting(); refreshGrinderDialog();
@@ -267,24 +295,38 @@ function grinderEditor(selectedName,adding=false) {
   void Store.syncGrinders();
 }
 
-let sheetClosing = null;
+let opener;
+function restoreOpener() {
+  const action=opener?.dataset.action;
+  const control=opener?.isConnected ? opener : action && app.querySelector(`[data-action="${action}"]`);
+  control?.focus({preventScroll:true});
+  opener=null;
+}
+function positionDialog() {
+  if (!opener?.isConnected || dialog.classList.contains('grinder-sheet')) {
+    dialog.style.removeProperty('transform-origin');
+    return;
+  }
+  const source = opener.getBoundingClientRect();
+  const box = dialog.getBoundingClientRect();
+  const x = Math.max(0,Math.min(box.width,source.left + source.width/2 - box.left));
+  const y = Math.max(0,Math.min(box.height,source.top + source.height/2 - box.top));
+  dialog.style.transformOrigin = `${x}px ${y}px`;
+}
 function closeEditor() {
   if (flowOpen) {
     flowOpen=false;flow.hidden=true;flow.querySelector('.flow-body').replaceChildren();
-    document.querySelector('.shell').hidden=false;editor=modalEditor;render();return;
+    document.querySelector('.shell').hidden=false;editor=modalEditor;render();restoreOpener();return;
   }
   if (!dialog.open) return;
-  if (!dialog.classList.contains('grinder-sheet') || !dialog.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) {dialog.close();return;}
-  if (sheetClosing) return;
-  const animation = dialog.animate([{transform:'translateY(0)',opacity:1},{transform:'translateY(100%)',opacity:0}],{duration:180,easing:'ease-in',fill:'forwards'});
-  sheetClosing = animation;
-  animation.finished.then(() => {
-    if (sheetClosing !== animation) return;
-    dialog.close();animation.cancel();sheetClosing=null;
-  }).catch(() => {});
+  positionDialog();
+  dialog.close();
+  restoreOpener();
 }
 function openEditor(content) {
-  if (sheetClosing) {sheetClosing.cancel();sheetClosing=null;}
+  const replacing=dialog.open;
+  const wasSettings=!!modalEditor.querySelector('.settings-list');
+  const backToList=!!modalEditor.querySelector('#grinder-form');
   const fullPage=/id="(?:coffee|recipe)-form"/.test(content);
   if(fullPage) {
     if(dialog.open)dialog.close();
@@ -304,8 +346,17 @@ function openEditor(content) {
   const close=top.querySelector('[data-close-editor]');
   if(heading){heading.id=fullPage?'flow-title':'dialog-title';top.insertBefore(heading,close);}
   if(editor.querySelector('#grinder-form'))top.insertAdjacentHTML('afterbegin',`<button type="button" class="icon-button dialog-back" data-action="grinders" aria-label="Powrót do młynków">${icon('chevron-left')}</button>`);
-  if(fullPage){window.scrollTo(0,0);close.focus({preventScroll:true});}
-  else {if(!dialog.open)dialog.showModal();dialog.scrollTop=0;}
+  if(fullPage){window.scrollTo(0,0);close.focus({preventScroll:true});reveal(flow.querySelector('.flow-inner'),1);}
+  else {
+    if(!replacing) dialog.showModal();
+    if (replacing && wasSettings && editor.querySelector('.settings-list')) return;
+    dialog.scrollTop=0;
+    if (!replacing) positionDialog();
+    else {
+      close.focus({preventScroll:true});
+      reveal(modalEditor,backToList && editor.querySelector('.equipment-list') ? -1 : 1);
+    }
+  }
 }
 function field(label,name,value='',options='') { return `<label>${label}<input name="${name}" value="${esc(value)}" ${options}></label>`; }
 function formEnd(isEdit,entity) {
@@ -313,9 +364,12 @@ function formEnd(isEdit,entity) {
 }
 async function save(form,operation) {
   const error = form.querySelector('.error'); error.textContent = '';
-  const buttons = form.querySelectorAll('button'); buttons.forEach(b => b.disabled = true);
+  const buttons = form.querySelectorAll('button:enabled');
+  const submit = form.querySelector('button[type="submit"]:not([hidden])');
+  submit?.setAttribute('aria-busy','true');
+  buttons.forEach(b => b.disabled = true);
   try { await operation(); } catch (err) { error.textContent = err.message; }
-  finally { buttons.forEach(b => b.disabled = false); }
+  finally { submit?.removeAttribute('aria-busy');buttons.forEach(b => b.disabled = false); }
 }
 function messageSaved() { toast(Store.status === 'saved' ? 'Zapisano.' : 'Zapisano na urządzeniu. Synchronizacja po połączeniu.'); }
 function requireCoffee(all,coffeeId) { const c = all.find(c => c.id === coffeeId); if (!c) throw Error('Ta kawa została usunięta w innej karcie.'); return c; }
@@ -352,7 +406,7 @@ function coffeeEditor(coffee) {
 function coffeeFacts(coffee) {
   const entries = Object.entries(COFFEE_FIELDS).filter(([key]) => coffee[key]);
   if (!entries.length && !coffee.description) return '';
-  return `<details class="panel coffee-info"><summary>O kawie</summary>${coffee.description ? `<p class="coffee-facts-description">${esc(coffee.description)}</p>` : ''}<dl>${entries.map(([key,label]) => `<div><dt>${label}</dt><dd>${esc(coffee[key])}</dd></div>`).join('')}</dl></details>`;
+  return `<details class="panel coffee-info" data-panel="info"><summary>O kawie</summary>${coffee.description ? `<p class="coffee-facts-description">${esc(coffee.description)}</p>` : ''}<dl>${entries.map(([key,label]) => `<div><dt>${label}</dt><dd>${esc(coffee[key])}</dd></div>`).join('')}</dl></details>`;
 }
 function renderLogin() {
   document.title = 'Zaloguj się · Bloom';
@@ -429,8 +483,12 @@ function recipeEditor(coffee,r) {
       form.querySelector('.timeline-row:last-child [name="action-end"]').placeholder='18:00:00';
     }
     form.querySelector('.timeline-row:last-child option[value="press"]').textContent = form.elements.brewer.value === 'french_press' ? 'Opuść tłok' : ACTIONS.press;
+    reveal(form.querySelector('.timeline-row:last-child'));
   };
-  form.addEventListener('click',event => {event.target.closest('[data-remove-action]')?.closest('.timeline-row').remove();});
+  form.addEventListener('click',event => {
+    const row=event.target.closest('[data-remove-action]')?.closest('.timeline-row');
+    if(row)removeRow(row,form.querySelector('#add-action'));
+  });
   form.addEventListener('change',event => {
     if (event.target.name !== 'action-kind') return;
     const row = event.target.closest('.timeline-row'), water = ['pour','dilute'].includes(event.target.value);
@@ -465,9 +523,13 @@ function recipeEditor(coffee,r) {
   document.querySelector('#add-pour').onclick = () => {
     if (form.querySelectorAll('.pour-row').length >= 50) return toast('Maksymalnie 50 zalań.');
     document.querySelector('#pours').insertAdjacentHTML('beforeend',pourRow()); updateTotal();
+    reveal(form.querySelector('.pour-row:last-child'));
   };
   form.addEventListener('input',updateTotal);
-  form.addEventListener('click',event => { if (event.target.closest('[data-remove-pour]')) {event.target.closest('.pour-row').remove();updateTotal();} });
+  form.addEventListener('click',event => {
+    const row=event.target.closest('[data-remove-pour]')?.closest('.pour-row');
+    if(row){removeRow(row,form.querySelector('#add-pour'));updateTotal();}
+  });
   updateTotal();
   const readRecipe = () => {
       const data = Object.fromEntries(new FormData(form));
@@ -640,7 +702,9 @@ async function install() {
 }
 
 document.addEventListener('click',async event => {
-  const action = event.target.closest('[data-action]')?.dataset.action;
+  const trigger = event.target.closest('[data-action]');
+  const action = trigger?.dataset.action;
+  if (trigger && !dialog.open && !flowOpen) opener=trigger;
   const {coffee,recipe} = selection();
   if (action && !event.target.closest('button:disabled')) haptic();
   if (action === 'toggle-stock' && coffee) {
@@ -662,7 +726,16 @@ document.addEventListener('click',async event => {
   if ((action === 'settings' || action === 'sync') && Store.access === 'ready') settingsEditor();
   if (action === 'logout') logoutEditor();
   if (action === 'history' && Store.access === 'ready') void historyEditor();
-  if (action === 'sync-now') {await Promise.all([Store.sync(),Store.syncGrinders()]);if (Store.access === 'ready') settingsEditor();}
+  if (action === 'sync-now') {
+    if (trigger.hasAttribute('aria-busy')) return;
+    trigger.setAttribute('aria-busy','true');
+    try { await Store.sync(); }
+    finally { trigger.removeAttribute('aria-busy'); }
+    if (dialog.open && trigger.isConnected && Store.access === 'ready') {
+      settingsEditor();
+      editor.querySelector('[data-action="sync-now"]').focus({preventScroll:true});
+    }
+  }
   if (action === 'export') exportData();
   if (action === 'install') await install();
   if (action === 'resolve') resolveEditor();
@@ -705,16 +778,24 @@ window.addEventListener('hashchange',() => {
   previousRoute = location.hash;
   closeEditor();
   clearTimeout(inlineSaveTimer);inlineGrinderDraft = null;
-  render();
-  if (!changingRecipe) window.scrollTo(0,0);
-  const target = changingRecipe ? app.querySelector('[data-recipe-view]') : app;
-  // Only navigation animates; background synchronisation leaves the page still.
-  if (!target?.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  target.getAnimations().forEach(animation => animation.cancel());
-  const from = changingRecipe ? 'translateY(6px)' : `translateX(${currentCoffee ? 12 : -12}px)`;
-  target.animate([{opacity:0,transform:from},{opacity:1,transform:'none'}], {
-    duration:changingRecipe ? 140 : 200,easing:'cubic-bezier(.2,.7,.3,1)',
-  });
+  const {coffee,recipe}=selection();
+  const previous=app.querySelector('.volume.selected');
+  const next=app.querySelector(`[data-recipe="${recipe?.id}"]`);
+  const view=app.querySelector('[data-recipe-view]');
+  if (changingRecipe && previous && next && view) {
+    if (previous === next) return;
+    previous.classList.remove('selected');
+    previous.setAttribute('aria-pressed','false');
+    next.classList.add('selected');
+    next.setAttribute('aria-pressed','true');
+    glide(previous,next);
+    view.outerHTML=recipeView(recipe);
+    reveal(app.querySelector('[data-recipe-view]'),0,150);
+  } else {
+    render();
+    window.scrollTo(0,0);
+    reveal(app,coffee ? 1 : -1,200);
+  }
 });
 window.addEventListener('beforeinstallprompt',event => {event.preventDefault();if (!isInstalled()) installPrompt = event;});
 window.addEventListener('appinstalled',() => {installedThisSession = true;refreshInstallActions();toast('Zainstalowano Bloom.');});

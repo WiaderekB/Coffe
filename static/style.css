@@ -1133,25 +1133,12 @@ pre {
         padding: 7px 8px;
     }
 }
-@media (prefers-reduced-motion: no-preference) {
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
     .coffee-card {
         transition: transform 0.18s;
     }
     .coffee-card:hover {
         transform: translateY(-3px);
-    }
-    dialog[open] {
-        animation: open 0.16s ease-out;
-    }
-    @keyframes open {
-        from {
-            opacity: 0;
-            transform: translateY(10px);
-        }
-        to {
-            opacity: 1;
-            transform: none;
-        }
     }
 }
 
@@ -1566,8 +1553,8 @@ pre {
 .stock-toggle{position:relative;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:48px;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--text);cursor:pointer}
 .stock-toggle input{position:absolute;width:1px;height:1px;min-height:0;padding:0;margin:0;opacity:0;clip-path:inset(50%)}
 .stock-switch{position:relative;flex:0 0 38px;width:38px;height:24px;border-radius:20px;background:var(--line);transition:background .18s ease}
-.stock-switch::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:var(--text);transition:transform .18s ease,background .18s ease}
+.stock-switch::after{content:"";position:absolute;left:3px;right:17px;top:3px;height:18px;border-radius:18px;background:var(--text);transition:left .16s ease,right .16s ease .04s,background .18s ease}
 .stock-toggle input:checked + .stock-switch{background:var(--green)}
-.stock-toggle input:checked + .stock-switch::after{transform:translateX(14px);background:var(--bg)}
+.stock-toggle input:checked + .stock-switch::after{left:17px;right:3px;transition-delay:.04s,0s,0s;background:var(--bg)}
 .stock-toggle input:focus-visible + .stock-switch{outline:2px solid var(--text);outline-offset:4px}
 @media(prefers-reduced-motion:reduce){.stock-switch,.stock-switch::after{transition:none}}

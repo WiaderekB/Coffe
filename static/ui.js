@@ -1,3 +1,4 @@
+import {glide,reveal} from './motion.js';
 import {BREWERS,brewerType} from './core.js';
 export function matchesCoffee(coffee,query) {
   const normalise=value=>String(value || '').normalize('NFD').replace(/\p{M}/gu,'').replace(/ł/g,'l').replace(/Ł/g,'L').toLocaleLowerCase('pl');
@@ -39,12 +40,17 @@ export function mountWizard(form,steps) {
   form.replaceChildren(nav,...pages,error,actions);
   let current=0;
   function display(index,focus=true) {
+    const previous=current;
     current=index;pages.forEach((page,i)=>page.hidden=i!==index);
     [...nav.children].forEach((button,i)=>{if(i===index)button.setAttribute('aria-current','step');else button.removeAttribute('aria-current');});
     back.hidden=index===0;cancel.hidden=index>0;next.hidden=index===pages.length-1;submit.hidden=index!==pages.length-1;
     const remove=actions.querySelector('[data-delete]');if(remove)remove.hidden=index!==pages.length-1;
     error.textContent='';const surface=form.closest('[data-editor-surface]');if(surface?.tagName==='DIALOG')surface.scrollTop=0;else window.scrollTo(0,0);
     if(focus)nav.children[index].focus({preventScroll:true});
+    if(index!==previous) {
+      glide(nav.children[previous],nav.children[index]);
+      if(focus)reveal(pages[index],Math.sign(index-previous));
+    }
   }
   function validate(index) {
     const invalid=[...pages[index].querySelectorAll('input,select,textarea')].find(input=>!input.disabled && !input.validity.valid);

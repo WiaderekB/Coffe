@@ -87,3 +87,63 @@ main{min-height:calc(100dvh - 74px)}
 #editor .dialog-back{flex-shrink:0}
 .card-status{display:inline-flex;align-items:center;gap:6px}
 .card-status .ui-icon{width:16px;height:16px;flex-shrink:0}
+
+/* Only the highlight travels. Labels, focus rings and touch targets stay in place. */
+.volume-options,.wizard-nav{position:relative;isolation:isolate}
+.volume,.wizard-nav button{position:relative}
+.volume>.ui-icon,.volume>span{position:relative;z-index:2}
+.moving-indicator{position:absolute;inset:0;background:var(--green);transform-origin:left center;pointer-events:none;z-index:1;border-radius:inherit}
+.volume.selected:has(>.moving-indicator){background:var(--surface)}
+/* Keep labels legible on both sides of the moving, pastel highlight. */
+.volume-options:has(.moving-indicator) .volume>:is(.ui-icon,span){
+  mix-blend-mode:difference;
+  color:white;
+}
+.volume-options:has(.moving-indicator) .volume small{opacity:1}
+.wizard-nav [aria-current=step]:has(>.moving-indicator){border-bottom-color:var(--line)}
+.wizard-nav .moving-indicator{inset:auto 0 -2px;height:2px;border-radius:0}
+
+button[aria-busy=true]{position:relative;overflow:hidden;cursor:progress}
+button[aria-busy=true]::after{content:"";position:absolute;bottom:4px;left:15%;width:70%;height:3px;border-radius:3px;background:currentColor}
+dialog:not([open]),dialog:not([open])::backdrop{pointer-events:none}
+
+@media (prefers-reduced-motion:no-preference) {
+  :root{--settle:cubic-bezier(.2,.72,.28,1)}
+  .brew-methods button{transition:color 140ms,border-color 140ms,background-color 140ms}
+  .accent-swatch{transition:transform 130ms var(--settle),box-shadow 130ms}
+  .accent-choice:active .accent-swatch{transform:scale(.9)}
+  .just-aligned{animation:confirm-setting 180ms var(--settle)}
+  @keyframes confirm-setting{from{opacity:.5;transform:scale(.92)}}
+  button[aria-busy=true]::after{animation:working 850ms ease-in-out infinite alternate}
+  @keyframes working{
+    from{transform:translateX(-32%) scaleX(.35)}
+    50%{transform:scaleX(.66)}
+    to{transform:translateX(32%) scaleX(.35)}
+  }
+
+  /* Native showModal/close controls focus and interactivity immediately. */
+  dialog,dialog::backdrop,#toast{
+    transition:opacity 160ms ease,transform 190ms var(--settle),display 190ms allow-discrete,overlay 190ms allow-discrete;
+  }
+  dialog:not([open]),dialog:not([open])::backdrop,#toast:not(.visible){opacity:0}
+  dialog:not([open]){transform:scale(.94)}
+  dialog.grinder-sheet:not([open]){transform:translateY(36px)}
+  #toast:not(.visible){transform:translate(-50%,8px)}
+  @starting-style {
+    dialog[open],dialog[open]::backdrop,#toast.visible{opacity:0}
+    dialog[open]{transform:scale(.94)}
+    dialog.grinder-sheet[open]{transform:translateY(36px)}
+    #toast.visible{transform:translate(-50%,8px)}
+  }
+
+  @supports (interpolate-size:allow-keywords) and selector(details::details-content) {
+    details.panel summary{transition:margin-bottom 190ms var(--settle)}
+    details.panel::details-content{
+      interpolate-size:allow-keywords;
+      block-size:0;
+      overflow:clip;
+      transition:block-size 190ms var(--settle),content-visibility 190ms allow-discrete;
+    }
+    details.panel[open]::details-content{block-size:auto}
+  }
+}
