@@ -1,34 +1,35 @@
 .header-actions{display:flex;align-items:center;gap:8px}
-.header-grinders{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:8px 12px;border:1px solid var(--line);border-radius:24px;background:transparent;color:var(--text);font:inherit;font-size:11px}
+.header-grinders{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:24px;background:transparent;color:var(--text);font:inherit;font-size:11px}
 .header-grinders .ui-icon{width:20px;height:20px;color:var(--green)}
 header{height:74px}
-main{min-height:calc(100dvh - 74px)}
 .home-layout{display:block}
 .coffee-collection{width:100%}
 .home-layout .section-heading{margin:8px 0 16px}
 .stock-badge{display:inline-flex;align-self:start;border-radius:20px;background:#18271fd9;color:var(--text);padding:5px 9px;font-size:10px;line-height:1.2;margin-bottom:8px}
 /* Compact reading view: the recipe takes priority over introductory copy. */
 .detail-content .coffee-heading{min-height:0;padding:18px;margin:4px 0 12px;border-radius:22px}
-.detail-content .coffee-heading h1{max-width:calc(100% - 34px);font-size:30px;line-height:1.08;margin:0 0 7px}
-.detail-content .coffee-heading .coffee-description{max-width:100%;margin:0;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.detail-content .heading-edit{width:28px;height:28px;right:10px;top:10px;font-size:14px}
+.detail-content .coffee-heading h1{max-width:calc(100% - 40px);font-size:30px;line-height:1.08;margin:0 0 7px}
+.detail-content .coffee-heading .coffee-description{max-width:calc(100% - 36px);margin:0;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.detail-content .heading-edit{width:44px;height:44px;right:7px;top:7px;display:grid;place-items:center}
+.heading-edit .ui-icon{width:18px;height:18px}
 .detail-content .coffee-info{margin:12px 0;padding:14px 16px}
 .coffee-facts-description{color:var(--muted);font-size:12px;line-height:1.6;margin:0 0 16px;white-space:pre-wrap}
 .detail-content .volume-area{margin:12px 0}
 .volume{display:flex;align-items:center;gap:8px;text-align:left;padding:10px 13px}
 .volume>.ui-icon{width:23px;height:23px;flex-shrink:0}
 .volume strong{display:block;font:inherit;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.volume small{font-size:9px;opacity:.8;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.volume small{font-size:11px;opacity:.8;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .volume.add{display:flex;justify-content:center;align-items:center}
 .recipe-top .tag{display:inline-flex!important;align-items:center;gap:5px}
 .recipe-top .tag .ui-icon{width:17px;height:17px}
 @media(min-width:600px){
  .detail-content .coffee-heading{padding:21px 24px;min-height:104px;display:flex;flex-direction:column;justify-content:center}
- .detail-content .coffee-heading h1{font-size:36px;max-width:calc(100% - 34px)}
- .detail-content .coffee-heading .coffee-description{max-width:calc(100% - 34px);font-size:11px}
+ .detail-content .coffee-heading h1{font-size:36px;max-width:calc(100% - 40px)}
+ .detail-content .coffee-heading .coffee-description{max-width:calc(100% - 40px);font-size:11px}
 }
-.wizard-nav{display:flex;gap:5px;margin:0 0 24px;overflow-x:auto;padding:2px 0 7px;scrollbar-width:thin}
-.wizard-nav button{flex:1;min-width:max-content;border:0;border-bottom:2px solid var(--line);border-radius:0;background:none;color:var(--muted);font:inherit;font-size:11px;padding:9px 5px}
+.wizard-nav{display:flex;gap:4px;margin:0 0 16px;overflow-x:auto;padding:2px 0 7px;scrollbar-width:none}
+.wizard-nav button{flex:1;min-width:max-content;min-height:44px;border:0;border-bottom:2px solid var(--line);border-radius:0;background:none;color:var(--muted);font:inherit;font-size:clamp(11px,3vw,13px);padding:8px 1px}
+.wizard-nav button:focus-visible{outline-offset:-3px}
 .wizard-nav [aria-current="step"]{color:var(--green);border-color:var(--green);font-weight:650}
 .wizard-page{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .wizard-wide{grid-column:1/-1}
@@ -44,22 +45,26 @@ main{min-height:calc(100dvh - 74px)}
 .wizard-page .form-grid{gap:16px}
 .wizard-page input,.wizard-page select{min-width:0}
 .wizard-page #pours-editor,.wizard-page #timeline-editor{min-width:0}
-#timeline-rows .timeline-row{display:grid;grid-template-columns:68px 68px minmax(0,1fr) 28px;gap:10px 8px;padding:14px 0;align-items:end}
-#timeline-rows .timeline-row>label{font-size:10px}
+#timeline-rows .timeline-row{display:grid;grid-template-columns:70px 70px minmax(0,1fr) 44px;gap:10px 8px;padding:14px 0;align-items:end}
+#timeline-rows .timeline-row>label{font-size:12px}
 #timeline-rows .timeline-row input{padding:10px 7px}
 #timeline-rows .timeline-row select{padding:10px 6px;font-size:16px;min-width:0}
-#timeline-rows .timeline-row>button{position:static;grid-column:4;grid-row:1;align-self:end;width:28px;height:44px;padding:0;font-size:22px;background:transparent;border:0;border-radius:8px;color:var(--muted)}
+#timeline-rows .timeline-row>button{display:grid;place-items:center;position:static;grid-column:4;grid-row:1;align-self:end;width:44px;height:44px;padding:0;font-size:22px;background:transparent;border:0;border-radius:8px;color:var(--muted)}
 #timeline-rows .timeline-amount{grid-column:1/3;display:flex;align-items:center;gap:8px;white-space:nowrap}
 #timeline-rows .timeline-amount input{width:80px;margin:0}
 #timeline-rows .timeline-more{grid-column:3/5;min-width:0;align-self:center}
 #timeline-rows .timeline-amount[hidden]~.timeline-more{grid-column:1/-1}
-.timeline-more summary{font-size:11px;color:var(--muted);cursor:pointer;padding:7px 0}
+.timeline-more summary{font-size:13px;color:var(--muted);cursor:pointer;padding:13px 0;min-height:44px}
 .timeline-more .timeline-detail{display:block}
-#recipe-form[data-brewer="cold_brew"] .timeline-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 28px}
+#recipe-form[data-brewer="cold_brew"] .timeline-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}
 #recipe-form[data-brewer="cold_brew"] .timeline-row>button{grid-column:3}
 #recipe-form[data-brewer="cold_brew"] .timeline-action{grid-column:1/3}
 #recipe-form[data-brewer="cold_brew"] .timeline-more{grid-column:1/-1}
-@media(max-width:370px){#timeline-rows .timeline-row{grid-template-columns:60px 60px minmax(0,1fr) 24px;gap:8px 5px}}
+@media(max-width:400px){
+  #timeline-rows .timeline-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}
+  #timeline-rows .timeline-row>button{grid-column:3}
+  #timeline-rows .timeline-action,#timeline-rows .timeline-more,#timeline-rows .timeline-amount{grid-column:1/-1}
+}
 
 /* Shared illustrations on the collection and guest cards. */
 .home-layout .coffee-card{min-height:290px;padding:20px 17px 14px;gap:8px}
@@ -75,9 +80,11 @@ main{min-height:calc(100dvh - 74px)}
 .flow-view .dialog-top{display:flex;align-items:center;gap:12px;justify-content:space-between;min-height:76px;margin-bottom:12px}
 .flow-view .dialog-top h2{margin:0;flex:1;font-size:28px}
 .flow-view .icon-button{flex-shrink:0;border-radius:50%}
-.flow-view .wizard-nav{position:sticky;top:0;background:var(--bg);z-index:3;padding:8px 0 12px}
+.flow-view .wizard-nav{position:sticky;top:env(safe-area-inset-top);background:var(--bg);z-index:3;padding:4px 0 8px}
 .flow-view .wizard-page{min-height:220px;align-content:start}
-.flow-view .wizard-nav~.form-actions{bottom:0;padding:16px 0;box-shadow:0 -10px 24px var(--bg)}
+.flow-view .wizard-nav~.form-actions{bottom:0;padding:16px 0 max(16px,env(safe-area-inset-bottom));box-shadow:0 -10px 24px var(--bg)}
+.flow-view :is(input,textarea,select){scroll-margin-block:72px 100px}
+@media(max-width:359px){.flow-view{padding-inline:14px}.wizard-nav{gap:2px}}
 @media(min-width:700px){.flow-view{padding:0 40px 32px}.flow-view .dialog-top{min-height:100px;margin-bottom:16px}.flow-view .wizard-page{min-height:280px}.flow-view .wizard-nav button{font-size:13px}}
 
 /* Shared sheet header: title left, close control right. */
@@ -124,12 +131,12 @@ dialog:not([open]),dialog:not([open])::backdrop{pointer-events:none}
   }
   dialog:not([open]),dialog:not([open])::backdrop,#toast:not(.visible){opacity:0}
   dialog:not([open]){transform:scale(.94)}
-  dialog.grinder-sheet:not([open]){transform:translateY(36px)}
+  dialog.bottom-sheet:not([open]){transform:translateY(36px)}
   #toast:not(.visible){transform:translate(-50%,8px)}
   @starting-style {
     dialog[open],dialog[open]::backdrop,#toast.visible{opacity:0}
     dialog[open]{transform:scale(.94)}
-    dialog.grinder-sheet[open]{transform:translateY(36px)}
+    dialog.bottom-sheet[open]{transform:translateY(36px)}
     #toast.visible{transform:translate(-50%,8px)}
   }
 
@@ -162,7 +169,6 @@ dialog:not([open]),dialog:not([open])::backdrop{pointer-events:none}
 }
 
 /* Sharing stays in the owner app. Guests never load the editor. */
-#editor:has(.menu-share){width:min(418px,calc(100% - 20px))}
 .menu-share{text-align:center}
 .menu-qr{width:min(100%,clamp(175px,36dvh,276px));margin:0 auto}
 .menu-qr svg{display:block;width:100%;border-radius:20px;shape-rendering:crispEdges}

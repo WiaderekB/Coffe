@@ -1,4 +1,4 @@
-import {displayText} from './display.js';
+import {displayText,stepCount} from './display.js';
 import {brewerType,resolveAccent} from './core.js';
 import {clock} from './timeline.js';
 import {brewPlan,brewSession} from './brew-plan.js';
@@ -50,8 +50,7 @@ function progressRail(screen,steps) {
   const count=steps.length;
   const track=screen.querySelector('.brew-track'), counter=screen.querySelector('.brew-count');
   const preview=screen.querySelector('.brew-preview');
-  const plural=new Intl.PluralRules('pl').select(count);
-  const summary=count+' '+({one:'krok',few:'kroki',many:'kroków'})[plural];
+  const summary=stepCount(count);
   const bars=Array.from({length:count>24?1:count},()=>{
     const segment=document.createElement('span'), fill=document.createElement('i');
     segment.append(fill);

@@ -68,7 +68,7 @@ test('the installed PWA serves its offline shell only for the owner, never for a
   }
   assert.equal(await cached('/'), '/index.html');
   assert.equal(await cached('/index.html'), '/index.html');
-  for (const asset of ['/art-picker.js','/display.js','/menu/art.js','/menu/coffee.svg']) {
+  for (const asset of ['/navigation.js','/navigation.css','/icons.svg','/art-picker.js','/display.js','/menu/art.js','/menu/coffee.svg']) {
     assert.equal(await cached(asset,'cors'),asset);
   }
   assert.equal(cached('/menu/'), undefined);

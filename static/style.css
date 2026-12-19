@@ -57,9 +57,20 @@ summary:focus-visible {
     display: none !important;
 }
 .shell {
+    height: calc(100vh - env(safe-area-inset-top));
+    height: calc(100dvh - env(safe-area-inset-top));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+}
+.page-scroll {
+    overflow-y: auto;
+    scroll-padding-block: 14px;
+}
+.page-inner {
     max-width: 1060px;
     margin: auto;
-    padding: 0 20px;
+    padding: 0 max(20px, env(safe-area-inset-right)) 0 max(20px, env(safe-area-inset-left));
 }
 header {
     height: 83px;
@@ -85,9 +96,9 @@ header {
     background: transparent;
     color: var(--muted);
     border-radius: 30px;
-    min-height: 36px;
-    padding: 7px 11px;
-    font-size: 10px;
+    min-height: 44px;
+    padding: 7px 10px;
+    font-size: 12px;
     display: flex;
     align-items: center;
     gap: 6px;
@@ -100,14 +111,15 @@ header {
     background: var(--green);
     flex-shrink: 0;
 }
+.sync-status[data-status="auth"]:before,
+.sync-status[data-status="rejected"]:before,
 .sync-status[data-status="pending"]:before,
 .sync-status[data-status="conflict"]:before,
 .sync-status[data-status="offline"]:before {
     background: var(--yellow);
 }
-main {
-    padding: 2px 0 calc(110px + env(safe-area-inset-bottom));
-    min-height: calc(100dvh - 83px);
+#app {
+    padding: 2px 0 24px;
 }
 h1,
 h2,
@@ -279,7 +291,7 @@ h3 {
     max-width: 100%;
 }
 .coffee-card .card-description {
-    font-size: 10px;
+    font-size: clamp(11px, 1.55vw, 13px);
     line-height: 1.4;
     margin: 0;
     opacity: 0.75;
@@ -298,7 +310,7 @@ h3 {
     align-items: center;
     gap: 5px;
     padding: 6px 6px 6px 11px;
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 600;
     position: relative;
 }
@@ -334,63 +346,14 @@ h3 {
     stroke-linecap: round;
     stroke-linejoin: round;
 }
-.bottom-nav {
-    position: fixed;
-    z-index: 4;
-    bottom: max(12px, env(safe-area-inset-bottom));
-    left: 50%;
-    transform: translateX(-50%);
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    width: calc(100% - 32px);
-    max-width: 440px;
-    padding: 6px;
-    gap: 4px;
-    background: #293e32f2;
-    border: 1px solid #4a604c;
-    border-radius: 27px;
-    box-shadow: 0 10px 40px #0004;
-    backdrop-filter: blur(15px);
-}
-.bottom-nav button,
-.bottom-nav a {
-    border: 0;
-    background: transparent;
-    color: var(--muted);
-    min-width: 0;
-    min-height: 54px;
-    padding: 7px 3px;
-    border-radius: 20px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    text-decoration: none;
-    white-space: nowrap;
-}
-.bottom-nav .ui-icon {
-    width: 22px;
-    height: 22px;
-}
-.bottom-nav .nav-label {
-    font-size: 10px;
-    font-weight: 550;
-    line-height: 1.2;
-    letter-spacing: 0;
-}
-.bottom-nav .nav-home {
-    background: var(--green);
-    color: var(--bg);
-}
 .back {
     display: inline-flex;
     align-items: center;
-    font-size: 11px;
+    font-size: 13px;
     gap: 7px;
     text-decoration: none;
     color: var(--muted);
-    min-height: 38px;
+    min-height: 44px;
 }
 .detail-content {
     --green: var(--coffee-color);
@@ -492,25 +455,34 @@ h3 {
 }
 .recipe-top h2 {
     margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
     font-size: 24px;
 }
 .recipe-top .tag {
+    max-width: calc(100% - 7px);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     font-weight: 400;
     letter-spacing: 0;
     color: var(--muted);
-    font-size: 10px;
+    font-size: 12px;
     display: inline-block;
     margin-left: 7px;
 }
 .edit-recipe {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: 6px;
     border: 0;
     background: none;
     color: var(--green);
-    font-size: 11px;
-    padding: 12px 0 12px 15px;
+    font-size: 13px;
+    padding: 10px 0 10px 6px;
     min-height: 44px;
 }
+.edit-recipe .ui-icon {width: 16px; height: 16px}
+form .error {scroll-margin-block: 80px}
 .grinder {
     display: flex;
     align-items: center;
@@ -578,11 +550,14 @@ h3 {
     display: flex;
     flex-wrap: wrap;
     gap: 7px 14px;
-    font-size: 10px;
+    font-size: 12px;
     color: var(--muted);
     line-height: 1.5;
     margin: 15px 0 22px;
 }
+.equipment:empty {display:none}
+.equipment:empty + .recipe-columns {margin-top:16px}
+.recipe-columns .instructions:empty {display:none}
 .equipment b {
     font-weight: 500;
     color: var(--text);
@@ -731,8 +706,9 @@ dialog::backdrop {
     border: 0;
     background: transparent;
     color: var(--muted);
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
     font-size: 25px;
 }
 .form-grid {
@@ -778,14 +754,14 @@ textarea:focus {
 }
 .pour-row {
     display: grid;
-    grid-template-columns: 1fr 1fr 32px;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) 44px;
     gap: 8px;
     align-items: end;
     margin-bottom: 9px;
 }
 .pour-row .icon-button {
     margin-bottom: 5px;
-    width: 32px;
+    width: 44px;
 }
 .form-actions {
     display: flex;
@@ -807,7 +783,7 @@ textarea:focus {
 }
 .import-text {
     font-family: ui-monospace, monospace;
-    font-size: 12px;
+    font-size: 16px;
     min-height: 200px;
 }
 .import-actions {
@@ -856,27 +832,6 @@ pre {
     max-height: 300px;
     overflow: auto;
 }
-.settings-list {
-    display: grid;
-    gap: 11px;
-}
-.settings-list .button {
-    justify-content: flex-start;
-    gap: 13px;
-    border-radius: 15px;
-    min-height: 50px;
-    padding: 13px 16px;
-    font-size: 13px;
-    line-height: 1.4;
-    text-align: left;
-}
-.settings-list .ui-icon {
-    width: 20px;
-    height: 20px;
-}
-.settings-list .button span {
-    flex: 1;
-}
 .warning {
     border-radius: 15px;
     background: #ffcf531a;
@@ -893,7 +848,8 @@ pre {
 }
 #toast {
     position: fixed;
-    bottom: calc(93px + env(safe-area-inset-bottom));
+    bottom: calc(77px + env(safe-area-inset-bottom));
+    pointer-events: none;
     left: 50%;
     transform: translateX(-50%);
     border-radius: 15px;
@@ -910,9 +866,6 @@ pre {
 #toast.visible {
     display: block;
 }
-.sync-alert {
-    margin-bottom: 15px;
-}
 .full {
     grid-column: 1/-1;
 }
@@ -926,18 +879,6 @@ pre {
     cursor: pointer;
     padding: 13px 0;
 }
-.search {
-    position: relative;
-    margin: 0 0 24px;
-}
-.search input {
-    border: 0;
-    background: var(--surface);
-    border-radius: 40px;
-    padding: 15px 20px;
-    font-size: 13px;
-    margin: 0;
-}
 .export-note {
     font-size: 11px;
     color: var(--muted);
@@ -950,7 +891,8 @@ pre {
     margin-top: 18px;
 }
 .detail-actions .button {
-    font-size: 10px;
+    font-size: 12px;
+    padding-inline: 14px;
 }
 .pill {
     display: inline-flex;
@@ -964,8 +906,8 @@ pre {
     margin-top: 15px;
 }
 @media (min-width: 600px) {
-    .shell {
-        padding: 0 32px;
+    .page-inner {
+        padding-inline: max(32px, env(safe-area-inset-left)) max(32px, env(safe-area-inset-right));
     }
     header {
         height: 95px;
@@ -1056,9 +998,6 @@ pre {
     .coffee-card {
         min-height: 286px;
     }
-    .search {
-        margin-top: 0;
-    }
     .coffee-heading {
         min-height: 192px;
     }
@@ -1079,8 +1018,8 @@ pre {
     }
 }
 @media (max-width: 359px) {
-    .shell {
-        padding: 0 14px;
+    .page-inner {
+        padding-inline: 14px;
     }
     .brand {
         font-size: 24px;
@@ -1216,17 +1155,19 @@ pre {
 .login-screen {
     display: grid;
     place-items: center;
-    min-height: calc(100dvh - 190px);
+    min-height: calc(100dvh - 30px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
     padding: 20px 0;
 }
 .login-card {
     width: 100%;
     max-width: 390px;
 }
-.login-logo {
-    display: block;
-    margin: 0 0 25px;
+.login-card .brand {
+    margin-bottom: 32px;
+    font-size: 32px;
 }
+.login-card label {font-size: 14px}
+.login-card .error:empty {display: none}
 .login-card h1 {
     font-size: 43px;
     margin: 13px 0 20px;
@@ -1355,6 +1296,8 @@ pre {
     color: var(--muted);
     display: none;
 }
+.grinder-memory:has([data-action="edit-equipment"]) {grid-template-columns: 1fr}
+.grinder-memory [data-action="edit-equipment"] .grinder-chevron {display: block; margin-left: auto}
 .grinder-memory.grinder-ok {
     border-color: #a3d47766;
     background: #a3d4770c;

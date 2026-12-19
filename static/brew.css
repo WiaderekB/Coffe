@@ -1,7 +1,7 @@
 .brew-panel-head {display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-5px 0 12px}
 .brew-panel-head h2 {margin:0}
 .brew-launch {
-  display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:8px 15px;
+  display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:8px 15px;
   background:var(--green);color:var(--bg);border:0;border-radius:32px;font-size:12px;font-weight:650;
 }
 .brew-launch .ui-icon {width:15px;height:15px}

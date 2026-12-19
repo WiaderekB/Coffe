@@ -85,3 +85,14 @@ select:focus-visible{outline:2px solid var(--green);outline-offset:1px}
   .grind-dial:active::after {transform:scaleX(1.35) scaleY(1.08)}
 }
 #recipe-grind-setting .grind-dial {margin-top:8px}
+
+/* A suggested dial position is not a confirmed setting. */
+.dial-prompt {display:none;color:var(--green);font-size:13px;font-weight:600}
+:is(.grinder-dial,#recipe-grind-setting):has(.is-empty) .dial-prompt {display:block}
+#recipe-grind-setting:has(.is-empty) .dial-caption {display:none}
+.grinder-dial .dial-prompt {text-align:center;margin-bottom:8px}
+.grind-dial.is-empty:not(:active) .dial-strip {opacity:.68}
+@media(max-width:599px) {
+  .form-grid:has(#recipe-grind-setting .grind-dial)>label:first-child,
+  #recipe-grind-setting:has(.grind-dial) {grid-column:1/-1}
+}

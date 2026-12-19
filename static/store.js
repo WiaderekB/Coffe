@@ -138,8 +138,10 @@ export async function edit(mutator,label = 'Zmieniono przepisy') {
   void sync();
 }
 export async function sync() {
-  void syncGrinders();
   void syncBrews();
+  await Promise.all([syncGrinders(),syncRecipes()]);
+}
+async function syncRecipes() {
   if (running || stoppedForConflict || !state || access !== 'ready') return;
   if (!navigator.onLine) { status = state.dirty ? 'pending' : 'offline'; signal(); return; }
   running = true;
@@ -182,7 +184,11 @@ channel?.addEventListener('message', async event => {
   signal();
 });
 window.addEventListener('online', () => void sync());
-window.addEventListener('offline', () => { if (!stoppedForConflict) status = state?.dirty ? 'pending' : 'offline'; signal(); });
+window.addEventListener('offline', () => {
+  if (!stoppedForConflict) status = state?.dirty ? 'pending' : 'offline';
+  if (!grinderMemory?.conflict) grinderSyncStatus = grinderMemory?.dirty ? 'pending' : 'offline';
+  signal();
+});
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void sync(); });
 setInterval(() => { if (document.visibilityState === 'visible') void sync(); }, 30000);
 
@@ -206,7 +212,7 @@ export async function saveGrinder(name,setting,{create=false}={}) {
 }
 export async function syncGrinders() {
   if (grinderRunning || access !== 'ready') return;
-  if (!navigator.onLine) {grinderSyncStatus = grinderMemory?.dirty ? 'pending' : 'offline';signal();return;}
+  if (!navigator.onLine) {grinderSyncStatus = grinderMemory?.conflict ? 'conflict' : grinderMemory?.dirty ? 'pending' : 'offline';signal();return;}
   grinderRunning = true;
   const requestGeneration = generation;
   let repeat = false;

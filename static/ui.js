@@ -51,7 +51,7 @@ export function wizardReady(fields) {
   return true;
 }
 
-export function mountWizard(form,steps) {
+export function mountWizard(form,steps,initialStep) {
   const error=form.querySelector('.error'),actions=form.querySelector('.form-actions');
   const submit=actions.querySelector('[type="submit"]');
   const cancel=actions.querySelector('[data-action="cancel"]');
@@ -67,7 +67,7 @@ export function mountWizard(form,steps) {
   submit.before(back,next);
   form.noValidate=true;
   form.replaceChildren(nav,...pages,error,actions);
-  let current=0;
+  let current=initialStep ? Math.max(0,steps.findIndex(step => step.id === initialStep)) : 0;
   function refreshSave() {
     if (submit.hasAttribute('aria-busy')) return;
     submit.disabled=!wizardReady(form.elements);
@@ -95,7 +95,7 @@ export function mountWizard(form,steps) {
   function go(index) {
     if(index>current) {
       for(let i=0;i<index;i++)if(!validate(i))return;
-      try {form.beforeWizardNext?.(current,index);} catch(e){error.textContent=e.message;return;}
+      try {form.beforeWizardNext?.(current,index);} catch(e){error.textContent=e.message;error.scrollIntoView({block:'nearest'});return;}
     }
     display(index);
   }
@@ -116,5 +116,5 @@ export function mountWizard(form,steps) {
     if(submit.disabled){event.preventDefault();event.stopImmediatePropagation();return;}
     for(let i=0;i<pages.length;i++)if(!validate(i)){event.preventDefault();event.stopImmediatePropagation();return;}
   },true);
-  display(0,false);
+  display(current,false);
 }

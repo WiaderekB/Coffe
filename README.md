@@ -123,9 +123,9 @@ The PWA requires **HTTPS**, except on `localhost`.
 
 Open the app online once and let it finish loading before disconnecting. The service worker caches the interface and assets; IndexedDB stores your local collection and pending edits. Installation help is hidden when the app is already running as an installed PWA.
 
-Synchronization runs on reconnection, when returning to the app, every 30 seconds while active, and through **Więcej → Synchronizuj teraz**. It resumes when the app is reopened; it does not rely on the OS allowing continuous background execution. Conflicting device edits are kept locally rather than silently overwritten.
+Synchronization runs on reconnection, when returning to the app, every 30 seconds while active, and through **Więcej → Synchronizacja → Synchronizuj teraz**. It resumes when the app is reopened; it does not rely on the OS allowing continuous background execution. Conflicting device edits are kept locally rather than silently overwritten.
 
-New app versions download in the background. Activate one through **Więcej → Aktualizuj aplikację**. Pending edits stay on the device. Browser storage can still be cleared by the user or the OS, so retain backups of important recipes.
+New app versions download in the background. Activate one through **Więcej → Aplikacja → Aktualizuj aplikację**. Pending edits stay on the device. Browser storage can still be cleared by the user or the OS, so retain backups of important recipes.
 
 ## Share a menu with guests
 
@@ -172,7 +172,7 @@ Use **Import** to paste JSON/Markdown or choose a file, review the preview and c
 
 This is an example data shape, not a brewing recommendation. Import matches coffee names without case differences, adds variants, fills empty metadata and skips identical recipes. Existing metadata and colours are preserved. If a pour schedule is supplied, its added-water amounts must sum to `volume`.
 
-**Więcej → Pobierz kopię JSON** exports the current collection, including unsynced recipe edits. Grinder memory is stored separately: importing or restoring recipes does not change the remembered physical grinder setting. JSON recipe exports and recipe history do not include grinder memory.
+**Więcej → Kopie i historia → Pobierz kopię JSON** exports the current collection, including unsynced recipe edits. Grinder memory is stored separately: importing or restoring recipes does not change the remembered physical grinder setting. JSON recipe exports and recipe history do not include grinder memory.
 
 ## API for AI agents
 

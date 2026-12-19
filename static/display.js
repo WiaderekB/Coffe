@@ -22,3 +22,8 @@ export function displayFields(form) {
     return saved && saved.visible === input.value ? saved.original : input.value;
   };
 }
+
+const steps = new Intl.PluralRules('pl');
+export function stepCount(count) {
+  return count + ' ' + ({one:'krok',few:'kroki',many:'kroków'})[steps.select(count)];
+}
