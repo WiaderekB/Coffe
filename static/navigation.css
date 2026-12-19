@@ -1,13 +1,23 @@
 /* The floating bar and the scrollable page share a grid cell. Reserve its
    footprint at the end of the page and when revealing focused controls. */
 :root {
-  --nav-target:54px;
-  --nav-bottom:max(12px,env(safe-area-inset-bottom));
-  --nav-space:calc(var(--nav-target) + 14px + var(--nav-bottom));
+  --nav-height:62px;
+  --nav-bottom:max(14px,env(safe-area-inset-bottom));
+  --nav-space:calc(var(--nav-height) + var(--nav-bottom));
 }
 .shell:has(.bottom-nav:not([hidden])) .page-scroll {
   padding-bottom:var(--nav-space);
   scroll-padding-bottom:calc(var(--nav-space) + 14px);
+}
+/* Fade the scrolling cards into the gesture area without blocking swipes. */
+.shell:has(.bottom-nav:not([hidden]))::after {
+  content:"";
+  grid-area:1 / 1;
+  align-self:end;
+  height:calc(var(--nav-space) + 24px);
+  z-index:3;
+  pointer-events:none;
+  background:linear-gradient(to bottom,transparent,#18271f26 18%,#18271fbd 55%,var(--bg) calc(100% - var(--nav-bottom) + 4px));
 }
 .bottom-nav {
   grid-area:1 / 1;
@@ -15,40 +25,41 @@
   z-index:4;
   display:grid;
   grid-template-columns:repeat(3,minmax(0,1fr));
-  width:min(354px,calc(100% - 32px));
+  width:min(320px,calc(100% - 32px));
+  min-height:var(--nav-height);
   margin-bottom:var(--nav-bottom);
-  padding:6px;
-  gap:4px;
-  background:#293e32f2;
-  border:1px solid #4a604c;
-  border-radius:27px;
-  box-shadow:0 10px 40px #0004;
-  -webkit-backdrop-filter:blur(15px);
-  backdrop-filter:blur(15px);
+  padding:5px;
+  gap:2px;
+  background:#253a2ef2;
+  border:1px solid #b9d5bd38;
+  border-radius:999px;
+  box-shadow:0 6px 22px #09140e4d;
+  -webkit-backdrop-filter:blur(16px);
+  backdrop-filter:blur(16px);
 }
 .bottom-nav > * {
   display:flex;
   align-items:center;
   justify-content:center;
   flex-direction:column;
-  gap:4px;
-  min-height:var(--nav-target);
+  gap:3px;
+  min-height:44px;
   padding:4px;
   border:0;
-  border-radius:20px;
+  border-radius:inherit;
   background:none;
-  color:var(--muted);
+  color:#c3d0c4;
   font-size:12px;
   font-weight:550;
   line-height:1.2;
   text-decoration:none;
 }
-.bottom-nav .ui-icon {width:23px;height:23px;stroke-width:1.85}
+.bottom-nav .ui-icon {width:22px;height:22px;stroke-width:1.85}
 .bottom-nav [aria-current],.bottom-nav [aria-expanded=true] {background:var(--green);color:var(--bg)}
-.bottom-nav > :active {background:var(--line)}
+.bottom-nav > :active:not([aria-current],[aria-expanded=true]) {background:var(--line)}
 .bottom-nav > :focus-visible {outline-offset:-2px}
 @media(min-width:620px), (orientation:landscape) and (max-height:490px) {
-  :root{--nav-target:44px}
+  :root{--nav-height:56px}
   .bottom-nav{width:min(416px,calc(100% - 32px))}
   .bottom-nav > *{flex-direction:row;gap:8px;font-size:14px}
 }
