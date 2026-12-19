@@ -57,10 +57,7 @@ summary:focus-visible {
     display: none !important;
 }
 .shell {
-    /* Pin both edges. A standalone viewport can already exclude the status
-       bar from its reported height, leaving a gap if we subtract it again. */
-    position: fixed;
-    inset: env(safe-area-inset-top) 0 0;
+    height: 100%;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);

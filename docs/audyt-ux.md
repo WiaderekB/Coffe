@@ -33,6 +33,12 @@ Próby wykonano w przeglądarce na lokalnych, oddzielnych bazach demonstracyjnyc
 | Aktualizacja PWA | Nową wersję uruchomiono z „Więcej” → „Aplikacja”. Zachowano kolekcję oraz otwarty przepis. |
 | Menu dla gości | Na siedem kaw w kolekcji gość widział sześć dostępnych. Sprawdzono powiększenie, następny profil i brak funkcji właściciela. Bez serwera udostępnianie pokazuje możliwość ponowienia próby. |
 
+### Dolna nawigacja w zainstalowanej aplikacji
+
+W symulacji ekranu 402 × 874 px skrócono zarówno obszar pozycjonowania stałych elementów, jak i `100dvh` do 812 px. Górny i dolny margines systemowy wynosiły odpowiednio 62 i 34 px. Ten układ odpowiada [zgłoszeniu WebKit 313800](https://bugs.webkit.org/show_bug.cgi?id=313800). Sama zmiana marginesów w podglądzie pomija ten przypadek.
+
+Przed poprawką pod paskiem zostawało 96 px. Po zmianie odstęp wyniósł 28 px do ramki i 34 px do przycisków. Taki sam wynik uzyskano, gdy pasek systemowy znajdował się poza obszarem aplikacji i górny margines wynosił 0 px. Po przewinięciu do końca przepisu nad nawigacją pozostały 24 px.
+
 ## Co sprawdzić na urządzeniach
 
 1. **iPhone z Bloom na ekranie początkowym.** Sprawdzić położenie paska przy systemowym obszarze gestów i klawiaturze ekranowej podczas wyszukiwania oraz importu. Sprawdzić ukrycie opcji instalacji po uruchomieniu z ikony.
