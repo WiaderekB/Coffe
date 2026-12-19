@@ -6,8 +6,8 @@ Punktem odniesienia jest commit `d08da34`. Największy problem pojawiał się na
 
 | Obszar | Problem | Poprawka |
 | --- | --- | --- |
-| Dolna nawigacja | Pasek nachodził na treść i przyciski. | Ma osobny wiersz oraz miejsce na systemowy obszar gestów. Na telefonie podpisy są pod ikonami, na tablecie obok nich. |
-| Więcej | Podobny wygląd wszystkich akcji utrudniał szybki wybór. Import występował dwukrotnie. | Dwa duże skróty prowadzą do menu gości i młynków. Pod nimi są synchronizacja, kopie z historią, instrukcja AI i dostępne opcje aplikacji. Import pozostał na głównym pasku. |
+| Dolna nawigacja | Pasek nachodził na treść i przyciski. | Pływający pasek zawiera „Kawy”, „Dodaj kawę” i „Więcej”. Zapas na końcu strony pozwala przewinąć ostatnie akcje ponad pasek i systemowy obszar gestów. Na telefonie podpisy są pod ikonami, na tablecie obok nich. |
+| Więcej | Podobny wygląd wszystkich akcji utrudniał szybki wybór. Import występował dwukrotnie. | Dwa duże skróty prowadzą do menu gości i młynków. Pod nimi są synchronizacja, kopie z historią, import przepisów, instrukcja AI i dostępne opcje aplikacji. Na karcie kawy pozostał skrót „Import do tej kawy”. |
 | Powrót | Część ekranów miała przycisk na dole, część w nagłówku. Trudno było odróżnić wyjście od cofnięcia. | Strzałka wraca o jeden poziom, krzyżyk zamyka panel. Klawisz Escape działa jak powrót. Po zamknięciu panelu fokus wraca do przycisku, który go otworzył. |
 | Kolekcja | Wyszukiwarka i dodatkowy przycisk dodawania zabierały miejsce nad kawami. | Wyszukiwanie mieści się obok tytułu, na małym ekranie rozszerza się po dotknięciu. Pusty wynik można wyczyścić. Siatka ma od dwóch do czterech kolumn. |
 | Przepis | „Dodaj działania” otwierało wybór metody. Bez modelu młynka użytkownik trafiał do pierwszego urządzenia z pamięci. | Skróty prowadzą wprost do „Parzenia” lub „Sprzętu”. Pusty przelew pozwala od razu dodać zalania. Brak wskazówek nie pozostawia pustej kolumny. |

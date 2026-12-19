@@ -1,10 +1,30 @@
-/* The bar has its own row. Content and keyboard focus never pass underneath it. */
+/* The floating bar and the scrollable page share a grid cell. Reserve its
+   footprint at the end of the page and when revealing focused controls. */
+:root {
+  --nav-target:54px;
+  --nav-bottom:max(12px,env(safe-area-inset-bottom));
+  --nav-space:calc(var(--nav-target) + 14px + var(--nav-bottom));
+}
+.shell:has(.bottom-nav:not([hidden])) .page-scroll {
+  padding-bottom:var(--nav-space);
+  scroll-padding-bottom:calc(var(--nav-space) + 14px);
+}
 .bottom-nav {
+  grid-area:1 / 1;
+  place-self:end center;
+  z-index:4;
   display:grid;
-  grid-template-columns:repeat(4,minmax(0,1fr));
-  padding:5px max(10px,env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
-  background:#1e3026;
-  border-top:1px solid #354b3c;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  width:min(354px,calc(100% - 32px));
+  margin-bottom:var(--nav-bottom);
+  padding:6px;
+  gap:4px;
+  background:#293e32f2;
+  border:1px solid #4a604c;
+  border-radius:27px;
+  box-shadow:0 10px 40px #0004;
+  -webkit-backdrop-filter:blur(15px);
+  backdrop-filter:blur(15px);
 }
 .bottom-nav > * {
   display:flex;
@@ -12,10 +32,10 @@
   justify-content:center;
   flex-direction:column;
   gap:4px;
-  min-height:51px;
+  min-height:var(--nav-target);
   padding:4px;
   border:0;
-  border-radius:17px;
+  border-radius:20px;
   background:none;
   color:var(--muted);
   font-size:12px;
@@ -24,23 +44,13 @@
   text-decoration:none;
 }
 .bottom-nav .ui-icon {width:23px;height:23px;stroke-width:1.85}
-.bottom-nav [aria-current],.bottom-nav [aria-expanded=true] {color:var(--green)}
-.bottom-nav [aria-current] .ui-icon {fill:#a3d47724}
+.bottom-nav [aria-current],.bottom-nav [aria-expanded=true] {background:var(--green);color:var(--bg)}
 .bottom-nav > :active {background:var(--line)}
 .bottom-nav > :focus-visible {outline-offset:-2px}
-@media(min-width:620px){
-  .bottom-nav{
-    grid-template-columns:repeat(4,minmax(0,138px));
-    justify-content:center;
-    padding-block:8px calc(8px + env(safe-area-inset-bottom));
-    gap:6px;
-  }
-  .bottom-nav > *{flex-direction:row;gap:9px;min-height:44px;font-size:14px;border-radius:22px}
-  .bottom-nav [aria-current],.bottom-nav [aria-expanded=true]{background:#a3d47716}
-}
-@media (orientation:landscape) and (max-height:490px) {
-  .bottom-nav{padding-block:2px max(2px, env(safe-area-inset-bottom))}
-  .bottom-nav > *{min-height:44px;flex-direction:row;font-size:12px}
+@media(min-width:620px), (orientation:landscape) and (max-height:490px) {
+  :root{--nav-target:44px}
+  .bottom-nav{width:min(416px,calc(100% - 32px))}
+  .bottom-nav > *{flex-direction:row;gap:8px;font-size:14px}
 }
 
 /* Search remains available while the grid uses the whole width of the collection. */
@@ -152,7 +162,7 @@ html:has(#editor[open]) .page-scroll {overflow:hidden}
   .option-row small{font-size:11px}
 }
 @media(hover:hover) and (pointer:fine) {
-  .option-row:hover,.bottom-nav>:hover,.icon-button:hover{background:var(--raised);color:var(--text)}
+  .option-row:hover,.bottom-nav>:hover:not([aria-current],[aria-expanded=true]),.icon-button:hover{background:var(--raised);color:var(--text)}
   .shortcut:hover{filter:brightness(1.05)}
 }
 @media(prefers-reduced-motion:no-preference){

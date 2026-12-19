@@ -61,9 +61,10 @@ summary:focus-visible {
     height: calc(100dvh - env(safe-area-inset-top));
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr);
 }
 .page-scroll {
+    grid-area: 1 / 1;
     overflow-y: auto;
     scroll-padding-block: 14px;
 }
@@ -848,7 +849,7 @@ pre {
 }
 #toast {
     position: fixed;
-    bottom: calc(77px + env(safe-area-inset-bottom));
+    bottom: calc(var(--nav-space) + 10px);
     pointer-events: none;
     left: 50%;
     transform: translateX(-50%);

@@ -141,7 +141,7 @@ On the first step of **Edytuj kawę**, open **Ilustracja** to preview 42 built-i
 
 ## Bring your own recipes
 
-Use **Import** to paste JSON/Markdown or choose a file, review the preview and confirm. Use these working references:
+Open **Więcej → Import przepisów** to paste JSON/Markdown or choose a file, review the preview and confirm. Use these working references:
 
 - [Complete JSON example](examples/parallel-12.json)
 - [The same recipe in structured Markdown](examples/parallel-12.md)

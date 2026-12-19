@@ -33,6 +33,7 @@ export function morePanel({status,install,persist,update,logout}) {
     <div class="option-group">
       ${row('sync','refresh','Synchronizacja',{hint:syncName(status),next:true})}
       ${row('history','history','Kopie i historia',{next:true})}
+      ${row('import','upload','Import przepisów',{next:true})}
       ${row('ai','file','Instrukcja dla AI',{next:true})}
       ${hasDevice ? row('device','device','Aplikacja',{hint:update ? 'Aktualizacja' : '',next:true}) : ''}
     </div>`;

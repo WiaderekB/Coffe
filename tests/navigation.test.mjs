@@ -7,9 +7,18 @@ import {stepCount} from '../static/display.js';
 const actions = html => Array.from(html.matchAll(/data-action="([^"]+)"/g), match => match[1]);
 const options = {install:true,logout:true,persist:true,update:true,status:'pending'};
 
+test('the floating bar keeps collection, add and More, with import inside More', () => {
+  const page = readFileSync(new URL('../static/index.html',import.meta.url),'utf8');
+  const bar = page.match(/<nav class="bottom-nav"[\s\S]*?<\/nav>/)[0];
+  assert.match(bar,/<a href="#" class="nav-home"/);
+  assert.deepEqual(actions(bar),['add-coffee','settings']);
+  assert.equal((bar.match(/<(?:a|button)\s/g) || []).length,3);
+  assert.ok(actions(morePanel({status:'saved'})).includes('import'));
+});
+
 test('More has two shortcuts and one path per tool, without repeating the bottom bar', () => {
   const panel = morePanel(options);
-  assert.deepEqual(actions(panel),['share-menu','grinders','sync','history','ai','device']);
+  assert.deepEqual(actions(panel),['share-menu','grinders','sync','history','import','ai','device']);
   assert.match(panel,/Oczekuje/);
   assert.match(panel,/Aktualizacja/);
   assert.doesNotMatch(panel,/undefined/);

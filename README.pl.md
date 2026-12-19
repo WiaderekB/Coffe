@@ -108,7 +108,7 @@ Dane o kawie można rozwinąć pod jej nagłówkiem w sekcji „O kawie”. Pala
 
 ## Import JSON / Markdown i współpraca z AI
 
-Na dole wybierz **Import**. Wklej tekst albo wybierz `.json` / `.md`. Sprawdź podgląd i zatwierdź dodanie. Otwierając import wewnątrz kawy, możesz użyć skróconego JSON `{"recipes": [...]}` lub Markdown zaczynającego się od `## Przepis: 500 ml`.
+Wybierz **Więcej → Import przepisów**. Wklej tekst albo wybierz `.json` / `.md`. Sprawdź podgląd i zatwierdź dodanie. Otwierając import wewnątrz kawy, możesz użyć skróconego JSON `{"recipes": [...]}` lub Markdown zaczynającego się od `## Przepis: 500 ml`.
 
 - Pełny przykład JSON: [examples/parallel-12.json](examples/parallel-12.json).
 - Ten sam przepis jako zwykły Markdown: [examples/parallel-12.md](examples/parallel-12.md).
