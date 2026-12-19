@@ -2,7 +2,9 @@
 
 [English documentation](README.md)
 
-Prosty przepiśnik PWA: **kawa → objętość → przepis**. Polski interfejs, wygodny na telefonie i komputerze. Bez timera i zewnętrznych usług. Opcjonalny ekran logowania chroni wspólną kolekcję.
+Prosty przepiśnik PWA **kawa → objętość → przepis**. Polski interfejs działa na telefonie, tablecie i komputerze bez zewnętrznych usług. Opcjonalny ekran logowania chroni wspólną kolekcję.
+
+**Asystent parzenia** otwiera się przy tabeli zalań lub parzenia. Po wybraniu **Start** masz pięć sekund na przygotowanie. Pod kulką widać bieżącą czynność i pozostały czas, a na pasku postępu numer kroku i następną czynność. Pauza odsłania sterowanie krokami. Jeśli przepis nie ma czasów, przechodzisz dalej ręcznie. Asystent działa offline. Aby słyszeć opcjonalne sygnały, zostaw go na ekranie. Odświeżenie strony kończy sesję.
 
 Kawy i przepisy można dodawać, edytować i usuwać w aplikacji. Każdy wariant ma własne proporcje, mielenie, temperaturę, plan zalewania, kroki oraz uwagi. Ilość wody i gotowego naparu są osobnymi polami. Można zapisać kilka metod dla tej samej objętości. Pierwsze uruchomienie dodaje Parallel 12 / 500 ml z dostarczonym przepisem 4:6; późniejsze uruchomienia nie przywracają usuniętych danych.
 

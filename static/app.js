@@ -1,3 +1,4 @@
+import {openBrew} from './brew.js';
 import {dialInput,updateDial} from './dial.js';
 import {glide,removeRow,reveal} from './motion.js';
 import {matchesCoffee,viewContent,mountWizard,latestWriter,coffeeLayout,settledStatus} from './ui.js';
@@ -39,7 +40,7 @@ function toast(message) {
   clearTimeout(toastTimeout); toastTimeout = setTimeout(() => element.classList.remove('visible'),4000);
 }
 function selection() {
-  const match = location.hash.match(/^#coffee\/(\d+)(?:\/(\d+))?$/);
+  const match = location.hash.match(/^#coffee\/(\d+)(?:\/(\d+)(?:\/brew)?)?$/);
   const coffee = match && coffees.find(c => c.id === Number(match[1]));
   return {coffee, recipe:coffee && (coffee.recipes.find(r => r.id === Number(match[2])) || coffee.recipes[0])};
 }
@@ -64,7 +65,22 @@ function setMarkup(node,html) {
   node.innerHTML = html;
   fragments.set(node,html);
 }
-let currentLayout;
+let currentLayout, assistant;
+function syncAssistant(coffee,recipe) {
+  const route=recipe && `#coffee/${coffee.id}/${recipe.id}`;
+  if (assistant && (route!==assistant.route || location.hash!==route+'/brew')) {
+    assistant.close();
+    assistant=null;
+  }
+  if (!assistant && route && location.hash===route+'/brew') {
+    // Capture the active recipe once. Background synchronisation cannot restart a brew.
+    const close=openBrew(coffee,recipe,appConfig.brewers[brewerType(recipe)],()=>{
+      if (history.state?.fromRecipe) history.back();
+      else location.replace(route);
+    });
+    assistant={route,close};
+  }
+}
 function coffeeTone(coffee) { return `coffee-accent-${resolveAccent(coffee.accent)}`; }
 function render() {
   trackVisit();
@@ -73,9 +89,10 @@ function render() {
   document.querySelector('.bottom-nav').hidden = loading || !!loadError || Store.access !== 'ready';
   document.querySelector('#connection').hidden = Store.access !== 'ready';
   if (loading) return;
-  if (Store.access === 'login') {closeEditor();renderLogin();return;}
+  if (Store.access === 'login') {syncAssistant();closeEditor();renderLogin();return;}
   if (loadError) { app.innerHTML = `<div class="empty"><h2>Otwórz przepiśnik online</h2><p>${esc(loadError)}</p>${button('Spróbuj ponownie','retry','')}</div>`; return; }
   const {coffee,recipe} = selection();
+  syncAssistant(coffee,recipe);
   const title = coffee ? `${coffee.name} · Bloom` : 'Bloom';
   if (document.title !== title) document.title = title;
   if (!coffee) return renderHome();
@@ -206,7 +223,7 @@ function updateRecipe(root,r) {
   setMarkup(view.querySelector('.equipment'),`${[[type === 'pour_over' ? 'Dripper' : 'Sprzęt',r.dripper],['Czas',r.duration],['Napar',r.yield]].filter(([,v]) => v).map(([k,v]) => `<span>${k}: <b>${esc(v)}</b></span>`).join('')}`);
   const columns = view.querySelector('.recipe-columns');
   const expanded = [...columns.querySelectorAll('details[open]')].map(panel => panel.dataset.panel);
-  setMarkup(columns,`<section class="panel"><h2>${type === 'pour_over' && r.timeline === undefined ? 'Zalania' : 'Parzenie'}</h2>${type !== 'pour_over' || r.timeline !== undefined ? brewingTable(r,type,aero) : r.pours.length ? `<table><thead><tr><th scope="col">CZAS</th><th scope="col">DOLEJ</th><th scope="col">SUMA</th></tr></thead><tbody>${r.pours.map(p => {total += p.amount; return `<tr><td>${esc(p.time)}</td><td>${fmt(p.amount)} g</td><td>${fmt(total)} g</td></tr>`;}).join('')}${r.duration ? `<tr class="finish"><td>${esc(r.duration)}</td><td colspan="2">Koniec parzenia</td></tr>` : ''}</tbody></table>` : aero ? '' : type !== 'pour_over' ? (r.duration ? `<p class="intro">Czas: ${esc(r.duration)}</p>` : '') : '<p class="intro">Bez podziału na zalania.</p>'}</section><div class="instructions">${r.steps.length ? `<details class="panel" data-panel="steps"><summary>Przygotowanie <small>${r.steps.length} kroków</small></summary><ol class="steps">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol></details>` : ''}${r.notes ? `<details class="panel" data-panel="notes"><summary>Uwagi</summary><div class="notes">${esc(r.notes)}</div></details>` : ''}</div>`);
+  setMarkup(columns,`<section class="panel"><div class="brew-panel-head"><h2>${type === 'pour_over' && r.timeline === undefined ? 'Zalania' : 'Parzenie'}</h2><button type="button" class="brew-launch" data-action="brew">${icon('play')}Asystent parzenia</button></div>${type !== 'pour_over' || r.timeline !== undefined ? brewingTable(r,type,aero) : r.pours.length ? `<table><thead><tr><th scope="col">CZAS</th><th scope="col">DOLEJ</th><th scope="col">SUMA</th></tr></thead><tbody>${r.pours.map(p => {total += p.amount; return `<tr><td>${esc(p.time)}</td><td>${fmt(p.amount)} g</td><td>${fmt(total)} g</td></tr>`;}).join('')}${r.duration ? `<tr class="finish"><td>${esc(r.duration)}</td><td colspan="2">Koniec parzenia</td></tr>` : ''}</tbody></table>` : aero ? '' : type !== 'pour_over' ? (r.duration ? `<p class="intro">Czas: ${esc(r.duration)}</p>` : '') : '<p class="intro">Bez podziału na zalania.</p>'}</section><div class="instructions">${r.steps.length ? `<details class="panel" data-panel="steps"><summary>Przygotowanie <small>${r.steps.length} kroków</small></summary><ol class="steps">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol></details>` : ''}${r.notes ? `<details class="panel" data-panel="notes"><summary>Uwagi</summary><div class="notes">${esc(r.notes)}</div></details>` : ''}</div>`);
   for (const panel of columns.querySelectorAll('details')) {
     if (expanded.includes(panel.dataset.panel)) panel.open = true;
   }
@@ -807,6 +824,10 @@ document.addEventListener('click',async event => {
   if (action === 'add-grinder' && Store.access === 'ready') grinderEditor('',true);
   if (action === 'grinder-match') await setInlineGrinder(true);
   if (action === 'edit-recipe' && recipe) recipeEditor(coffee,recipe);
+  if (action === 'brew' && recipe) {
+    history.pushState({fromRecipe:true},'',`#coffee/${coffee.id}/${recipe.id}/brew`);
+    syncAssistant(coffee,recipe);
+  }
   if (action === 'cancel') closeEditor();
   if (action === 'retry') await boot();
   if (action === 'import' && Store.state) importEditor();

@@ -40,6 +40,7 @@ The interface is currently **in Polish**. This README and the agent API guide ar
 | --- | --- |
 | Coffee library | Store the roaster, origin, variety, processing, roast level and tasting notes, with a persistent accent colour for each coffee. |
 | Recipe variants | Keep separate recipes for each volume or method, with ratios, pour schedules, preparation and notes. |
+| Guided brewing | Open **Asystent parzenia** beside the pour schedule. After a five-second countdown, Bloom shows the current action, the time left in the step and what comes next. Pause to move between timed steps. |
 | Grinder memory | Remember the current setting across devices and see whether it matches the selected recipe. Drag the scale or tap a number to adjust the setting. |
 | Offline editing | Browse, add, edit, delete, import and export after the first successful load, even without a connection. |
 | Device sync | Send local changes when connectivity returns; conflicting edits stay available for review. |
@@ -47,7 +48,9 @@ The interface is currently **in Polish**. This README and the agent API guide ar
 | Portable data | Import JSON or structured Markdown, preview changes and export your collection as JSON. |
 | Agent API | Let your agents manage coffees and recipes through a Bearer-token REST API with an OpenAPI specification. |
 
-No timers, analytics or third-party runtime services. The app serves its own fonts, icons and illustrations. The server uses **Python's standard library and SQLite**; the frontend is **plain HTML, CSS and JavaScript**. No frontend build or package installation is required.
+The guide runs offline and uses the selected recipe's timeline or pour schedule. Untimed instructions advance manually. Keep the screen open for optional sound cues. Reloading ends the session.
+
+Bloom serves its own fonts, icons and illustrations without analytics or third-party runtime services. The server uses **Python's standard library and SQLite**. The frontend is **plain HTML, CSS and JavaScript**. No frontend build or package installation is required.
 
 <details>
 <summary><strong>See the mobile view</strong></summary>

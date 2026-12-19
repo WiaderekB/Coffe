@@ -1,5 +1,5 @@
-const CACHE = 'bloom-shell-v47';
-const SHELL = ['/', '/index.html', '/style.css', '/equipment.css', '/experience.css', '/config.json', '/app.js', '/core.js', '/timeline.js', '/activity.js', '/ui.js', '/motion.js', '/dial.js', '/grinder.js', '/store.js', '/cup.svg', '/bloom.svg', '/icons.svg', '/bloom-180.png', '/bloom-192.png', '/bloom-512.png', '/bloom-maskable-512.png', '/manifest.webmanifest', '/ai-instructions.md', '/fonts/BarlowCondensed-ExtraBold.ttf'];
+const CACHE = 'bloom-shell-v50';
+const SHELL = ['/', '/index.html', '/style.css', '/equipment.css', '/experience.css', '/brew.css', '/brew.js', '/brew-orb.js', '/brew-plan.js', '/brew-sound.js', '/config.json', '/app.js', '/core.js', '/timeline.js', '/activity.js', '/ui.js', '/motion.js', '/dial.js', '/grinder.js', '/store.js', '/cup.svg', '/bloom.svg', '/icons.svg', '/bloom-180.png', '/bloom-192.png', '/bloom-512.png', '/bloom-maskable-512.png', '/manifest.webmanifest', '/ai-instructions.md', '/fonts/BarlowCondensed-ExtraBold.ttf'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)));
 });

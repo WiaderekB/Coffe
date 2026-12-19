@@ -1,0 +1,320 @@
+import {brewerType,resolveAccent} from './core.js';
+import {clock} from './timeline.js';
+import {brewPlan,brewSession} from './brew-plan.js';
+import {brewSound} from './brew-sound.js';
+import {createOrb} from './brew-orb.js';
+
+const symbol = name => `<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="/icons.svg#${name}"></use></svg>`;
+const template = `<div class="brew-scene">
+  <div class="brew-bar">
+    <button data-brew="close" aria-label="Zamknij asystenta">${symbol('close')}</button>
+    <div class="brew-name"><span></span></div>
+    <button data-brew="audio"></button>
+  </div>
+  <div class="brew-body">
+    <button class="brew-orb" aria-label="Porusz kulką">
+      <span class="brew-light"></span>
+      <span class="brew-shadow"></span>
+      <canvas width="800" height="800" aria-hidden="true"></canvas>
+    </button>
+    <div class="brew-copy">
+      <div aria-live="polite" aria-atomic="true">
+        <h1></h1>
+        <p></p>
+      </div>
+      <div class="brew-readout">
+        <div class="brew-time" role="timer"></div>
+        <span class="brew-target" aria-live="polite"></span>
+      </div>
+    </div>
+  </div>
+  <div class="brew-status">
+    <div class="brew-track" aria-hidden="true"></div>
+    <div class="brew-route">
+      <span class="brew-count"></span>
+      <span class="brew-preview"><span class="sr-only"></span><strong></strong></span>
+    </div>
+  </div>
+  <div class="brew-controls">
+    <button data-brew="previous" aria-label="Poprzedni krok">${symbol('next')}</button>
+    <button data-brew="primary"></button>
+    <button data-brew="next" aria-label="Następny krok">${symbol('next')}</button>
+    <button data-brew="leave">Zakończ</button>
+  </div>
+</div>`;
+
+// The rail represents steps, including the waits inserted between pours.
+// Collapse very long sequences into one bar so gaps never overflow a phone.
+function progressRail(screen,steps) {
+  const count=steps.length;
+  const track=screen.querySelector('.brew-track'), counter=screen.querySelector('.brew-count');
+  const preview=screen.querySelector('.brew-preview');
+  const plural=new Intl.PluralRules('pl').select(count);
+  const summary=count+' '+({one:'krok',few:'kroki',many:'kroków'})[plural];
+  const bars=Array.from({length:count>24?1:count},()=>{
+    const segment=document.createElement('span'), fill=document.createElement('i');
+    segment.append(fill);
+    track.append(segment);
+    return fill;
+  });
+  return ({phase,index,progress},changed)=>{
+    const done=phase==='done', running=phase==='running';
+    const current=bars.length===1 ? 0 : index;
+    if (changed) {
+      counter.textContent=running?`${index+1} / ${count}`:summary;
+      const upcoming=done ? null : steps[running ? index+1 : 0];
+      preview.hidden=!upcoming;
+      if (upcoming) {
+        preview.firstElementChild.textContent=running?'Następnie':'Na start';
+        preview.lastElementChild.textContent=upcoming.title;
+      }
+      bars.forEach((bar,i)=>{
+        bar.style.transform=i<current || done ? 'scaleX(1)' : 'scaleX(0)';
+        bar.parentElement.classList.toggle('is-current',!done && i===current);
+      });
+    }
+    if (running) {
+      const fraction=bars.length===1 ? (index+progress)/count : progress;
+      bars[current].style.transform=`scaleX(${fraction})`;
+    }
+  };
+}
+
+export function openBrew(coffee,recipe,method,exit) {
+  const plan=brewPlan(recipe), session=brewSession(plan);
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const screen=document.createElement('main');
+  screen.className='brew-screen coffee-accent-'+resolveAccent(coffee.accent);
+  screen.tabIndex=-1;
+  screen.setAttribute('aria-label','Asystent parzenia');
+  screen.innerHTML=template;
+  const find=s=>screen.querySelector(s), control=key=>find(`[data-brew="${key}"]`);
+  const sound=brewSound(), progress=progressRail(screen,plan.steps);
+  const name=find('.brew-name'), time=find('.brew-time'), copy=find('.brew-copy'), title=find('h1'), hint=find('p');
+  const target=find('.brew-target');
+  const primary=control('primary'), prev=control('previous'), next=control('next'), audio=control('audio');
+  const lifecycle=new AbortController(), options={signal:lifecycle.signal};
+  const shell=document.querySelector('.shell');
+  const quantities=[recipe.dose.toLocaleString('pl-PL')+' g kawy',recipe.temperature+'°C',recipe.duration].filter(Boolean).join(' · ');
+  let frame, tick, lastPaint=-Infinity, changedAt=0, stateKey='', lastTick, primaryAction;
+  let confirmation=false, resumeOnCancel=false, wakeLock, requesting=false;
+  const active = () => !lifecycle.signal.aborted && !document.hidden;
+  function updateSound() {
+    audio.innerHTML=symbol(sound.enabled?'sound':'mute');
+    audio.setAttribute('aria-label',sound.enabled?'Wycisz sygnały':'Włącz sygnały');
+    audio.setAttribute('aria-pressed',String(sound.enabled));
+  }
+  function needsLock() {
+    const {phase,paused}=session.read();
+    return active() && !paused && (phase==='countdown' || phase==='running');
+  }
+  async function keepAwake() {
+    if (!needsLock()) {
+      if (wakeLock) void wakeLock.release().catch(()=>{});
+      wakeLock=null;return;
+    }
+    if (!navigator.wakeLock || wakeLock || requesting) return;
+    requesting=true;
+    try {
+      const lock=await navigator.wakeLock.request('screen');
+      if (!needsLock()) await lock.release();
+      else {
+        wakeLock=lock;
+        lock.addEventListener('release',()=>{if (wakeLock===lock) wakeLock=null;},{once:true});
+      }
+    } catch { /* Browser policy may disallow a wake lock. */ }
+    finally {requesting=false;}
+  }
+  function panel(state) {
+    const {phase,step,index,paused}=state;
+    const running=phase==='running', last=index===plan.steps.length-1;
+    const mode=running ? step.action : phase;
+    screen.dataset.mode=mode;
+    screen.dataset.phase=phase;
+    screen.classList.toggle('is-paused',paused);
+    const headings={ready:coffee.name,countdown:'Przygotuj się',running:step.title,done:'Gotowe'};
+    title.textContent=confirmation ? 'Zakończyć parzenie?' : headings[phase];
+    title.classList.toggle('is-long',title.textContent.length>24);
+    hint.textContent=phase==='ready' ? quantities : running && !confirmation ? step.hint : '';
+    hint.hidden=!hint.textContent;
+    target.textContent=running && !confirmation ? step.target || '' : '';
+    target.hidden=!target.textContent;
+    prev.hidden=confirmation || !running || (!paused && !(index>0 && step.start==null));
+    next.hidden=!paused || confirmation;
+    next.setAttribute('aria-label',last?'Zakończ parzenie':'Następny krok');
+    prev.setAttribute('aria-label',index===0?'Od początku':'Poprzedni krok');
+    prev.innerHTML=symbol(index===0?'history':'next');
+    next.innerHTML=symbol(last?'check':'next');
+    control('leave').hidden=!confirmation;
+    const manual=step.end==null || step.action==='finish';
+    const controls={
+      ready:['start','Start','play'],
+      countdown:['reset','Anuluj'],
+      running:paused ? ['pause','Wznów','play'] : manual ?
+        (last ? ['done','Gotowe','check'] : ['next','Dalej','next']) : ['pause','Pauza','pause'],
+      done:['leave','Wróć do przepisu']
+    };
+    const [action,label,icon]=confirmation ? ['resume','Kontynuuj'] : controls[phase];
+    primaryAction=action;
+    const withText=confirmation || !running || (manual && !paused);
+    primary.classList.toggle('with-text',withText);
+    primary.innerHTML=(icon ? symbol(icon) : '')+(withText ? label : '');
+    primary.setAttribute('aria-label',label);
+    time.hidden=confirmation || phase==='ready' || (running && step.end==null && step.start>0);
+    time.setAttribute('aria-label',paused?'Pauza':running && step.end!=null?'Do końca kroku':phase==='countdown'?'Do startu':'Czas parzenia');
+    if (active() && !paused && phase!=='ready') {
+      sound.cue(mode);
+      if (!reduced.matches && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(10);
+    }
+    if (!reduced.matches && phase!=='ready') {
+      copy.getAnimations().forEach(a=>a.cancel());
+      copy.animate([{opacity:.75,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:230,easing:'cubic-bezier(.2,.72,.28,1)'});
+    }
+    void keepAwake();
+  }
+  function render(now,force=false) {
+    lastPaint=now;
+    const state=session.read(), {phase,step,index,paused,remaining}=state;
+    const key=[phase,index,paused,confirmation].join('-');
+    const changed=key!==stateKey;
+    if (changed) {
+      stateKey=key;
+      changedAt=now;
+      panel(state);
+    }
+    const counting=phase==='countdown';
+    const seconds=remaining==null ? Math.floor(state.time) : Math.ceil(remaining);
+    if (changed || lastTick!==seconds) {
+      lastTick=seconds;
+      const label=counting ? String(seconds) : clock(phase==='done' ? Math.floor(state.time) : seconds);
+      time.textContent=label;
+      if (counting && !reduced.matches) {
+        time.getAnimations().forEach(a=>a.cancel());
+        time.animate([{opacity:.55,transform:'scale(.88)'},{opacity:1,transform:'none'}],{duration:260,easing:'ease-out'});
+      }
+      if (!paused && (counting || (step.action==='wait' && phase==='running')) && seconds>=1 && seconds<=3 && !changed) sound.tick();
+      if (counting) orb.pulse();
+    }
+    progress(state,changed);
+    const moving=!reduced.matches && (!paused || orb.held || now-changedAt<1200);
+    if (changed || force || moving) orb.paint(now,state,reduced.matches);
+    if (!active()) return;
+    if (moving) {
+      frame=requestAnimationFrame(loop);
+    } else if (!paused && (counting || phase==='running')) {
+      // With reduced motion update the clock at the next second boundary.
+      const delay=(Math.floor(state.time)+1-state.time)*1000;
+      tick=setTimeout(()=>render(performance.now()),Math.ceil(delay));
+    }
+  }
+  function loop(now) {
+    if (!active()) return;
+    if (now-lastPaint<16) {frame=requestAnimationFrame(loop);return;}
+    render(now);
+  }
+  function stop() {
+    cancelAnimationFrame(frame);
+    clearTimeout(tick);
+  }
+  function refresh() {
+    stop();
+    render(performance.now(),true);
+  }
+  function command(action) {
+    const state=session.read();
+    if (action==='audio') {sound.toggle();updateSound();return;}
+    if (action==='close' && state.phase==='running' && !confirmation) {
+      confirmation=true;
+      resumeOnCancel=!state.paused;
+      if (resumeOnCancel) session.perform('pause');
+    } else if (action==='resume' || (confirmation && action==='close')) {
+      confirmation=false;
+      if (resumeOnCancel) session.perform('pause');
+    } else if (action==='close' || action==='leave') {
+      exit();return;
+    } else {
+      if (action==='start') {
+        sound.unlock();
+        if (document.fullscreenEnabled && !document.fullscreenElement && screen.requestFullscreen && !matchMedia('(display-mode: standalone)').matches) {
+          void screen.requestFullscreen({navigationUI:'hide'}).catch(()=>{});
+        }
+      }
+      session.perform(action);
+    }
+    refresh();
+  }
+  function visibility() {
+    if (!active()) {release();stop();sound.close();}
+    else {
+      if (session.read().phase!=='ready') sound.unlock();
+      refresh();
+    }
+    void keepAwake();
+  }
+  screen.addEventListener('click',event=>{
+    const action=event.target.closest('[data-brew]')?.dataset.brew;
+    if (action) command(action==='primary'?primaryAction:action);
+  },options);
+  document.body.append(screen);
+  const accent=getComputedStyle(screen).getPropertyValue('--coffee-color').trim() || '#a3d477';
+  const orb=createOrb(find('canvas'),find('.brew-shadow'),find('.brew-light'),accent);
+  const toy=find('.brew-orb');
+  let grab;
+  function showReaction() {
+    changedAt=performance.now();
+    refresh();
+  }
+  function pull(event) {
+    if (!grab || event.pointerId!==grab.id) return;
+    const {left,top,width,height}=grab.bounds;
+    orb.pull((event.clientX-left)/width-.5,(event.clientY-top)/height-.5);
+  }
+  toy.addEventListener('pointerdown',event=>{
+    if (grab || event.button!==0) return;
+    grab={id:event.pointerId,bounds:toy.getBoundingClientRect()};
+    toy.setPointerCapture(event.pointerId);
+    pull(event);
+    if (!reduced.matches) navigator.vibrate?.(8);
+    showReaction();
+  },options);
+  toy.addEventListener('pointermove',pull,options);
+  function release() {
+    if (!grab) return;
+    grab=null;
+    orb.release();
+    showReaction();
+  }
+  toy.addEventListener('lostpointercapture',release,options);
+  toy.addEventListener('pointercancel',release,options);
+  toy.addEventListener('click',event=>{
+    if (event.detail!==0) return;
+    orb.release();
+    showReaction();
+  },options);
+  document.addEventListener('keydown',event=>{
+    if (event.key==='Escape') {event.preventDefault();command('close');}
+  },options);
+  document.addEventListener('visibilitychange',visibility,options);
+  reduced.addEventListener('change',()=>{
+    if (reduced.matches) {
+      for (const element of [time,copy]) element.getAnimations().forEach(a=>a.cancel());
+    }
+    refresh();
+  },options);
+  name.querySelector('span').textContent=method+' · '+recipe.volume+' ml';
+  name.insertAdjacentHTML('afterbegin',symbol('brew-'+brewerType(recipe)));
+  shell.inert=true;
+  document.documentElement.classList.add('brewing');
+  updateSound();
+  refresh();
+  screen.focus({preventScroll:true});
+  return ()=>{
+    lifecycle.abort();
+    stop();sound.close();orb.close();
+    void keepAwake();
+    if (document.fullscreenElement===screen) void document.exitFullscreen().catch(()=>{});
+    screen.remove();shell.inert=false;
+    document.documentElement.classList.remove('brewing');
+    shell.querySelector('[data-action="brew"]')?.focus({preventScroll:true});
+  };
+}
