@@ -13,6 +13,7 @@ from pathlib import Path
 import sqlite3
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
+from xml.etree import ElementTree
 
 ROOT = Path(__file__).parent
 DB_PATH = Path(os.environ.get('DB_PATH', ROOT / 'data' / 'coffee.sqlite3'))
@@ -22,6 +23,9 @@ API_TOKEN = os.environ.get('APP_API_TOKEN', '')
 ACCENTS = ('rose', 'lime', 'sky', 'honey', 'lavender', 'cream', 'coral', 'teal')
 LEGACY_ACCENTS = {'pearl': 'cream', 'yellow': 'honey', 'orange': 'coral', 'red': 'rose', 'burgundy': 'rose', 'forest': 'lime', 'blue': 'sky', 'indigo': 'lavender', 'plum': 'lavender'}
 COFFEE_FIELDS = ('roaster', 'country', 'region', 'variety', 'process', 'roast', 'tasting_notes')
+# Only top level scenes in the bundled artwork are selectable. Inner SVG parts stay private.
+ILLUSTRATIONS = frozenset(node.attrib['id'] for node in
+    ElementTree.parse(ROOT / 'static/menu/coffee.svg').findall('{http://www.w3.org/2000/svg}g'))
 SESSION_SECONDS = 30 * 24 * 60 * 60
 COOKIE_NAME = 'coffee_session'
 
@@ -38,13 +42,13 @@ SEED = {
     'volume': 500, 'dose': 30, 'temperature': 91,
     'grind': 'Timemore C3S · 17 klików od zera',
     'dripper': 'Hario V60 02 lub 03', 'method': '4:6',
-    'duration': '4:00–4:40', 'yield': '440–450 ml',
+    'duration': '4:00 do 4:40', 'yield': '440 do 450 ml',
     'pours': [
-        {'time': '0:00–0:15', 'amount': 75},
-        {'time': '0:50–1:07', 'amount': 125},
-        {'time': '1:40–1:55', 'amount': 100},
-        {'time': '2:30–2:45', 'amount': 100},
-        {'time': '3:20–3:35', 'amount': 100},
+        {'time': '0:00 do 0:15', 'amount': 75},
+        {'time': '0:50 do 1:07', 'amount': 125},
+        {'time': '1:40 do 1:55', 'amount': 100},
+        {'time': '2:30 do 2:45', 'amount': 100},
+        {'time': '3:20 do 3:35', 'amount': 100},
     ],
     'steps': [
         'Dokładnie przepłucz filtr i rozgrzej V60 oraz serwer.',
@@ -52,8 +56,8 @@ SEED = {
         'Pierwsze 75 g nalej spokojną spiralą. Wykonaj jeden bardzo delikatny obrót dripperem, aby równomiernie zwilżyć kawę.',
         'Następne zalania wykonuj cienkim strumieniem, głównie w środkowych ⅔ złoża. Nie polewaj papieru.',
         'Przed kolejnym zalaniem pozwól, aby poziom wody wyraźnie opadł. Nie musisz czekać na całkowite osuszenie złoża.',
-        'Po ostatnim zalaniu nie mieszaj. Zdejmij V60 w czasie 4:00–4:40, gdy strumień przejdzie w wolne kapanie.',
-        'Zamieszaj napar w serwerze i zaczekaj 4–5 minut przed piciem.',
+        'Po ostatnim zalaniu nie mieszaj. Zdejmij V60 w czasie 4:00 do 4:40, gdy strumień przejdzie w wolne kapanie.',
+        'Zamieszaj napar w serwerze i zaczekaj 4 do 5 minut przed piciem.',
     ],
     'notes': 'Podział 75 + 125 g kieruje smak w stronę słodyczy, a trzy końcowe zalania po 100 g zwiększają aromat i intensywność. Większa porcja ma zachować słodycz i uniknąć kwaśnego, zbyt słabego naparu z pierwszej próby. Część wody zostaje w kawie.',
 }
@@ -96,6 +100,9 @@ def init_db():
             CREATE TABLE IF NOT EXISTS grinder_memory (
                 singleton INTEGER PRIMARY KEY CHECK(singleton=1), data TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS menu_link (
+                singleton INTEGER PRIMARY KEY CHECK(singleton=1), token TEXT NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS sessions (
                 token_hash TEXT PRIMARY KEY, expires REAL NOT NULL, fingerprint TEXT NOT NULL
             );
@@ -127,6 +134,8 @@ def get_coffees(db):
         coffee = dict(row)
         info = json.loads(coffee.pop('info'))
         coffee.update({key: info.get(key, '') for key in COFFEE_FIELDS})
+        if 'illustration' in info:
+            coffee['illustration'] = info['illustration']
         if 'out_of_stock' in info:
             coffee['out_of_stock'] = info['out_of_stock']
         coffee['recipes'] = []
@@ -138,6 +147,23 @@ def get_coffees(db):
     for coffee in coffees:
         coffee['recipes'].sort(key=lambda r: (r['volume'], r['id']))
     return coffees
+
+
+def guest_menu(db):
+    # This projection is independent of the private collection and its revisions.
+    # Never join recipes or pass through arbitrary fields from the info JSON.
+    menu = []
+    for row in db.execute('SELECT name, description, accent, info FROM coffees ORDER BY name COLLATE NOCASE'):
+        info = json.loads(row['info'])
+        if info.get('out_of_stock'):
+            continue
+        accent = LEGACY_ACCENTS.get(row['accent'], row['accent'])
+        illustration = info.get('illustration')
+        menu.append({'name': row['name'], 'description': row['description'],
+                     'accent': accent if accent in ACCENTS else 'rose',
+                     **({'illustration': illustration} if isinstance(illustration, str) and illustration in ILLUSTRATIONS else {}),
+                     **{field: info.get(field, '') for field in COFFEE_FIELDS}})
+    return menu
 
 
 def brew_snapshot(db):
@@ -266,12 +292,16 @@ def validate_recipe(data):
 
 
 def validate_coffee(data):
+    illustration = data.get('illustration', 'auto')
+    if not isinstance(illustration, str) or (illustration != 'auto' and illustration not in ILLUSTRATIONS):
+        raise ValueError('Wybierz ilustrację z biblioteki.')
     if 'out_of_stock' in data and not isinstance(data['out_of_stock'], bool):
         raise ValueError('Dostępność kawy musi być wartością true lub false.')
     accent = data.get('accent', 'rose')
     if not isinstance(accent, str) or (accent not in ACCENTS and accent not in LEGACY_ACCENTS):
         raise ValueError('Wybierz kolor z dostępnej palety.')
-    return {**({'out_of_stock': data['out_of_stock']} if 'out_of_stock' in data else {}), 'name': string(data.get('name'), 'nazwa kawy', True, 120),
+    return {**({'illustration': illustration} if 'illustration' in data else {}),
+            **({'out_of_stock': data['out_of_stock']} if 'out_of_stock' in data else {}), 'name': string(data.get('name'), 'nazwa kawy', True, 120),
             'description': string(data.get('description', ''), 'opis', limit=1000),
             'accent': accent,
             **{key: string(data.get(key, ''), key, limit=300) for key in COFFEE_FIELDS}}
@@ -283,7 +313,7 @@ def coffee_key(name):
 
 def coffee_values(coffee):
     return (coffee['name'], coffee['description'], coffee['accent'],
-            json.dumps({key: coffee[key] for key in (*COFFEE_FIELDS, 'out_of_stock') if key in coffee}, ensure_ascii=False))
+            json.dumps({key: coffee[key] for key in (*COFFEE_FIELDS, 'out_of_stock', 'illustration') if key in coffee}, ensure_ascii=False))
 
 
 def snapshot(db):
@@ -455,6 +485,15 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         path = self.api_path()
+        if path == '/api/menu' and not self.agent_api():
+            # The guest page sends only the fragment of its link, never an owner session.
+            token = self.headers.get('X-Bloom-Menu', '')
+            with connect() as db:
+                db.execute('BEGIN')
+                link = db.execute('SELECT token FROM menu_link').fetchone()
+                if not link or not hmac.compare_digest(token.encode(), link['token'].encode()):
+                    return self.respond(404, {'error': 'Link do menu jest nieaktywny.'})
+                return self.respond(200, guest_menu(db))
         if path == '/api/openapi.json' and not self.agent_api():
             return self.respond(200, json.loads((ROOT / 'static' / 'openapi.json').read_text()))
         if path == '/health':
@@ -561,7 +600,7 @@ class Handler(SimpleHTTPRequestHandler):
                 for part in parts[2:]:
                     if part.isdigit() and (len(part) > 16 or not 1 <= int(part) < 2**53):
                         return self.respond(404, {'error': 'Nie znaleziono.'})
-                fields = {'events'} if parts == ['api', 'brews'] else {'grinders', 'revision'} if parts == ['api', 'grinders'] else set(('name', 'description', 'accent', 'out_of_stock', *COFFEE_FIELDS)) if parts[:2] == ['api', 'coffees'] and len(parts) <= 3 else set(SEED) | {'brewer', 'aeropress', 'timeline', 'title'}
+                fields = {'events'} if parts == ['api', 'brews'] else {'grinders', 'revision'} if parts == ['api', 'grinders'] else set(('name', 'description', 'accent', 'illustration', 'out_of_stock', *COFFEE_FIELDS)) if parts[:2] == ['api', 'coffees'] and len(parts) <= 3 else set(SEED) | {'brewer', 'aeropress', 'timeline', 'title'}
                 unknown = set(data) - (set() if method == 'DELETE' else fields)
                 if unknown:
                     raise ValueError('Nieznane pola: ' + ', '.join(sorted(unknown)))
@@ -574,6 +613,17 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.respond(200, {'ok': True}, {'Set-Cookie': self.cookie_header(clear=True)})
             with connect() as db:
                 db.execute('BEGIN IMMEDIATE')
+                if path == '/api/menu-link' and method == 'POST':
+                    db.execute('INSERT OR IGNORE INTO menu_link VALUES (1, ?)', (secrets.token_urlsafe(24),))
+                    token = db.execute('SELECT token FROM menu_link').fetchone()['token']
+                    db.commit()
+                    return self.respond(200, {'token': token})
+                if path == '/api/menu-link/revoke' and method == 'POST':
+                    # A stale tab must never revoke a newer link.
+                    token = string(data.get('token'), 'link', True, 64)
+                    db.execute('DELETE FROM menu_link WHERE token=?', (token,))
+                    db.commit()
+                    return self.respond(200, {'ok': True})
                 if parts == ['api', 'brews'] and method == 'POST':
                     result = save_brews(db, data.get('events'))
                     db.commit()

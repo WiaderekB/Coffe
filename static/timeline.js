@@ -1,4 +1,6 @@
 export const ACTIONS = {pour:'Zalej wodą',stir:'Zamieszaj',wait:'Poczekaj',press:'Przeciskaj',dilute:'Dolej wody',filter:'Przefiltruj',serve:'Przelej napar',other:'Działanie'};
+// Accept the current wording as well as ranges from older recipes and imports.
+export const rangeSeparator = /\s*[\p{Pd}−→]\s*|\s+do\s+/iu;
 export function seconds(value) {
   if (typeof value !== 'string' || !/^(?:[0-9]{1,3}:[0-5][0-9]:[0-5][0-9]|[0-9]{1,3}:[0-5][0-9])$/.test(value)) return null;
   const parts=value.split(':').map(Number);
@@ -13,7 +15,7 @@ export function validateTimeline(value) {
   return value.map(step => {
     if (!step || !Object.hasOwn(ACTIONS,step.action)) throw Error('Wybierz działanie.');
     const start = seconds(step.start), end = step.end ? seconds(step.end) : null;
-    if (start === null || (step.end && (end === null || end < start))) throw Error('Podaj czas od–do w formacie m:ss lub h:mm:ss.');
+    if (start === null || (step.end && (end === null || end < start))) throw Error('Podaj początek i koniec w formacie m:ss lub h:mm:ss.');
     const detail = step.detail ?? '';
     if (typeof detail !== 'string' || detail.length > 300 || (step.action === 'other' && !detail.trim())) throw Error('Uzupełnij opis działania (do 300 znaków).');
     const result = {start:clock(start),end:end === null ? '' : clock(end),action:step.action,detail:detail.trim()};
@@ -32,7 +34,7 @@ export function timelineForRecipe(recipe) {
   if (recipe.timeline !== undefined) return recipe.timeline;
   const rows = [];
   for (const pour of recipe.pours || []) {
-    const [start,end=''] = pour.time.split(/\s*[–-]\s*/);
+    const [start,end=''] = pour.time.split(rangeSeparator);
     if (seconds(start) !== null && (!end || seconds(end) !== null)) rows.push({start,end,action:'pour',amount:pour.amount,detail:''});
     else rows.push({start:'',end:'',action:'pour',amount:pour.amount,detail:pour.time});
   }

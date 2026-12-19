@@ -46,6 +46,98 @@ class AppTests(unittest.TestCase):
         result = (status, json.loads(body) if body and response.getheader('Content-Type', '').startswith('application/json') else body)
         return (*result, dict(response.getheaders())) if include_headers else result
 
+    def test_illustration_sync_guest_menu_and_agent(self):
+        with tempfile.TemporaryDirectory() as temp, patch.object(server, 'DB_PATH', Path(temp) / 'art.db'), patch.object(server, 'API_TOKEN', 'art-agent-' * 4):
+            server.init_db()
+            auth = {'Authorization': 'Bearer ' + server.API_TOKEN}
+            guest = {'X-Bloom-Menu': self.request('POST', '/api/menu-link', {})[1]['token']}
+            path = '/api/v1/coffees/1'
+            state = self.request('GET', '/api/state')[1]
+            self.assertNotIn('illustration', state['coffees'][0])
+            self.assertEqual(self.request('PATCH', path, {'illustration': 'cherries'}, auth)[0], 200)
+            state = self.request('GET', '/api/state')[1]
+            self.assertEqual(state['coffees'][0]['illustration'], 'cherries')
+            state['coffees'][0]['tasting_notes'] = 'Karmel'
+            self.assertEqual(self.request('POST', '/api/sync', {'coffees': state['coffees'], 'revision': state['revision']})[0], 200)
+            self.assertEqual(self.request('GET', '/api/menu', headers=guest)[1][0]['illustration'], 'cherries')
+            for invalid in [None, [], 'leaf', '../unknown', 'https://example.com/image']:
+                self.assertEqual(self.request('PATCH', path, {'illustration': invalid}, auth)[0], 400)
+            self.assertEqual(self.request('PATCH', path, {'illustration': 'auto'}, auth)[0], 200)
+            self.assertNotIn('illustration', self.request('GET', '/api/menu', headers=guest)[1][0])
+            self.assertEqual(self.request('GET', path, headers=auth)[1]['illustration'], 'auto')
+            spec = json.loads((server.ROOT / 'static/openapi.json').read_text())
+            self.assertEqual(set(spec['components']['schemas']['Illustration']['enum']), server.ILLUSTRATIONS | {'auto'})
+
+    def test_guest_menu_is_a_live_profile_only_view(self):
+        with tempfile.TemporaryDirectory() as temp, patch.object(server, 'DB_PATH', Path(temp) / 'menu.db'):
+            server.init_db()
+            status, html = self.request('GET', '/menu/')
+            self.assertEqual(status, 200)
+            self.assertIn(b'/menu/menu.js', html)
+            self.assertNotIn(b'/app.js', html)
+            self.assertNotIn(b'Parallel 12', html)
+            self.assertEqual(self.request('GET', '/api/menu')[0], 404)
+            link = self.request('POST', '/api/menu-link', {})[1]
+            guest = {'X-Bloom-Menu': link['token']}
+            self.assertNotIn(link['token'], str(self.request('GET', '/api/state')[1]))
+            self.assertEqual(self.request('GET', '/api/menu', headers=guest)[1][0]['name'], 'Parallel 12')
+            profile = {'name': 'Rwanda Gicumbi', 'accent': 'lime', 'description': 'Delikatna.',
+                       'roaster': 'Palarnia', 'country': 'Rwanda', 'region': 'Gicumbi',
+                       'variety': 'Bourbon', 'process': 'Myta', 'roast': 'Jasne', 'tasting_notes': 'Herbata, cytrusy'}
+            self.assertEqual(self.request('PATCH', '/api/coffees/1', profile | {'accent': 'forest'})[0], 200)
+            self.assertEqual(self.request('POST', '/api/coffees', {'name': 'Ukryta', 'out_of_stock': True})[0], 200)
+            status, menu, headers = self.request('GET', '/api/menu', headers=guest, include_headers=True)
+            self.assertEqual(status, 200)
+            self.assertEqual(headers['Cache-Control'], 'no-store')
+            self.assertEqual(menu, [profile])
+            self.assertEqual(self.request('PATCH', '/api/coffees/1', {'out_of_stock': True})[0], 200)
+            self.assertEqual(self.request('GET', '/api/menu', headers=guest), (200, []))
+            self.assertEqual(self.request('PATCH', '/api/coffees/1', {'out_of_stock': False})[0], 200)
+            self.assertEqual(self.request('GET', '/api/menu', headers=guest), (200, [profile]))
+            self.assertEqual(self.request('GET', '/api/brews')[1]['events'], [])
+            self.assertEqual(len(self.request('GET', '/api/state')[1]['coffees'][0]['recipes']), 1)
+
+    def test_menu_link_is_owner_only_stable_and_revocable(self):
+        with tempfile.TemporaryDirectory() as temp, patch.object(server, 'DB_PATH', Path(temp) / 'menu.db'), \
+                patch.object(server, 'USERNAME', 'test'), patch.object(server, 'PASSWORD', 'secret'), \
+                patch.object(server, 'API_TOKEN', 'agent-' * 8):
+            server.init_db()
+            self.assertEqual(self.request('GET', '/menu/')[0], 200)
+            self.assertEqual(self.request('POST', '/api/menu-link', {})[0], 401)
+            agent = {'Authorization': 'Bearer ' + server.API_TOKEN}
+            self.assertEqual(self.request('POST', '/api/v1/menu-link', {}, agent)[0], 404)
+            _, _, login = self.request('POST', '/api/login', {'username': 'test', 'password': 'secret'}, include_headers=True)
+            owner = {'Cookie': login['Set-Cookie'].split(';')[0]}
+            history = self.request('GET', '/api/history', headers=owner)
+            self.assertEqual(self.request('POST', '/api/menu-link', {}, owner | {'Sec-Fetch-Site': 'cross-site'})[0], 403)
+            def open_link():
+                status, link, headers = self.request('POST', '/api/menu-link', {}, owner, include_headers=True)
+                self.assertEqual(status, 200)
+                self.assertEqual(headers['Cache-Control'], 'no-store')
+                self.assertRegex(link['token'], r'^[A-Za-z0-9_-]{32}$')
+                return link
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                first, second = [job.result() for job in [pool.submit(open_link), pool.submit(open_link)]]
+            self.assertEqual(first, second)
+            server.init_db()
+            self.assertEqual(open_link(), first)
+            guest = {'X-Bloom-Menu': first['token']}
+            self.assertEqual(self.request('GET', '/api/menu', headers=guest)[0], 200)
+            self.assertEqual(self.request('GET', '/api/menu', headers=owner)[0], 404)
+            self.assertEqual(self.request('GET', '/api/menu', headers={'X-Bloom-Menu': 'invalid'})[0], 404)
+            for path in ['/api/state', '/api/coffees', '/api/grinders', '/api/brews', '/api/history', '/api/v1/menu']:
+                self.assertEqual(self.request('GET', path, headers=guest)[0], 401)
+            self.assertEqual(self.request('PATCH', '/api/coffees/1', {'out_of_stock': True}, guest)[0], 401)
+            self.assertEqual(self.request('POST', '/api/menu-link/revoke', first, guest)[0], 401)
+            self.assertEqual(self.request('POST', '/api/menu-link/revoke', first, owner)[0], 200)
+            self.assertEqual(self.request('GET', '/api/menu', headers=guest)[0], 404)
+            fresh = open_link()
+            self.assertNotEqual(first, fresh)
+            self.request('POST', '/api/menu-link/revoke', first, owner)
+            self.assertEqual(self.request('GET', '/api/menu', headers=guest)[0], 404)
+            self.assertEqual(self.request('GET', '/api/menu', headers={'X-Bloom-Menu': fresh['token']})[0], 200)
+            self.assertEqual(self.request('GET', '/api/history', headers=owner), history)
+
     def test_agent_token_is_independent_of_pwa_login(self):
         with patch.object(server, 'API_TOKEN', ''), patch.object(server, 'PASSWORD', ''):
             self.assertEqual(self.request('GET', '/api/v1/coffees')[0], 503)

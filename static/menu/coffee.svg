@@ -1,0 +1,809 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <defs>
+    <!-- Small screen-print marks and a shared palette for the fruit studies. -->
+    <pattern id="dots" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(20)">
+      <circle cx="1" cy="1" r=".83" fill="#192520" opacity=".53"/>
+    </pattern>
+    <pattern id="hatch" width="3.3" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
+      <path d="M1 0v6" stroke="#14271b" stroke-opacity=".42" stroke-width=".92"/>
+    </pattern>
+    <radialGradient id="juice" cx=".35" cy=".29" r=".7">
+      <stop stop-color="#ffab70"/><stop offset="1" stop-color="#f26346"/>
+    </radialGradient>
+    <radialGradient id="skin" cx=".28" cy=".35" r=".73">
+      <stop stop-color="#f3d961"/><stop offset=".62" stop-color="#c1c543"/><stop offset="1" stop-color="#708832"/>
+    </radialGradient>
+    <radialGradient id="blue" cx=".29" cy=".23" r=".79">
+      <stop stop-color="#95b5d4"/><stop offset=".48" stop-color="#576ca4"/><stop offset=".86" stop-color="#363462"/><stop offset="1" stop-color="#25203b"/>
+    </radialGradient>
+    <radialGradient id="purple" cx=".26" cy=".28" r=".75">
+      <stop stop-color="#cd7792"/><stop offset=".55" stop-color="#8f385d"/><stop offset="1" stop-color="#462744"/>
+    </radialGradient>
+    <radialGradient id="red-fruit" cx=".22" cy=".32" r=".78">
+      <stop stop-color="#ff9673"/><stop offset=".56" stop-color="#e4533e"/><stop offset="1" stop-color="#982937"/>
+    </radialGradient>
+    <radialGradient id="gold">
+      <stop stop-color="#f99544"/><stop offset=".8" stop-color="#fcc65e"/><stop offset="1" stop-color="#ea8750"/>
+    </radialGradient>
+    <g id="shade">
+      <ellipse cx="123" cy="207" rx="76" ry="9" fill="url(#hatch)" opacity=".51"/>
+      <ellipse cx="121" cy="206" rx="59" ry="5.8" fill="#19251e" opacity=".14"/>
+    </g>
+    <!-- Leaves are drawn from their stem towards the tip. -->
+    <g id="leaf" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M0 0Q-10-10-15-17C-34-47-10-85-3-99Q1-105 2-113C4-103 10-98 17-92S32-70 31-53Q30-44 27-40C28-27 17-11 0 0" fill="#203f2b" stroke="#132b21" stroke-width="1.7"/>
+      <path d="M0-2Q-8-30-1-63L3-107C7-99 15-92 20-84S33-64 26-44Q24-37 23-26T0-2" fill="#4d7744"/>
+      <path d="M0-2Q-8-30-1-63L3-107C7-99 15-92 20-84S33-64 26-44Q18-38 15-29T0-2" fill="url(#dots)"/>
+      <path d="M0 4Q-7-31 0-68L2-99M-1-72L-8-83M-3-58Q-11-67-12-73M-4-42Q-13-51-17-62M-4-29L-19-42M-3-14Q-11-20-15-27M-2-12Q14-23 21-39M-4-28Q16-42 26-61M-3-45Q11-51 23-72M-1-63Q12-71 17-83M1-80Q10-86 10-90" fill="none" stroke="#c6d18b" stroke-width="1.05"/>
+      <path d="M9-96Q27-80 27-64M-17-58Q-16-73-7-86" stroke="#b3bf73" stroke-width="1.1" fill="none"/>
+    </g>
+    <g id="petal">
+      <path d="M0 2C-6-4-19-18-11-31Q-6-39-1-34Q7-40 12-29C17-17 4-5 0 2Z" fill="#fff9db" stroke="#293824" stroke-width="1.4"/>
+      <path d="M1 0Q-2-13 9-28Q10-11 1 0" fill="#e2c99e"/>
+      <path d="M-1-4Q-7-20-4-29M-3-8Q-12-22-9-24" stroke="#b59f73" fill="none"/>
+    </g>
+    <g id="flower">
+      <use href="#petal"/><use href="#petal" transform="rotate(73)"/><use href="#petal" transform="rotate(145)"/><use href="#petal" transform="rotate(214)"/><use href="#petal" transform="rotate(286)"/>
+      <circle r="9" fill="#f3bc47" stroke="#293824" stroke-width="1.4"/>
+      <path d="M2-5L0-7M3-2l1-1M-3-1l-2-2M6 3l-2 2M0 4l-3 1" stroke="#71411e" stroke-width="2.2" stroke-linecap="round"/>
+    </g>
+    <g id="lavender-bud">
+      <path d="M0 1Q-11 0-10-9Q-6-10-2-7Q-5-14 0-14Q4-11 3-6Q5-10 10-8Q9-1 0 1" fill="#8d75be" stroke="#342e45" stroke-width="1.3"/>
+      <path d="M-8-8l5 4M0-11v4M7-6L4-4" stroke="#e1c8f7" fill="none" stroke-width="1.6"/>
+    </g>
+    <g id="lavender-sprig">
+      <path d="M0 1Q-5-51 1-137" stroke="#2b4833" fill="none" stroke-width="2.8"/>
+      <path d="M-2-27Q-19-50-14-75Q-11-69-2-27M-2-45Q5-84 16-96Q16-73-2-45" fill="#365834"/>
+      <use href="#lavender-bud" x="-2" y="-81"/><use href="#lavender-bud" x="-2" y="-94"/>
+      <use href="#lavender-bud" x="-1" y="-104"/><use href="#lavender-bud" x="-1" y="-113"/>
+      <use href="#lavender-bud" y="-122"/><use href="#lavender-bud" transform="translate(0 -131) scale(.8)"/>
+      <use href="#lavender-bud" transform="translate(1 -139) scale(.57)"/>
+    </g>
+    <!-- A slice of citrus, with visible pith, segments and pulp. -->
+    <g id="segment">
+      <path d="M0-7L-16-53Q-17-57-14-59Q0-63 14-59Q17-57 15-52L2-7Z" fill="currentColor"/>
+      <path d="M-13-57Q-3-61 13-57L10-47L6-52L5-42L1-56L-1-47L-5-56L-7-42L-12-56Z" fill="#762521" opacity=".24"/>
+      <path d="M-10-49l5 13m-2-15 3 6M-1-38l1 14M4-43l-1 8m6-11L6-34M-2-54l1 8M2-30l-1 11" stroke="#fff4b7" opacity=".84" stroke-linecap="round" stroke-width="1.65" fill="none"/>
+    </g>
+    <g id="slice">
+      <circle r="72" fill="#fff1ba" stroke="#322e20" stroke-width="2"/>
+      <circle r="68.5" fill="none" stroke="currentColor" stroke-width="4.3"/>
+      <circle r="68" fill="none" stroke="#6b4026" opacity=".65" stroke-width="1.4" stroke-dasharray="1 3"/>
+      <use href="#segment"/><use href="#segment" transform="rotate(36)"/><use href="#segment" transform="rotate(72)"/>
+      <use href="#segment" transform="rotate(108)"/><use href="#segment" transform="rotate(144)"/><use href="#segment" transform="rotate(180)"/>
+      <use href="#segment" transform="rotate(216)"/><use href="#segment" transform="rotate(252)"/><use href="#segment" transform="rotate(288)"/><use href="#segment" transform="rotate(324)"/>
+      <circle r="60" fill="url(#dots)" opacity=".32"/>
+      <path d="M-4-21q-7-10-2-12q4 0 2 12M23 18q11 6 6 8q-5 0-6-8M-26 14q-4 9-9 5q-1-3 9-5" fill="#fff1ba" stroke="#9e6124" stroke-width=".8"/>
+    </g>
+    <g id="berry-unit">
+      <path d="M-43 4C-46-21-26-41-3-42C17-44 42-29 44-1C46 24 27 43 1 44C-21 45-41 29-43 4" stroke="#212434" stroke-width="2"/>
+      <path d="M-38 1C-24 34 10 34 27 7Q34 0 36-20C56 12 28 44 2 42C-16 42-39 25-38 1" fill="url(#dots)"/>
+      <path d="M-34-11Q-29-24-15-31M-29-9L-26-15" fill="none" stroke="#e7e8f4" stroke-width="3" stroke-linecap="round"/>
+      <ellipse cx="0" cy="-12" rx="17" ry="13" fill="#252436" opacity=".48"/>
+      <path d="M-8-15L-6-26L2-20L15-24L12-15L20-10L10-6L7 3L-2-5L-14-1L-10-10L-17-17Z" fill="#252436" stroke="#b1aecc" stroke-width="1.4"/>
+      <path d="M-5-13L-3-17L6-17L9-13L5-9L-2-10Z" fill="#15131a" stroke="#767397" stroke-width="1.6"/>
+    </g>
+    <g id="grape">
+      <circle r="17" fill="url(#purple)" stroke="#2c1e31" stroke-width="1.65"/>
+      <path d="M-12-5Q-11-9-5-11" stroke="#f4c7cd" stroke-width="2.3" fill="none" stroke-linecap="round"/>
+      <path d="M-15 3Q9 16 15-5Q18 14 2 16Q-11 15-15 3" fill="url(#dots)"/>
+    </g>
+    <g id="bean">
+      <path d="M-26 4C-26-16-17-34 2-35C23-36 28-14 27 5C26 23 14 38-3 35C-18 33-27 20-26 4Z" fill="#935332" stroke="#2d2018" stroke-width="2.2"/>
+      <path d="M4-34C-2-23-8-10 0 2S3 25-4 34C9 35 26 27 25 0Q24-30 4-34" fill="#573421"/>
+      <path d="M5-34C-2-21-2-15 4-3S8 24-4 34C3 20 1 13-4 1S-7-21 5-34" fill="#301f19" stroke="#d49756" stroke-width="1.2"/>
+      <path d="M5-33C25-15 18 19 1 31Q39 19 20-25Z" fill="url(#hatch)"/>
+      <path d="M-16-10Q-13-21-8-23M-18 2L-18 10M13 21Q19 11 18 4" stroke="#e2ae74" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+    </g>
+    <g id="fresh-leaves">
+      <use href="#leaf" transform="translate(119 118) rotate(-52) scale(1.05 .94)"/>
+      <use href="#leaf" transform="translate(121 126) rotate(-15) scale(.84 .94)"/>
+      <use href="#leaf" transform="translate(129 125) rotate(34) scale(1.18 1.09)"/>
+      <use href="#leaf" transform="translate(127 126) rotate(70) scale(.91 .93)"/>
+    </g>
+  </defs>
+  <g id="grapefruit">
+    <use href="#shade"/>
+    <use href="#leaf" transform="translate(134 117) rotate(37) scale(1.05 1.07)"/>
+    <use href="#leaf" transform="translate(145 119) rotate(69) scale(.8 .78)"/>
+    <use href="#leaf" transform="translate(101 153) rotate(-63) scale(.84 .86)"/>
+    <use href="#lavender-sprig" transform="translate(108 179) rotate(-33) scale(.98)"/>
+    <use href="#lavender-sprig" transform="translate(105 173) rotate(-13) scale(1.14)"/>
+    <use href="#lavender-sprig" transform="translate(105 165) rotate(5) scale(.96)"/>
+    <g transform="translate(142 136) rotate(25) skewX(-5)">
+      <ellipse cx="6" cy="3" rx="76" ry="73" fill="url(#juice)" stroke="#45261c" stroke-width="2"/>
+      <ellipse cx="6" cy="3" rx="76" ry="73" fill="url(#hatch)"/>
+      <use href="#slice" color="#e75947"/>
+    </g>
+    <use href="#leaf" transform="translate(108 194) rotate(-79) scale(.6 .83)"/>
+    <use href="#flower" transform="translate(69 183) rotate(-16) scale(.56)"/>
+  </g>
+  <g id="orange">
+    <use href="#shade"/><use href="#fresh-leaves"/>
+    <use href="#slice" transform="translate(118 138) rotate(-13)" color="#f79731"/>
+    <use href="#leaf" transform="translate(119 206) rotate(60) scale(.73 .98)"/>
+    <use href="#flower" transform="translate(70 172) rotate(-16) scale(.65)"/>
+  </g>
+  <g id="bergamot">
+    <use href="#shade"/>
+    <use href="#leaf" transform="translate(102 88) rotate(-58) scale(.75 .8)"/>
+    <use href="#leaf" transform="translate(141 134) rotate(18) scale(1.05 1.06)"/>
+    <use href="#leaf" transform="translate(125 144) rotate(45) scale(1.06 1.12)"/>
+    <use href="#leaf" transform="translate(137 160) rotate(68) scale(.8 .83)"/>
+    <path d="M92 75C98 67 104 70 106 75C159 81 168 160 110 185C78 198 30 180 33 130C34 100 59 76 92 75" fill="url(#skin)" stroke="#293517" stroke-width="2"/>
+    <path d="M92 75C146 78 165 149 110 185C78 198 30 180 34 134C47 147 74 142 89 125C94 117 107 99 92 75" fill="url(#dots)"/>
+    <path d="M74 89Q86 79 103 83L94 78L88 72L103 74L111 72L107 77L119 85L104 83L96 88L94 82Z" fill="#37512b"/>
+    <path d="M100 78Q103 61 113 48" stroke="#293517" stroke-width="3.8" fill="none"/>
+    <path d="M73 87Q55 95 51 108M48 117L47 121" stroke="#fff4ba" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+    <g transform="translate(149 151) rotate(14) scale(.84)">
+      <circle r="77" fill="#849227" stroke="#243a21" stroke-width="2"/>
+      <use href="#slice" color="#d7ba3e"/>
+    </g>
+    <use href="#leaf" transform="translate(122 196) rotate(-83) scale(.71 .84)"/>
+    <use href="#flower" transform="translate(178 83) rotate(24) scale(.58)"/>
+  </g>
+  <g id="plum">
+    <use href="#shade"/>
+    <use href="#leaf" transform="translate(108 105) rotate(-48) scale(.93 .9)"/>
+    <use href="#leaf" transform="translate(115 105) rotate(38) scale(.98 1.06)"/>
+    <path d="M127 108Q131 60 108 28M130 68Q145 46 171 70" fill="none" stroke="#412835" stroke-width="3.9" stroke-linecap="round"/>
+    <g transform="translate(92 136) rotate(16)">
+      <path d="M-1-58C37-82 68-39 60 4C56 48 30 68-4 68C-37 67-62 40-60 1C-60-45-37-72-1-58Z" fill="url(#purple)" stroke="#351f2e" stroke-width="2"/>
+      <path d="M-50 13Q-7 45 14-9Q29-42 2-59C44-70 66-29 55 19Q42 74-11 65Q-45 60-50 13" fill="url(#dots)"/>
+      <path d="M-1-57C30-19-3 15 3 56" stroke="#501937" fill="none" stroke-width="2"/>
+      <path d="M-39-21Q-31-45-16-44M-42-9v5" fill="none" stroke="#e9a1a7" stroke-width="4" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(170 80) rotate(21)">
+      <use href="#grape" x="-4" y="58"/><use href="#grape" x="14" y="36"/><use href="#grape" x="28" y="14"/>
+      <use href="#grape" x="-16" y="29"/><use href="#grape" x="-28" y="4"/>
+      <use href="#grape" x="10" y="-3"/><use href="#grape" x="-9" y="9"/><use href="#grape" x="5" y="24"/>
+    </g>
+    <g transform="translate(158 163) rotate(31) scale(.93)">
+      <path d="M4-54C27-63 56-23 51 13C46 47 20 57-3 55C-44 55-61 18-51-14C-43-42-27-61 4-54Z" fill="url(#gold)" stroke="#642039" stroke-width="5"/>
+      <path d="M4-44Q24-36 37-3M-5-45Q-27-31-32-14M-23 26Q-11 39-2 42M30 14Q23 29 6 36" stroke="#b75e3f" fill="none" stroke-width="2"/>
+      <path d="M-2-29C21-26 29 10 5 27C-12 30-32-2-2-29Z" fill="#9d4c2b" stroke="#7d3524" stroke-width="2"/>
+      <path d="M-2-22Q-12 5 5 22M4-18Q15 1 5 18M-9-13Q-16 0-5 9" stroke="#ed9144" stroke-width="2.5" fill="none"/>
+      <path d="M41-15Q57 44 2 52Q-33 53-44 22Q14 59 41-15" fill="url(#dots)"/>
+    </g>
+    <use href="#grape" transform="translate(52 188) scale(1.07)"/>
+    <use href="#grape" x="86" y="193"/>
+  </g>
+  <g id="berry">
+    <use href="#shade"/><use href="#fresh-leaves"/>
+    <use href="#berry-unit" transform="translate(76 118) rotate(-50) scale(.94)" fill="url(#blue)"/>
+    <use href="#berry-unit" transform="translate(166 152) rotate(57) scale(1.16)" fill="url(#blue)"/>
+    <use href="#berry-unit" transform="translate(128 106) rotate(20)" fill="url(#blue)"/>
+    <use href="#leaf" transform="translate(111 202) rotate(-63) scale(.67 .87)"/>
+    <use href="#berry-unit" transform="translate(96 168) rotate(-14) scale(1.04)" fill="url(#blue)"/>
+    <use href="#flower" transform="translate(173 86) rotate(50) scale(1.04)"/>
+    <use href="#flower" transform="translate(81 67) rotate(17) scale(.66)"/>
+    <use href="#flower" transform="translate(145 186) rotate(-9) scale(.61)"/>
+  </g>
+  <g id="red">
+    <use href="#shade"/><use href="#fresh-leaves"/>
+    <use href="#berry-unit" transform="translate(75 136) rotate(-34)" fill="url(#red-fruit)"/>
+    <use href="#berry-unit" transform="translate(160 125) rotate(46) scale(1.13)" fill="url(#red-fruit)"/>
+    <use href="#berry-unit" transform="translate(113 168) rotate(-9) scale(.98)" fill="url(#red-fruit)"/>
+    <use href="#flower" transform="translate(114 83) rotate(21)"/>
+  </g>
+  <g id="flowers">
+    <use href="#shade"/><use href="#fresh-leaves"/>
+    <use href="#lavender-sprig" transform="translate(97 182) rotate(-29) scale(.95)"/>
+    <use href="#lavender-sprig" transform="translate(100 179) rotate(9) scale(1.12)"/>
+    <use href="#flower" transform="translate(136 147) rotate(-21) scale(1.68)"/>
+    <use href="#flower" transform="translate(79 163) rotate(35) scale(1.12)"/>
+    <use href="#flower" transform="translate(182 109) rotate(16) scale(.76)"/>
+  </g>
+  <g id="leaves">
+    <use href="#shade"/><use href="#fresh-leaves"/>
+    <use href="#leaf" transform="translate(126 196) rotate(-56) scale(1.15 1.05)"/>
+    <use href="#leaf" transform="translate(121 207) rotate(18) scale(1.21 1.12)"/>
+    <use href="#leaf" transform="translate(121 204) rotate(62) scale(.85 .96)"/>
+  </g>
+  <g id="beans">
+    <use href="#shade"/><use href="#fresh-leaves"/>
+    <use href="#bean" transform="translate(84 134) rotate(-35) scale(1.39)"/>
+    <use href="#bean" transform="translate(156 128) rotate(24) scale(1.54)"/>
+    <use href="#bean" transform="translate(115 177) rotate(73) scale(1.4)"/>
+  </g>
+  <g id="cocoa">
+    <use href="#shade"/><use href="#fresh-leaves"/>
+    <g transform="translate(112 138) rotate(-28)">
+      <path d="M-81-24l8-40h156l-6 129H-80Z" fill="#42241d" stroke="#36201c" stroke-width="2.6"/>
+      <path d="M-77-64H80V50H-77Z" fill="#6c3928"/>
+      <defs><g id="block">
+        <path d="M0 0H50V54H0Z" fill="#54291d" stroke="#291817" stroke-width="2"/>
+        <path d="M0 0H50L43 8H8L0 54Z" fill="#bc7956"/>
+        <path d="M8 8H43V46H8Z" fill="#824832" stroke="#291817"/>
+        <path d="M8 8H43V46H8Z" fill="url(#dots)"/>
+      </g></defs>
+      <use href="#block" x="-76" y="-62"/><use href="#block" x="-24" y="-62"/><use href="#block" x="28" y="-62"/>
+      <use href="#block" x="-76" y="-6"/><use href="#block" x="-24" y="-6"/><use href="#block" x="28" y="-6"/>
+    </g>
+    <use href="#bean" transform="translate(155 168) rotate(42) scale(1.04)"/>
+    <use href="#bean" transform="translate(83 182) rotate(99) scale(.97)"/>
+  </g>
+  <g id="coffee">
+    <use href="#shade"/><use href="#fresh-leaves"/>
+    <path d="M104 187Q87 99 136 83" fill="none" stroke="#3a3926" stroke-width="5"/>
+    <defs><g id="cherry">
+      <ellipse cx="0" rx="22" ry="25" fill="url(#red-fruit)" stroke="#362012" stroke-width="2"/>
+      <path d="M-15-6Q-15-12-8-16" stroke="#ffcca7" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <circle cy="17" r="3" fill="#762521"/>
+    </g></defs>
+    <use href="#cherry" transform="translate(74 131) rotate(-22)"/>
+    <use href="#cherry" transform="translate(120 102) rotate(12)"/>
+    <use href="#cherry" transform="translate(112 141) rotate(-18)"/>
+    <use href="#cherry" transform="translate(149 134) rotate(12)"/>
+    <use href="#flower" transform="translate(173 88) rotate(31) scale(.79)"/>
+    <use href="#bean" transform="translate(89 177) rotate(-57) scale(1.09)"/>
+    <use href="#bean" transform="translate(152 178) rotate(43) scale(1.11)"/>
+  </g>
+  <!-- Extended botanical studies -->
+  <defs>
+    <radialGradient id="blush" cx=".28" cy=".27" r=".8"><stop stop-color="#ffe39b"/><stop offset=".6" stop-color="#fa9b61"/><stop offset="1" stop-color="#cf5151"/></radialGradient>
+    <radialGradient id="amber" cx=".28" cy=".27" r=".8"><stop stop-color="#ffdb71"/><stop offset=".6" stop-color="#e38d27"/><stop offset="1" stop-color="#ad4a21"/></radialGradient>
+    <radialGradient id="ruby" cx=".28" cy=".27" r=".8"><stop stop-color="#fa8980"/><stop offset=".6" stop-color="#d93446"/><stop offset="1" stop-color="#841131"/></radialGradient>
+    <radialGradient id="mulberry" cx=".28" cy=".27" r=".8"><stop stop-color="#ac87af"/><stop offset=".6" stop-color="#503052"/><stop offset="1" stop-color="#241c3d"/></radialGradient>
+    <g id="crown">
+      <path d="M0 0Q-21-19-40-8L-19 2L-32 19Q-20 21-4 9L5 31L12 8L34 16L20 0L42-9Q21-18 4-6L-1-26L-8-22Z" fill="#477443" stroke="#382122" stroke-width="2"/>
+      <path d="M-28-8L-3 2L4 20M0 2L27-9" fill="none" stroke="#bacf79" stroke-width="1.8" stroke-linecap="round"/>
+    </g>
+    <g id="strawberry-fruit">
+      <path d="M-46-14C-54-64 45-73 47-19C49 8 19 60 3 61C-13 62-42 17-46-14Z" fill="url(#red-fruit)" stroke="#382122" stroke-width="2"/>
+      <path d="M-36 11Q16 56 41-35Q58-10 23 43Q0 86-36 11Z" fill="url(#dots)"/>
+      <path d="M-29-21l1 4M-12-26l1 4M6-22l1 5M24-21l1 4M36-11v4M-36-7l1 4M-20-6l1 4M-2-4l1 4M14-7v4M29 4l-1 4M-27 8l2 5M-12 12l1 4M6 11l1 4M16 23v4M-4 26l1 4M-13 33l1 3M5 42v4" fill="none" stroke="#fff0be" stroke-width="3.8" stroke-linecap="round"/>
+      <use href="#crown" transform="translate(-2 -44)"/>
+    </g>
+    <g id="bramble-bead">
+      <path d="M-15 2C-18-20 14-21 15-1C16 20-12 23-15 2Z" fill="url(#mulberry)" stroke="#382122" stroke-width="1.35"/>
+      <path d="M-9-3Q-7-8-3-8" fill="none" stroke="#d3bcd9" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M-10 10Q4 14 14-2Q11 19-10 10Z" fill="url(#dots)"/>
+    </g>
+    <g id="bramble">
+      <use href="#crown" transform="translate(0 -43) scale(0.91)"/>
+      <use href="#bramble-bead" transform="translate(-18 -35)"/>
+      <use href="#bramble-bead" transform="translate(4 -37)"/>
+      <use href="#bramble-bead" transform="translate(23 -30)"/>
+      <use href="#bramble-bead" transform="translate(-32 -13)"/>
+      <use href="#bramble-bead" transform="translate(-9 -17)"/>
+      <use href="#bramble-bead" transform="translate(14 -14)"/>
+      <use href="#bramble-bead" transform="translate(33 -6)"/>
+      <use href="#bramble-bead" transform="translate(-30 9)"/>
+      <use href="#bramble-bead" transform="translate(-10 6)"/>
+      <use href="#bramble-bead" transform="translate(15 8)"/>
+      <use href="#bramble-bead" transform="translate(25 18)"/>
+      <use href="#bramble-bead" transform="translate(-17 27)"/>
+      <use href="#bramble-bead" transform="translate(4 26)"/>
+      <use href="#bramble-bead" transform="translate(0 43)"/>
+    </g>
+    <g id="rasp-bead">
+      <path d="M-15 2C-18-20 14-21 15-1C16 20-12 23-15 2Z" fill="url(#ruby)" stroke="#382122" stroke-width="1.35"/>
+      <path d="M-9-3Q-7-8-3-8" fill="none" stroke="#ffceba" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M-10 10Q4 14 14-2Q11 19-10 10Z" fill="url(#dots)"/>
+    </g>
+    <g id="rasp">
+      <use href="#crown" transform="translate(0 -43) scale(0.91)"/>
+      <use href="#rasp-bead" transform="translate(-18 -35)"/>
+      <use href="#rasp-bead" transform="translate(4 -37)"/>
+      <use href="#rasp-bead" transform="translate(23 -30)"/>
+      <use href="#rasp-bead" transform="translate(-32 -13)"/>
+      <use href="#rasp-bead" transform="translate(-9 -17)"/>
+      <use href="#rasp-bead" transform="translate(14 -14)"/>
+      <use href="#rasp-bead" transform="translate(33 -6)"/>
+      <use href="#rasp-bead" transform="translate(-30 9)"/>
+      <use href="#rasp-bead" transform="translate(-10 6)"/>
+      <use href="#rasp-bead" transform="translate(15 8)"/>
+      <use href="#rasp-bead" transform="translate(25 18)"/>
+      <use href="#rasp-bead" transform="translate(-17 27)"/>
+      <use href="#rasp-bead" transform="translate(4 26)"/>
+      <use href="#rasp-bead" transform="translate(0 43)"/>
+    </g>
+    <g id="currant-fruit">
+      <path d="M-16 0A16 16 0 1 1 16 0A16 16 0 1 1-16 0" fill="url(#ruby)" stroke="#382122" stroke-width="2"/>
+      <circle cx="5" cy="10" r="3" fill="#4e202e"/>
+      <path d="M-11-3Q-10-8-5-9" fill="none" stroke="#ffe3bd" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <g id="sour-cherry">
+      <path d="M0-33C17-44 47-31 45 4C42 58-43 59-46 6C-48-27-23-44 0-33Z" fill="url(#ruby)" stroke="#382122" stroke-width="2"/>
+      <path d="M-39 16Q17 49 37-21Q57 19 19 39Q-20 53-39 16" fill="url(#dots)"/>
+      <path d="M-34-4Q-31-17-20-21M-25-3L-23-8" fill="none" stroke="#ffe3bd" stroke-width="3" stroke-linecap="round"/>
+      <path d="M-10-26Q-1-20 9-27" fill="none" stroke="#662136" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <g id="aril">
+      <path d="M0-14Q-14-2-10 7Q0 15 10 5Q12-4 0-14Z" fill="url(#ruby)" stroke="#382122" stroke-width="2"/>
+      <path d="M-5-1L-4 3" fill="none" stroke="#ffe3bd" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <g id="aril-row">
+      <use href="#aril" transform="translate(-13 -32) rotate(-12) scale(0.9)"/>
+      <use href="#aril" transform="translate(5 -28) rotate(8) scale(0.9)"/>
+      <use href="#aril" transform="translate(18 -39) rotate(18) scale(0.9)"/>
+      <use href="#aril" transform="translate(-2 -45) rotate(10) scale(0.9)"/>
+    </g>
+    <g id="apple-body">
+      <path d="M0-61C55-96 106-28 62 47C35 91 23 62 0 68C-24 75-44 81-66 37C-102-33-57-92 0-61Z" fill="url(#red-fruit)" stroke="#382122" stroke-width="2"/>
+      <path d="M-65 30Q46 77 66-44C100 10 45 84 20 68Q5 64-14 70Q-43 83-65 30Z" fill="url(#dots)"/>
+      <path d="M-58-13Q-56-39-36-46M-51-7L-49-20" fill="none" stroke="#ffe3bd" stroke-width="3" stroke-linecap="round"/>
+      <path d="M-15-57Q-5-47 15-57M0-53Q2-78 20-97" fill="none" stroke="#552f20" stroke-width="5" stroke-linecap="round"/>
+    </g>
+    <g id="pear-fruit">
+      <path d="M-21-59Q-6-94 18-68C29-57 22-33 42-16C100 32 59 83-3 79C-61 80-87 34-48-9C-24-36-26-42-21-59Z" fill="url(#skin)" stroke="#382122" stroke-width="2"/>
+      <path d="M-54 44C-19 67 52 41 25-35Q100 43 34 71Q-24 96-54 44Z" fill="url(#dots)"/>
+      <path d="M-47 22Q-42 4-28-6M-16-32L-10-53" fill="none" stroke="#ffe3bd" stroke-width="3" stroke-linecap="round"/>
+      <path d="M1-72Q-1-87 13-101M-8 71L5 68" fill="none" stroke="#694326" stroke-width="6" stroke-linecap="round"/>
+    </g>
+    <g id="stone-fruit">
+      <path d="M4-62C74-91 112 39 5 78C-98 59-87-84 4-62Z" fill="url(#blush)" stroke="#382122" stroke-width="2"/>
+      <path d="M-62 7Q20 78 65-19Q74 37 5 76Q-54 57-62 7Z" fill="url(#dots)"/>
+      <path d="M0-60C40-36 14 17 4 65M-7-65L10-65" fill="none" stroke="#b64932" stroke-width="3.3" stroke-linecap="round"/>
+      <path d="M-51-19Q-43-42-26-42M-46-9L-43-18M8-58Q26-53 28-28" fill="none" stroke="#ffe3bd" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <g id="cut-apricot">
+      <path d="M0-52C58-60 70 42 0 56C-66 49-64-54 0-52Z" fill="url(#gold)" stroke="#382122" stroke-width="2"/>
+      <path d="M-39 4Q-45-39-6-44M17 39Q40 30 39-4" fill="none" stroke="#fff0be" stroke-width="3" stroke-linecap="round"/>
+      <path d="M0-27Q37-8 5 33Q-29 17-16-17Z" fill="#8a4428" stroke="#382122" stroke-width="2"/>
+      <path d="M-9-12Q0-25 2-17L-6 14L5 3L6 19Q-8 22-9-12" fill="#e2974d"/>
+    </g>
+    <g id="fig-body">
+      <path d="M-5-70H7C8-11 60-19 55 18C54 78-54 79-55 22C-58-16-7-20-5-70Z" fill="url(#purple)" stroke="#382122" stroke-width="2"/>
+      <path d="M-3-44Q-7-13-30 6Q-46 30-19 49M0-35Q33 41 2 50" fill="none" stroke="#f3ab8b" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M-51 26Q19 68 45-7Q76 45 5 58Q-45 54-51 26Z" fill="url(#dots)"/>
+    </g>
+    <g id="mango-cube">
+      <path d="M0 0L28 1L32 29L4 33L-3 25Z" fill="#ffba2f" stroke="#382122" stroke-width="2"/>
+      <path d="M0 0L5 23L32 22V30L4 33L-3 25Z" fill="#d16421"/>
+      <path d="M3 16L3 4H21" fill="none" stroke="#fff0be" stroke-width="2.2" stroke-linecap="round"/>
+    </g>
+    <g id="pine-blade">
+      <path d="M0 0Q-26-35 2-87Q0-73 7-55Q18-15 0 0Z" fill="#477a40" stroke="#382122" stroke-width="2"/>
+      <path d="M0-6L-1-63" fill="none" stroke="#bcca70" stroke-width="2" stroke-linecap="round"/>
+    </g>
+    <g id="pine-diamond">
+      <path d="M0-12L15 0L0 12L-15 0Z" fill="#eda83b" stroke="#814625" stroke-width="1.8"/>
+      <path d="M-12 0L0-10L10-3L0-4L1 3Z" fill="#ffda7c"/>
+      <path d="M-7 0L0 8L10 0L0 3Z" fill="#833f1d"/>
+    </g>
+    <g id="passion-seed">
+      <path d="M0-8Q10-6 7 3Q4 10-4 9Q-14 3 0-8Z" fill="#ffc84b" stroke="#bf671f" stroke-width="1.2"/>
+      <path d="M-4 0Q0-9 4 0Q-2 10-4 0Z" fill="#382122"/>
+      <circle cx="1" cy="-2" r="1.4" fill="#fff0be"/>
+    </g>
+    <radialGradient id="husk" cx=".28" cy=".27" r=".8"><stop stop-color="#c4814d"/><stop offset=".6" stop-color="#924723"/><stop offset="1" stop-color="#4b2d26"/></radialGradient>
+    <g id="palm">
+      <path d="M0 0Q20-70 118-67Q85-60 66-34L69-48L46-23L51-38L25-15L29-27Z" fill="#284e35" stroke="#172d23" stroke-width="2"/>
+      <path d="M0 1Q36-53 103-64" fill="none" stroke="#b6c66b" stroke-width="2.4" stroke-linecap="round"/>
+    </g>
+    <g id="plantain">
+      <path d="M-80-64L-62-66L-51-37C-2 29 31 9 84-17L95-14L90 0C24 84-66 52-73-31Z" fill="#f4be31" stroke="#382122" stroke-width="2"/>
+      <path d="M-69-27Q-22 98 88-4Q72 31 13 43Q-53 49-69-27Z" fill="#d57924"/>
+      <path d="M-51-34Q-3 24 65-1Q-9 40-51-34Z" fill="#ffeb84"/>
+      <path d="M-79-63L-63-66L-56-49L-73-47M83-15L95-14L89-2Z" fill="#453427"/>
+      <path d="M-62-29Q-35 38 39 22" fill="none" stroke="#c1702f" stroke-width="1.9" stroke-linecap="round"/>
+      <path d="M-52 8Q18 48 82-6Q16 85-52 8Z" fill="url(#dots)"/>
+    </g>
+    <g id="kiwi-ray">
+      <path d="M0-13L-3-47M0-15L2-40" fill="none" stroke="#d5dd72" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M0-24Q-7-34 0-34Q5-34 0-24" fill="#382122"/>
+    </g>
+    <g id="melon-wedge">
+      <path d="M0-85L102 25Q17 127-102 25Z" fill="#3e7940" stroke="#382122" stroke-width="2"/>
+      <path d="M0-85L95 17Q4 111-95 17Z" fill="#e7edb7"/>
+      <path d="M0-85L88 8Q2 97-88 8Z" fill="url(#red-fruit)"/>
+      <path d="M-86 7Q-21 49 75-6L87 7Q0 93-86 7Z" fill="url(#dots)"/>
+      <g transform="rotate(-34 0 -85)"><path d="M0 9q-7 13 0 14q7-1 0-14" fill="#382122"/></g>
+      <g transform="rotate(-18 0 -85)"><path d="M0 10q-7 13 0 14q7-1 0-14" fill="#382122"/></g>
+      <g transform="rotate(0 0 -85)"><path d="M0 14q-7 13 0 14q7-1 0-14" fill="#382122"/></g>
+      <g transform="rotate(18 0 -85)"><path d="M0 11q-7 13 0 14q7-1 0-14" fill="#382122"/></g>
+      <g transform="rotate(34 0 -85)"><path d="M0 9q-7 13 0 14q7-1 0-14" fill="#382122"/></g>
+      <g transform="rotate(-20 0 -85)"><path d="M0 -26q-7 13 0 14q7-1 0-14" fill="#382122"/></g>
+      <g transform="rotate(11 0 -85)"><path d="M0 -16q-7 13 0 14q7-1 0-14" fill="#382122"/></g>
+    </g>
+    <g id="lemon-fruit">
+      <path d="M-52-39Q-31-68 5-57Q60-42 63 18L72 34Q70 46 58 44C32 48 14 74-31 45Q-61 24-62-21L-71-37Q-68-49-52-39Z" fill="#ffd249" stroke="#382122" stroke-width="2"/>
+      <path d="M-57 2Q16 72 49-21Q62-11 65 24L70 37Q-26 94-57 2Z" fill="url(#dots)"/>
+      <path d="M-45-19Q-20-47 1-43M-35-14L-28-19" fill="none" stroke="#ffe3bd" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <g id="rose-petal">
+      <path d="M-29 0C-84-30-45-84-12-72Q50-93 55-22Q14-45-29 0Z" fill="url(#ruby)" stroke="#382122" stroke-width="2"/>
+      <path d="M-44-11Q-16-77 49-33Q3-47-29-1Z" fill="url(#dots)"/>
+      <path d="M-40-48Q-36-63-14-62Q12-74 29-59" fill="none" stroke="#ffafa0" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <g id="hibiscus-petal">
+      <path d="M0 5C-40-16-49-69-22-75Q-11-97 15-82Q50-82 36-32Q27-13 0 5Z" fill="url(#red-fruit)" stroke="#382122" stroke-width="2"/>
+      <path d="M0 0L-25-49L-12-35L-4-71L0-39L17-59L12-27L31-45Z" fill="url(#dots)"/>
+      <path d="M-27-55Q-21-76 6-74M-2-29L-8-58M7-23L16-44" fill="none" stroke="#ffaf7a" stroke-width="2.4" stroke-linecap="round"/>
+    </g>
+    <g id="hazel">
+      <path d="M0-51Q8-40 23-38Q62-18 36 25Q23 50-16 40C-50 37-54-29-19-40Z" fill="url(#husk)" stroke="#382122" stroke-width="2"/>
+      <path d="M-37 23Q0-3 36 19Q20 57-22 39Z" fill="#edae63" stroke="#382122" stroke-width="2"/>
+      <path d="M-37 23Q0-3 36 19Q20 57-22 39Z" fill="url(#hatch)"/>
+      <path d="M-8-37Q-32-14-26 13M-4-35Q-18-14-14 3M5-29L8 4M20-29Q33-13 24 6" fill="none" stroke="#edb276" stroke-width="2.5" stroke-linecap="round"/>
+    </g>
+    <g id="almond-nut">
+      <path d="M-2-62C29-22 50 53 4 57C-53 53-25-33-2-62Z" fill="url(#husk)" stroke="#382122" stroke-width="2"/>
+      <path d="M-8-47Q-44 97 24 17Q21 61-4 55Q-43 50-8-47Z" fill="url(#dots)"/>
+      <path d="M-15 28Q-23 13-7-32M-7 32Q-16 12-4-11M-3-39L7-12M13-8Q24 35 6 45M1-9L5 27" fill="none" stroke="#efac61" stroke-width="2.4" stroke-linecap="round"/>
+    </g>
+    <g id="pistachio-nut">
+      <path d="M0-50Q44-51 36 14Q22 76-20 41Q-53 10-28-30Z" fill="#fff0be" stroke="#382122" stroke-width="2"/>
+      <path d="M-3-46C-28-22-18 36 0 41Q38-5-3-46Z" fill="#6f3a34" stroke="#382122" stroke-width="2"/>
+      <path d="M-4-40Q10-33 10-9L4-12L0 22Q-24-9-4-40Z" fill="url(#skin)"/>
+      <path d="M3 47Q47 11 14-41Q59 7 3 47Z" fill="url(#hatch)"/>
+      <path d="M-25 16L-30-3M20 21L25 3" fill="none" stroke="#af7447" stroke-width="2" stroke-linecap="round"/>
+    </g>
+    <g id="toffee">
+      <path d="M-44-25L14-42L47-24L43 24L-16 42L-46 17Z" fill="url(#amber)" stroke="#382122" stroke-width="2"/>
+      <path d="M-44-25L-12-5L46-23L16-42Z" fill="#faaf51" stroke="#382122" stroke-width="2"/>
+      <path d="M-14-4L-44-23L-45 17L-16 40Z" fill="#b75026" stroke="#382122" stroke-width="2"/>
+      <path d="M-14 33L42-14L42 23L-14 39Z" fill="url(#dots)"/>
+      <path d="M-35-24L-14-12L33-24M-7 5L-9 25" fill="none" stroke="#ffe3bd" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <g id="pod">
+      <path d="M-2-95Q11-104 7-78Q-4 72 26 86L23 92Q-16 88-2-95Z" fill="#522717" stroke="#382122" stroke-width="2"/>
+      <path d="M3-84Q-6 44 14 71" fill="none" stroke="#b97c41" stroke-width="2" stroke-linecap="round"/>
+    </g>
+    <g id="quill">
+      <path d="M-21-83Q-6-100 23-80L22 77Q2 105-22 81Z" fill="url(#husk)" stroke="#382122" stroke-width="2"/>
+      <path d="M-20-81Q-12-97 15-83L8 81L-20 82Z" fill="url(#hatch)"/>
+      <path d="M-13-68L-14 67M0-12L1-72M10 56L13-52" fill="none" stroke="#e7a36a" stroke-width="2" stroke-linecap="round"/>
+      <path d="M-22 80C-19 65 23 62 22 80Q14 101-22 80Z" fill="#7a381d" stroke="#382122" stroke-width="2"/>
+      <path d="M-15 84C-26 68 20 67 16 80C13 90-14 81-7 78L4 76" fill="none" stroke="#efa261" stroke-width="3" stroke-linecap="round"/>
+    </g>
+  </defs>
+  <g id="strawberry">
+    <use href="#shade"/>
+    <use href="#leaf" transform="translate(124 130) rotate(-35) scale(1.05)"/>
+    <use href="#leaf" transform="translate(125 112) rotate(37) scale(0.9)"/>
+    <use href="#strawberry-fruit" transform="translate(152 123) rotate(24) scale(1.32)"/>
+    <use href="#strawberry-fruit" transform="translate(76 161) rotate(-39) scale(0.94)"/>
+    <use href="#flower" transform="translate(74 83) rotate(-8) scale(0.75)"/>
+  </g>
+  <g id="raspberry">
+    <use href="#shade"/>
+    <use href="#fresh-leaves"/>
+    <use href="#rasp" transform="translate(146 125) rotate(24) scale(1.31)"/>
+    <use href="#rasp" transform="translate(74 160) rotate(-41) scale(0.98)"/>
+    <use href="#flower" transform="translate(180 186) rotate(19) scale(0.66)"/>
+  </g>
+  <g id="blackberry">
+    <use href="#shade"/>
+    <use href="#leaf" transform="translate(100 135) rotate(-39)"/>
+    <use href="#leaf" transform="translate(109 120) rotate(23) scale(1.04)"/>
+    <use href="#leaf" transform="translate(155 122) rotate(39) scale(0.8)"/>
+    <use href="#bramble" transform="translate(87 121) rotate(-15) scale(1.1 1.4)"/>
+    <use href="#bramble" transform="translate(155 157) rotate(58)"/>
+    <use href="#flower" transform="translate(158 77) rotate(20) scale(0.76)"/>
+  </g>
+  <g id="currant">
+    <use href="#shade"/>
+    <use href="#leaf" transform="translate(137 63) rotate(-74) scale(0.98)"/>
+    <use href="#leaf" transform="translate(134 58) rotate(66) scale(0.85)"/>
+    <use href="#leaf" transform="translate(146 69) rotate(105) scale(0.63)"/>
+    <path d="M152 20Q113 57 150 102L166 183M134 47Q78 87 90 186M85 97L56 120M139 87L126 150" fill="none" stroke="#564822" stroke-width="4" stroke-linecap="round"/>
+    <use href="#currant-fruit" transform="translate(93 83) rotate(60) scale(1.18)"/>
+    <use href="#currant-fruit" transform="translate(128 80) scale(1.18)"/>
+    <use href="#currant-fruit" transform="translate(68 106) rotate(65) scale(1.18)"/>
+    <use href="#currant-fruit" transform="translate(104 113) rotate(24) scale(1.18)"/>
+    <use href="#currant-fruit" transform="translate(145 110) rotate(-12) scale(1.18)"/>
+    <use href="#currant-fruit" transform="translate(51 137) rotate(53) scale(1.18)"/>
+    <use href="#currant-fruit" transform="translate(79 132) rotate(22) scale(1.18)"/>
+    <use href="#currant-fruit" transform="translate(130 140) scale(1.18)"/>
+    <use href="#currant-fruit" transform="translate(165 133) rotate(-44) scale(1.18)"/>
+    <use href="#currant-fruit" transform="translate(92 160) rotate(-19) scale(1.18)"/>
+    <use href="#currant-fruit" transform="translate(151 161) rotate(42) scale(1.18)"/>
+    <use href="#currant-fruit" transform="translate(172 186) rotate(-14) scale(1.18)"/>
+    <use href="#currant-fruit" transform="translate(78 191) rotate(21) scale(1.18)"/>
+  </g>
+  <g id="cherries">
+    <use href="#shade"/>
+    <use href="#leaf" transform="translate(133 38) rotate(116) scale(0.87)"/>
+    <use href="#leaf" transform="translate(131 36) rotate(-119) scale(0.81)"/>
+    <use href="#sour-cherry" transform="translate(163 148) rotate(-12) scale(1.17)"/>
+    <use href="#sour-cherry" transform="translate(80 161) rotate(12) scale(1.12)"/>
+    <path d="M85 132Q83 81 139 25M132 34Q118 73 157 119" fill="none" stroke="#483719" stroke-width="5" stroke-linecap="round"/>
+    <path d="M86 125Q84 80 140 25M134 35Q120 73 157 119" fill="none" stroke="#879640" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <g id="pomegranate">
+    <use href="#shade"/>
+    <use href="#leaf" transform="translate(147 114) rotate(37)"/>
+    <use href="#leaf" transform="translate(155 99) rotate(78) scale(0.64)"/>
+    <path d="M63 63L45 42L66 48L70 30L81 48L99 41L91 61C177 48 183 197 84 193C6 191 1 80 63 63Z" fill="url(#red-fruit)" stroke="#382122" stroke-width="2"/>
+    <path d="M26 112Q76 154 123 75L112 182Q26 206 26 112" fill="url(#dots)"/>
+    <path d="M39 99Q43 82 57 77" fill="none" stroke="#ffe3bd" stroke-width="3" stroke-linecap="round"/>
+    <path d="M81 148A63 63 0 1 1 207 148A63 63 0 1 1 81 148" fill="#fff0be" stroke="#932438" stroke-width="7"/>
+    <use href="#aril-row" transform="translate(144 148)"/>
+    <use href="#aril-row" transform="translate(144 148) rotate(72)"/>
+    <use href="#aril-row" transform="translate(144 148) rotate(144)"/>
+    <use href="#aril-row" transform="translate(144 148) rotate(216)"/>
+    <use href="#aril-row" transform="translate(144 148) rotate(288)"/>
+    <circle cx="144" cy="148" r="7" fill="#eca678"/>
+  </g>
+  <g id="apple">
+    <use href="#shade"/>
+    <use href="#leaf" transform="translate(126 65) rotate(58) scale(0.81)"/>
+    <use href="#apple-body" transform="translate(113 132) rotate(6) scale(1.03)"/>
+    <use href="#flower" transform="translate(181 178) rotate(-11) scale(0.83)"/>
+  </g>
+  <g id="pear">
+    <use href="#shade"/>
+    <use href="#leaf" transform="translate(119 46) rotate(-111) scale(0.92)"/>
+    <use href="#pear-fruit" transform="translate(119 126) rotate(11)"/>
+    <use href="#flower" transform="translate(172 169) rotate(-12) scale(0.93)"/>
+  </g>
+  <g id="peach">
+    <use href="#shade"/>
+    <use href="#leaf" transform="translate(116 84) rotate(66) scale(0.95)"/>
+    <use href="#leaf" transform="translate(108 96) rotate(-46) scale(0.94)"/>
+    <use href="#stone-fruit" transform="translate(115 130) rotate(12) scale(1.09)"/>
+  </g>
+  <g id="apricot">
+    <use href="#shade"/>
+    <use href="#fresh-leaves"/>
+    <use href="#stone-fruit" transform="translate(90 127) rotate(-18) scale(0.92)"/>
+    <use href="#cut-apricot" transform="translate(159 150) rotate(29) scale(1.07)"/>
+  </g>
+  <g id="grapes">
+    <use href="#shade"/>
+    <use href="#leaf" transform="translate(126 49) rotate(-108) scale(0.88)"/>
+    <use href="#leaf" transform="translate(130 53) rotate(117) scale(0.85)"/>
+    <path d="M148 20Q113 42 113 99M125 49C151 29 177 75 153 77C134 78 146 55 154 67" fill="none" stroke="#3b3d21" stroke-width="4" stroke-linecap="round"/>
+    <use href="#grape" transform="translate(86 84) scale(1.24)"/>
+    <use href="#grape" transform="translate(124 73) scale(1.24)"/>
+    <use href="#grape" transform="translate(164 80) scale(1.24)"/>
+    <use href="#grape" transform="translate(63 112) scale(1.24)"/>
+    <use href="#grape" transform="translate(99 113) scale(1.24)"/>
+    <use href="#grape" transform="translate(138 111) scale(1.24)"/>
+    <use href="#grape" transform="translate(174 115) scale(1.24)"/>
+    <use href="#grape" transform="translate(111 185) scale(1.24)"/>
+    <use href="#grape" transform="translate(135 156) scale(1.24)"/>
+    <use href="#grape" transform="translate(94 151) scale(1.24)"/>
+    <use href="#grape" transform="translate(157 139) scale(1.24)"/>
+    <use href="#grape" transform="translate(114 139) scale(1.24)"/>
+    <use href="#grape" transform="translate(121 100) scale(1.24)"/>
+    <use href="#grape" transform="translate(84 123) scale(1.24)"/>
+  </g>
+  <g id="fig">
+    <use href="#shade"/>
+    <use href="#leaf" transform="translate(121 118) rotate(-19)"/>
+    <use href="#leaf" transform="translate(125 110) rotate(45)"/>
+    <use href="#fig-body" transform="translate(92 132) rotate(-20) scale(1.2)"/>
+    <use href="#fig-body" transform="translate(159 151) rotate(23)"/>
+    <g transform="translate(159 151) rotate(23)"><path d="M0-41C9-6 53-5 45 24C30 67-51 46-45 15Q-45 6 0-41Z" fill="url(#ruby)" stroke="#ffdea4" stroke-width="7"/><path d="M0-33Q3 14 28 29L7 18L4 39L-5 9L-23 27Z" fill="#ffc279"/><path d="M-31 12v4M-19 4v4M-11-6v3M-34 25v3M-16 31v4M19 30v5M32 13v4M15 5v4M8-14v5M30 26v2" fill="none" stroke="#fff0be" stroke-width="3" stroke-linecap="round"/></g>
+  </g>
+  <g id="mango">
+    <use href="#shade"/>
+    <use href="#leaf" transform="translate(104 100) rotate(55) scale(1.08)"/>
+    <use href="#leaf" transform="translate(117 97) rotate(81) scale(0.8)"/>
+    <path d="M33 106C52 27 162 47 150 122Q136 190 44 175Q19 178 31 152Z" fill="url(#blush)" stroke="#382122" stroke-width="2"/>
+    <path d="M34 115Q58 176 129 99L127 160L39 173Z" fill="url(#dots)"/>
+    <path d="M44 109Q50 81 72 76" fill="none" stroke="#ffe3bd" stroke-width="3" stroke-linecap="round"/>
+    <g transform="translate(145 143) rotate(-23)"><path d="M-65 0C-66-72 70-76 68 0Q48 81-27 53Q-66 37-65 0Z" fill="#7c962d" stroke="#382122" stroke-width="2"/><use href="#mango-cube" transform="translate(-40 -45) rotate(-6) scale(0.9)"/><use href="#mango-cube" transform="translate(-12 -47) scale(1.04)"/><use href="#mango-cube" transform="translate(20 -44) rotate(8) scale(0.95)"/><use href="#mango-cube" transform="translate(-57 -19) rotate(-7)"/><use href="#mango-cube" transform="translate(-26 -18) rotate(-3) scale(1.05)"/><use href="#mango-cube" transform="translate(6 -17) scale(1.01)"/><use href="#mango-cube" transform="translate(37 -12) rotate(12) scale(0.84)"/><use href="#mango-cube" transform="translate(-37 13) rotate(-8) scale(0.9)"/><use href="#mango-cube" transform="translate(-11 11) scale(1.07)"/><use href="#mango-cube" transform="translate(22 15) rotate(12) scale(0.82)"/></g>
+  </g>
+  <g id="pineapple">
+    <use href="#shade"/>
+    <g transform="rotate(13 120 114)"><use href="#pine-blade" transform="translate(112 92) rotate(-6)"/><use href="#pine-blade" transform="translate(112 92) rotate(-37) scale(0.96)"/><use href="#pine-blade" transform="translate(112 92) rotate(24) scale(0.89)"/><use href="#pine-blade" transform="translate(112 92) rotate(54) scale(0.75)"/><use href="#pine-blade" transform="translate(112 92) rotate(-69) scale(0.63)"/><use href="#pine-blade" transform="translate(112 92) rotate(-16) scale(0.74)"/><path d="M112 73Q175 77 165 166Q158 222 80 202Q45 194 59 122Q66 76 112 73Z" fill="url(#amber)" stroke="#382122" stroke-width="2"/><use href="#pine-diamond" transform="translate(112.0 90)"/><use href="#pine-diamond" transform="translate(98.0 102)"/><use href="#pine-diamond" transform="translate(126.0 102)"/><use href="#pine-diamond" transform="translate(84.0 114)"/><use href="#pine-diamond" transform="translate(112.0 114)"/><use href="#pine-diamond" transform="translate(140.0 114)"/><use href="#pine-diamond" transform="translate(98.0 126)"/><use href="#pine-diamond" transform="translate(126.0 126)"/><use href="#pine-diamond" transform="translate(84.0 138)"/><use href="#pine-diamond" transform="translate(112.0 138)"/><use href="#pine-diamond" transform="translate(140.0 138)"/><use href="#pine-diamond" transform="translate(98.0 150)"/><use href="#pine-diamond" transform="translate(126.0 150)"/><use href="#pine-diamond" transform="translate(84.0 162)"/><use href="#pine-diamond" transform="translate(112.0 162)"/><use href="#pine-diamond" transform="translate(140.0 162)"/><use href="#pine-diamond" transform="translate(98.0 174)"/><use href="#pine-diamond" transform="translate(126.0 174)"/><use href="#pine-diamond" transform="translate(84.0 186)"/><use href="#pine-diamond" transform="translate(112.0 186)"/><use href="#pine-diamond" transform="translate(140.0 186)"/><use href="#pine-diamond" transform="translate(98.0 198)"/><use href="#pine-diamond" transform="translate(126.0 198)"/><path d="M66 183Q144 201 156 103Q193 229 66 194Z" fill="url(#dots)"/></g>
+  </g>
+  <g id="passion">
+    <use href="#shade"/>
+    <use href="#leaf" transform="translate(109 86) rotate(40) scale(0.75)"/>
+    <use href="#leaf" transform="translate(125 115) rotate(66) scale(0.91)"/>
+    <path d="M29 117A64 61 0 1 1 157 117A64 61 0 1 1 29 117" fill="url(#purple)" stroke="#382122" stroke-width="2"/>
+    <path d="M44 101Q52 77 77 72" fill="none" stroke="#ffe3bd" stroke-width="3" stroke-linecap="round"/>
+    <path d="M31 122Q68 163 134 87L124 156Q47 205 31 122" fill="url(#dots)"/>
+    <path d="M88 144A61 62 0 1 1 210 144A61 62 0 1 1 88 144" fill="#fff0be" stroke="#612347" stroke-width="9"/>
+    <circle cx="149" cy="144" r="46" fill="#ed8727"/>
+    <g transform="rotate(0 149 144)"><use href="#passion-seed" transform="translate(149 109) scale(1.11)"/></g>
+    <g transform="rotate(27 149 144)"><use href="#passion-seed" transform="translate(149 109) rotate(25) scale(1.11)"/></g>
+    <g transform="rotate(55 149 144)"><use href="#passion-seed" transform="translate(149 109) rotate(50) scale(1.11)"/></g>
+    <g transform="rotate(83 149 144)"><use href="#passion-seed" transform="translate(149 109) rotate(75) scale(1.11)"/></g>
+    <g transform="rotate(110 149 144)"><use href="#passion-seed" transform="translate(149 109) rotate(100) scale(1.11)"/></g>
+    <g transform="rotate(138 149 144)"><use href="#passion-seed" transform="translate(149 109) rotate(125) scale(1.11)"/></g>
+    <g transform="rotate(166 149 144)"><use href="#passion-seed" transform="translate(149 109) rotate(150) scale(1.11)"/></g>
+    <g transform="rotate(193 149 144)"><use href="#passion-seed" transform="translate(149 109) rotate(175) scale(1.11)"/></g>
+    <g transform="rotate(221 149 144)"><use href="#passion-seed" transform="translate(149 109) rotate(200) scale(1.11)"/></g>
+    <g transform="rotate(249 149 144)"><use href="#passion-seed" transform="translate(149 109) rotate(225) scale(1.11)"/></g>
+    <g transform="rotate(276 149 144)"><use href="#passion-seed" transform="translate(149 109) rotate(250) scale(1.11)"/></g>
+    <g transform="rotate(304 149 144)"><use href="#passion-seed" transform="translate(149 109) rotate(275) scale(1.11)"/></g>
+    <g transform="rotate(332 149 144)"><use href="#passion-seed" transform="translate(149 109) rotate(300) scale(1.11)"/></g>
+    <g transform="rotate(0 149 144)"><use href="#passion-seed" transform="translate(149 126)"/></g>
+    <g transform="rotate(60 149 144)"><use href="#passion-seed" transform="translate(149 126) rotate(25)"/></g>
+    <g transform="rotate(120 149 144)"><use href="#passion-seed" transform="translate(149 126) rotate(50)"/></g>
+    <g transform="rotate(180 149 144)"><use href="#passion-seed" transform="translate(149 126) rotate(75)"/></g>
+    <g transform="rotate(240 149 144)"><use href="#passion-seed" transform="translate(149 126) rotate(100)"/></g>
+    <g transform="rotate(300 149 144)"><use href="#passion-seed" transform="translate(149 126) rotate(125)"/></g>
+    <g transform="rotate(0 149 144)"><use href="#passion-seed" transform="translate(149 144) scale(1.2)"/></g>
+    <use href="#flower" transform="translate(187 72) rotate(5) scale(0.65)"/>
+  </g>
+  <g id="coconut">
+    <use href="#shade"/>
+    <use href="#palm" transform="translate(98 107) rotate(-12)"/>
+    <use href="#palm" transform="translate(111 119) rotate(15) scale(0.92)"/>
+    <use href="#palm" transform="translate(121 90) rotate(-1) scale(-.81 .92)"/>
+    <path d="M29 125Q34 51 115 73Q185 112 120 182Q34 219 29 125" fill="url(#husk)" stroke="#382122" stroke-width="2"/>
+    <path d="M44 123Q48 86 83 80M42 146Q74 166 113 89M48 161Q93 190 129 112" fill="none" stroke="#db9d6d" stroke-width="2" stroke-linecap="round"/>
+    <path d="M32 130Q89 183 122 90L123 173Q45 212 32 130" fill="url(#hatch)"/>
+    <circle cx="59" cy="115" r="8" fill="#382122"/>
+    <circle cx="76" cy="104" r="6" fill="#382122"/>
+    <circle cx="78" cy="123" r="7" fill="#382122"/>
+    <g transform="translate(147 146) rotate(-28)"><path d="M-68-5A68 61 0 1 1 68-5Q66 65 0 67Q-64 61-68-5Z" fill="url(#husk)" stroke="#382122" stroke-width="2"/><path d="M-61-4A61 53 0 1 1 61-4A61 53 0 1 1-61-4" fill="#fff4d8" stroke="#382122" stroke-width="2"/><path d="M-41-4A41 32 0 1 1 41-4A41 32 0 1 1-41-4" fill="#e6ccb4" stroke="#b48870" stroke-width="2"/><path d="M-39-5Q7-47 40 4Q27-44-13-33Q-37-27-39-5Z" fill="url(#hatch)"/></g>
+  </g>
+  <g id="banana">
+    <use href="#shade"/>
+    <use href="#leaf" transform="translate(70 98) rotate(57) scale(1.26)"/>
+    <use href="#leaf" transform="translate(75 111) rotate(85) scale(1.18)"/>
+    <use href="#plantain" transform="translate(119 111) rotate(-6) scale(0.97)"/>
+    <use href="#plantain" transform="translate(110 137) rotate(-13) scale(1.02)"/>
+    <use href="#plantain" transform="translate(118 156) rotate(-18) scale(0.92)"/>
+  </g>
+  <g id="kiwi">
+    <use href="#shade"/>
+    <use href="#fresh-leaves"/>
+    <path d="M32 119C28 42 129 31 142 107C155 196 40 204 32 119Z" fill="url(#husk)" stroke="#382122" stroke-width="2"/>
+    <path d="M32 119C28 42 129 31 142 107C155 196 40 204 32 119Z" fill="url(#hatch)"/>
+    <path d="M42 112Q46 89 58 83" fill="none" stroke="#ffe3bd" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="72" cy="94" r="12" fill="#71391e"/>
+    <path d="M81 148A64 62 0 1 1 209 148A64 62 0 1 1 81 148" fill="#8bb037" stroke="#563b24" stroke-width="7"/>
+    <circle cx="145" cy="148" r="55" fill="#afc944"/>
+    <use href="#kiwi-ray" transform="translate(145 148)"/>
+    <use href="#kiwi-ray" transform="translate(145 148) rotate(15)"/>
+    <use href="#kiwi-ray" transform="translate(145 148) rotate(30)"/>
+    <use href="#kiwi-ray" transform="translate(145 148) rotate(45)"/>
+    <use href="#kiwi-ray" transform="translate(145 148) rotate(60)"/>
+    <use href="#kiwi-ray" transform="translate(145 148) rotate(75)"/>
+    <use href="#kiwi-ray" transform="translate(145 148) rotate(90)"/>
+    <use href="#kiwi-ray" transform="translate(145 148) rotate(105)"/>
+    <use href="#kiwi-ray" transform="translate(145 148) rotate(120)"/>
+    <use href="#kiwi-ray" transform="translate(145 148) rotate(135)"/>
+    <use href="#kiwi-ray" transform="translate(145 148) rotate(150)"/>
+    <use href="#kiwi-ray" transform="translate(145 148) rotate(165)"/>
+    <use href="#kiwi-ray" transform="translate(145 148) rotate(180)"/>
+    <use href="#kiwi-ray" transform="translate(145 148) rotate(195)"/>
+    <use href="#kiwi-ray" transform="translate(145 148) rotate(210)"/>
+    <use href="#kiwi-ray" transform="translate(145 148) rotate(225)"/>
+    <use href="#kiwi-ray" transform="translate(145 148) rotate(240)"/>
+    <use href="#kiwi-ray" transform="translate(145 148) rotate(255)"/>
+    <use href="#kiwi-ray" transform="translate(145 148) rotate(270)"/>
+    <use href="#kiwi-ray" transform="translate(145 148) rotate(285)"/>
+    <use href="#kiwi-ray" transform="translate(145 148) rotate(300)"/>
+    <use href="#kiwi-ray" transform="translate(145 148) rotate(315)"/>
+    <use href="#kiwi-ray" transform="translate(145 148) rotate(330)"/>
+    <use href="#kiwi-ray" transform="translate(145 148) rotate(345)"/>
+    <ellipse cx="145" cy="148" rx="15" ry="20" transform="rotate(20 145 148)" fill="#f3edbe"/>
+  </g>
+  <g id="watermelon">
+    <use href="#shade"/>
+    <use href="#leaf" transform="translate(108 105) rotate(47) scale(1.07)"/>
+    <use href="#leaf" transform="translate(133 126) rotate(-67) scale(0.95)"/>
+    <use href="#melon-wedge" transform="translate(116 139) rotate(-10) scale(0.97)"/>
+  </g>
+  <g id="lemon">
+    <use href="#shade"/>
+    <use href="#leaf" transform="translate(102 88) rotate(49) scale(0.97)"/>
+    <use href="#leaf" transform="translate(116 84) rotate(86) scale(0.88)"/>
+    <use href="#lemon-fruit" transform="translate(96 135) rotate(-77) scale(1.05)"/>
+    <use href="#slice" transform="translate(159 154) rotate(9) scale(0.77)" color="#f2ba2b"/>
+    <use href="#flower" transform="translate(177 83) rotate(10) scale(0.63)"/>
+  </g>
+  <g id="lime">
+    <use href="#shade"/>
+    <use href="#leaf" transform="translate(118 109) rotate(-41) scale(0.97)"/>
+    <use href="#leaf" transform="translate(120 98) rotate(28) scale(0.76)"/>
+    <path d="M74 126A63 66 0 1 1 200 126A63 66 0 1 1 74 126" fill="url(#skin)" stroke="#382122" stroke-width="2"/>
+    <path d="M96 167Q181 165 188 85Q221 155 150 189Z" fill="url(#dots)"/>
+    <path d="M142 76Q158 76 166 86" fill="none" stroke="#ffe3bd" stroke-width="3" stroke-linecap="round"/>
+    <use href="#slice" transform="translate(90 147) rotate(-5) scale(0.86)" color="#93b737"/>
+  </g>
+  <g id="rose">
+    <use href="#shade"/>
+    <use href="#leaf" transform="translate(118 126) rotate(133) scale(1.08)"/>
+    <use href="#leaf" transform="translate(113 131) rotate(-132)"/>
+    <use href="#leaf" transform="translate(120 116) rotate(54) scale(1.1)"/>
+    <use href="#rose-petal" transform="translate(114 116) rotate(15)"/>
+    <use href="#rose-petal" transform="translate(114 116) rotate(130)"/>
+    <use href="#rose-petal" transform="translate(114 116) rotate(250)"/>
+    <use href="#rose-petal" transform="translate(114 116) scale(0.93)"/>
+    <use href="#rose-petal" transform="translate(114 116) rotate(100) scale(0.83)"/>
+    <use href="#rose-petal" transform="translate(114 116) rotate(222) scale(0.71)"/>
+    <use href="#rose-petal" transform="translate(114 116) rotate(345) scale(0.66)"/>
+    <use href="#rose-petal" transform="translate(114 116) rotate(110) scale(0.56)"/>
+    <use href="#rose-petal" transform="translate(114 116) rotate(230) scale(0.47)"/>
+    <use href="#rose-petal" transform="translate(114 116) rotate(350) scale(0.38)"/>
+    <use href="#rose-petal" transform="translate(114 116) rotate(100) scale(0.29)"/>
+    <use href="#rose-petal" transform="translate(114 116) rotate(242) scale(0.21)"/>
+    <circle cx="114" cy="116" r="11" fill="#842335"/>
+  </g>
+  <g id="hibiscus">
+    <use href="#shade"/>
+    <use href="#leaf" transform="translate(114 115) rotate(142)"/>
+    <use href="#leaf" transform="translate(115 120) rotate(-44) scale(1.21)"/>
+    <use href="#hibiscus-petal" transform="translate(121 121) rotate(8)"/>
+    <use href="#hibiscus-petal" transform="translate(121 121) rotate(80)"/>
+    <use href="#hibiscus-petal" transform="translate(121 121) rotate(152)"/>
+    <use href="#hibiscus-petal" transform="translate(121 121) rotate(224)"/>
+    <use href="#hibiscus-petal" transform="translate(121 121) rotate(296)"/>
+    <circle cx="121" cy="121" r="22" fill="#972033"/>
+    <path d="M120 122Q136 91 169 73" fill="none" stroke="#ffc441" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="166" cy="74" r="4" fill="#ffe368"/>
+    <circle cx="153" cy="73" r="4" fill="#ffe368"/>
+    <circle cx="163" cy="65" r="4" fill="#ffe368"/>
+    <circle cx="175" cy="69" r="4" fill="#ffe368"/>
+    <circle cx="176" cy="79" r="4" fill="#ffe368"/>
+    <circle cx="162" cy="83" r="4" fill="#ffe368"/>
+    <circle cx="152" cy="85" r="4" fill="#ffe368"/>
+  </g>
+  <g id="lavender">
+    <use href="#shade"/>
+    <use href="#leaf" transform="translate(121 190) rotate(57) scale(0.95)"/>
+    <use href="#leaf" transform="translate(119 176) rotate(-62) scale(0.84)"/>
+    <use href="#lavender-sprig" transform="translate(132 202) rotate(-35) scale(1.13)"/>
+    <use href="#lavender-sprig" transform="translate(130 202) rotate(-18) scale(1.3)"/>
+    <use href="#lavender-sprig" transform="translate(110 202) rotate(31) scale(1.21)"/>
+    <use href="#lavender-sprig" transform="translate(117 202) rotate(13) scale(1.32)"/>
+    <use href="#lavender-sprig" transform="translate(120 202) rotate(-3) scale(1.14)"/>
+    <path d="M107 163L137 152M104 156L135 163M109 165L133 161" fill="none" stroke="#bf843d" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <g id="nuts">
+    <use href="#shade"/>
+    <use href="#fresh-leaves"/>
+    <use href="#hazel" transform="translate(108 101) rotate(-22) scale(1.1)"/>
+    <use href="#hazel" transform="translate(162 158) rotate(34) scale(1.07)"/>
+    <use href="#hazel" transform="translate(78 163) rotate(-67) scale(0.98)"/>
+  </g>
+  <g id="almond">
+    <use href="#shade"/>
+    <use href="#leaf" transform="translate(113 127) rotate(33)"/>
+    <use href="#leaf" transform="translate(130 131) rotate(-47) scale(1.02)"/>
+    <use href="#almond-nut" transform="translate(141 123) rotate(30) scale(1.22)"/>
+    <use href="#almond-nut" transform="translate(82 144) rotate(-29) scale(1.09)"/>
+    <use href="#almond-nut" transform="translate(145 181) rotate(70) scale(0.92)"/>
+    <use href="#flower" transform="translate(74 63) scale(0.79)"/>
+  </g>
+  <g id="pistachio">
+    <use href="#shade"/>
+    <use href="#fresh-leaves"/>
+    <use href="#pistachio-nut" transform="translate(150 114) rotate(30) scale(1.27)"/>
+    <use href="#pistachio-nut" transform="translate(82 149) rotate(-24) scale(1.18)"/>
+    <use href="#pistachio-nut" transform="translate(151 179) rotate(73) scale(0.88)"/>
+  </g>
+  <g id="caramel">
+    <use href="#shade"/>
+    <use href="#leaf" transform="translate(129 99) rotate(59) scale(0.84)"/>
+    <use href="#toffee" transform="translate(117 95) rotate(-7) scale(1.25)"/>
+    <use href="#toffee" transform="translate(83 160) rotate(14)"/>
+    <use href="#toffee" transform="translate(162 163) rotate(-7)"/>
+    <use href="#bean" transform="translate(47 100) rotate(-18) scale(0.72)"/>
+  </g>
+  <g id="honey">
+    <use href="#shade"/>
+    <use href="#leaf" transform="translate(105 131) rotate(-43) scale(0.97)"/>
+    <use href="#leaf" transform="translate(138 138) rotate(53) scale(0.9)"/>
+    <path d="M68 97L70 78H162L165 99Q189 109 186 130V186Q185 206 165 206H70Q46 205 46 184V131Q43 107 68 97Z" fill="url(#amber)" stroke="#382122" stroke-width="2"/>
+    <path d="M51 165Q138 229 183 120V196L161 204H72Z" fill="url(#dots)"/>
+    <path d="M59 83Q58 76 63 76H168Q177 79 174 95H59Z" fill="#f1c47b" stroke="#382122" stroke-width="2"/>
+    <path d="M81 122L113 106L146 124V164L113 181L81 163Z" fill="#ffeeb1" stroke="#382122" stroke-width="2"/>
+    <use href="#flower" transform="translate(114 143) scale(0.61)"/>
+    <path d="M58 139Q56 120 67 114M58 154L58 164" fill="none" stroke="#ffe3bd" stroke-width="3" stroke-linecap="round"/>
+    <path d="M121 55Q113 100 116 100" fill="none" stroke="#ffb419" stroke-width="5" stroke-linecap="round"/>
+    <g transform="translate(121 52) rotate(-17)"><path d="M6 0H93" fill="none" stroke="#382122" stroke-width="13" stroke-linecap="round"/><path d="M6 0H93" fill="none" stroke="#e4a568" stroke-width="9" stroke-linecap="round"/><rect x="-29" y="-13" width="12" height="26" rx="6" fill="#eea238" stroke="#57331a" stroke-width="2.5"/><rect x="-18" y="-19" width="12" height="38" rx="6" fill="#eea238" stroke="#57331a" stroke-width="2.5"/><rect x="-6" y="-21" width="12" height="42" rx="6" fill="#eea238" stroke="#57331a" stroke-width="2.5"/><rect x="6" y="-19" width="12" height="38" rx="6" fill="#eea238" stroke="#57331a" stroke-width="2.5"/><rect x="17" y="-13" width="12" height="26" rx="6" fill="#eea238" stroke="#57331a" stroke-width="2.5"/></g>
+  </g>
+  <g id="vanilla">
+    <use href="#shade"/>
+    <use href="#leaf" transform="translate(94 147) rotate(-19)"/>
+    <use href="#leaf" transform="translate(125 149) rotate(47) scale(1.04)"/>
+    <use href="#pod" transform="translate(114 114) rotate(43) scale(1.2 1.14)"/>
+    <use href="#pod" transform="translate(121 123) rotate(26) scale(1.1)"/>
+    <use href="#pod" transform="translate(128 129) rotate(61) scale(1.02)"/>
+    <use href="#flower" transform="translate(78 111) rotate(-24) scale(1.43)"/>
+    <use href="#flower" transform="translate(148 154) rotate(10) scale(1.22)"/>
+    <circle cx="149" cy="154" r="9" fill="#da8422"/>
+  </g>
+  <g id="cinnamon">
+    <use href="#shade"/>
+    <use href="#leaf" transform="translate(108 105) rotate(-42) scale(0.84)"/>
+    <use href="#leaf" transform="translate(132 136) rotate(51) scale(0.93)"/>
+    <use href="#quill" transform="translate(103 117) rotate(19)"/>
+    <use href="#quill" transform="translate(136 117) rotate(32) scale(1.1)"/>
+    <use href="#quill" transform="translate(130 151) rotate(64) scale(0.91)"/>
+    <use href="#flower" transform="translate(181 169) rotate(38) scale(0.78)"/>
+  </g>
+</svg>

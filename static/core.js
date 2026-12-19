@@ -1,3 +1,4 @@
+import {illustrations} from './menu/art.js';
 import {validateTimeline,timelinePours,seconds,clock} from './timeline.js';
 export const ACCENTS = {cream:"Kremowy",honey:"Miodowy",coral:"Terakota",rose:"Różowy",lime:"Pistacjowy",teal:"Morski",sky:"Błękitny",lavender:"Lawendowy"};
 export const LEGACY_ACCENTS = {"pearl":"cream","yellow":"honey","orange":"coral","red":"rose","burgundy":"rose","forest":"lime","blue":"sky","indigo":"lavender","plum":"lavender"};
@@ -9,8 +10,11 @@ export function defaultAccent(coffeeId = 1) { return ['rose','lime','sky','honey
 export function coffeeInfo(data) {
   const accent = data.accent ?? 'rose';
   if (typeof accent !== 'string' || (!Object.hasOwn(ACCENTS,accent) && !Object.hasOwn(LEGACY_ACCENTS,accent))) throw Error('Wybierz kolor z dostępnej palety.');
+  if (data.illustration !== undefined && data.illustration !== 'auto' &&
+      (typeof data.illustration !== 'string' || !Object.hasOwn(illustrations,data.illustration))) throw Error('Wybierz ilustrację z biblioteki.');
   if (data.out_of_stock !== undefined && typeof data.out_of_stock !== 'boolean') throw Error('Dostępność kawy musi być wartością true lub false.');
-  return {...(data.out_of_stock !== undefined ? {out_of_stock:data.out_of_stock} : {}),name:text(data.name,'Nazwa kawy',true,120),description:text(data.description ?? '','Opis',false,1000),accent,
+  return {...(data.illustration !== undefined ? {illustration:data.illustration} : {}),
+    ...(data.out_of_stock !== undefined ? {out_of_stock:data.out_of_stock} : {}),name:text(data.name,'Nazwa kawy',true,120),description:text(data.description ?? '','Opis',false,1000),accent,
     ...Object.fromEntries(Object.entries(COFFEE_FIELDS).map(([key,label]) => [key,text(data[key] ?? '',label,false,300)]))};
 }
 // Shared validation for the form, import and offline storage. No HTML is rendered from imports.
@@ -94,7 +98,7 @@ function parseMarkdown(source, selectedName) {
   const coffees = [];
   let current, r, section = '';
   const numeric = value => Number(value.replace(',','.').replace(/\s*(?:g|ml|°c)\s*$/i,''));
-  const coffeeFields = {'brak kawy':'out_of_stock','opis':'description','kolor':'accent','palarnia':'roaster','kraj':'country','kraj pochodzenia':'country','region':'region','odmiana':'variety','obróbka':'process','palenie':'roast','stopień palenia':'roast','nuty':'tasting_notes','nuty smakowe':'tasting_notes'};
+  const coffeeFields = {'brak kawy':'out_of_stock','opis':'description','kolor':'accent','ilustracja':'illustration','palarnia':'roaster','kraj':'country','kraj pochodzenia':'country','region':'region','odmiana':'variety','obróbka':'process','palenie':'roast','stopień palenia':'roast','nuty':'tasting_notes','nuty smakowe':'tasting_notes'};
   const fields = {'kawa':'dose','temperatura':'temperature','mielenie':'grind','dripper':'dripper','metoda':'method','czas':'duration','napar':'yield','sposób parzenia':'brewer','nazwa':'title'};
   for (let raw of source.replace(/\r/g,'').split('\n')) {
     const line = raw.trim();

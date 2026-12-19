@@ -120,6 +120,8 @@ export async function readCoffees() {
   return structuredClone(state.coffees);
 }
 export async function getHistory(versionId) { return request(versionId ? `/api/history/${versionId}` : '/api/history'); }
+export const menuLink = () => request('/api/menu-link',{});
+export const revokeMenuLink = token => request('/api/menu-link/revoke',{token});
 export async function edit(mutator,label = 'Zmieniono przepisy') {
   if (access !== 'ready') throw Error('Zaloguj się przed zmianą przepisów.');
   state = await transaction(old => {

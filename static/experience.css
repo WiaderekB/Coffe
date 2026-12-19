@@ -61,13 +61,13 @@ main{min-height:calc(100dvh - 74px)}
 #recipe-form[data-brewer="cold_brew"] .timeline-more{grid-column:1/-1}
 @media(max-width:370px){#timeline-rows .timeline-row{grid-template-columns:60px 60px minmax(0,1fr) 24px;gap:8px 5px}}
 
-/* Familiar cup artwork with a compact, consistent card layout. */
+/* Shared illustrations on the collection and guest cards. */
 .home-layout .coffee-card{min-height:290px;padding:20px 17px 14px;gap:8px}
 .coffee-card .card-bottom{margin-top:auto}
 .home-layout .coffee-card h2{margin-bottom:0;font-size:26px;line-height:1.07}
 .coffee-card .card-description{margin-bottom:8px;line-height:1.5}
-.home-layout .coffee-card .cup-wrap{height:135px;min-height:135px;margin:0}
-.home-layout .coffee-card .cup-wrap img{height:165px;width:146px;top:-10px}
+.card-art{display:grid;place-items:center;flex:1;min-height:118px;margin:-8px -10px -4px}
+.card-art .still-life{width:100%;height:clamp(124px,38vw,164px);display:block}
 .coffee-card.out-of-stock{opacity:.72}
 @media(min-width:600px){.home-layout .coffee-card{min-height:320px;padding:22px}.home-layout .coffee-card h2{font-size:30px}}
 .flow-view{min-height:100dvh;background:var(--bg);color:var(--text);padding:0 20px calc(24px + env(safe-area-inset-bottom))}
@@ -159,4 +159,53 @@ dialog:not([open]),dialog:not([open])::backdrop{pointer-events:none}
   .just-aligned svg>*{stroke-dasharray:1;animation:draw-confirmation 160ms ease-out both}
   .just-aligned svg path{animation-delay:95ms}
   @keyframes draw-confirmation{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+
+/* Sharing stays in the owner app. Guests never load the editor. */
+#editor:has(.menu-share){width:min(418px,calc(100% - 20px))}
+.menu-share{text-align:center}
+.menu-qr{width:min(100%,clamp(175px,36dvh,276px));margin:0 auto}
+.menu-qr svg{display:block;width:100%;border-radius:20px;shape-rendering:crispEdges}
+.menu-share .intro{font-size:14px;line-height:1.45;margin:18px auto;max-width:29ch;text-wrap:balance}
+.menu-share input{margin-top:12px}
+.menu-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.menu-links .button{font-size:14px;padding-inline:8px;min-height:48px}
+.menu-links .ui-icon{height:18px;width:18px}
+.menu-revoke{display:inline-flex;align-items:center;margin:10px 0 -8px;min-height:44px;background:transparent;color:var(--muted);font-size:13px;border:0}
+.menu-revoke:hover{color:var(--text)}
+@media(max-width:350px){.menu-links .button{font-size:13px;padding-inline:4px;gap:4px}}
+
+/* Coffee artwork uses the selected bag colour throughout the picker. */
+.illustration-picker{min-width:0;color:var(--muted);font-size:11px}
+.illustration-picker button{color:var(--text);border:1px solid var(--line);background:var(--surface);border-radius:14px}
+.art-toggle,.art-auto{display:flex;align-items:center;width:100%;gap:14px;margin-top:8px;padding:8px 18px 8px 8px;text-align:left;font-size:15px;font-weight:600;scroll-margin:88px 0 110px}
+.art-toggle::after{content:'';margin-left:auto;width:8px;height:8px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.art-toggle[aria-expanded=true]::after{transform:rotate(225deg)}
+.art-preview,.art-auto svg{width:60px;height:60px;background:var(--coffee-color);border-radius:10px;flex-shrink:0}
+.art-preview svg{width:100%;height:100%}
+#art-value small{display:block;color:var(--muted);font-size:11px;font-weight:500;margin-bottom:3px}
+#art-gallery{display:grid;row-gap:20px;margin-top:20px}
+#art-gallery fieldset{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px;min-width:0;padding:0;margin:0;border:0}
+#art-gallery legend{padding:0 0 10px;color:var(--text);font-size:14px;font-weight:600}
+#art-gallery button{position:relative;scroll-margin-block:86px 110px}
+#art-gallery [aria-pressed=true]{border-color:var(--green);box-shadow:0 0 0 1px var(--green)}
+#art-gallery [aria-pressed=true]::after{content:'✓';position:absolute;right:5px;top:5px;background:var(--bg);color:var(--green);display:grid;place-items:center;height:21px;width:21px;font-size:14px;font-weight:700;border-radius:50%}
+#art-gallery .art-auto{grid-column:1/-1;margin-top:0}
+@media(min-width:390px){
+ #art-gallery fieldset{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(min-width:736px){
+ #art-gallery{grid-template-columns:repeat(8,minmax(0,1fr));column-gap:8px}
+ #art-gallery fieldset{grid-template-columns:repeat(var(--choices),minmax(0,1fr));grid-column:span var(--choices)}
+}
+@media(max-width:420px),(min-width:736px) and (max-width:760px){
+ #art-gallery .art-choice{font-size:10px;padding:3px 3px 7px}
+}
+.art-choice{display:flex;flex-direction:column;align-items:center;gap:7px;min-width:0;font:inherit;font-weight:550;padding:4px 4px 9px;overflow-wrap:anywhere}
+.art-choice svg{background:var(--coffee-color);width:100%;aspect-ratio:1;border-radius:10px}
+@media (hover:hover){.illustration-picker button:hover{border-color:var(--coffee-color)}}
+@media (prefers-reduced-motion:no-preference){
+ .art-choice svg,.art-preview,.art-auto svg{transition:background-color .2s ease,transform .15s ease}
+ .art-toggle::after,.panel summary::after{transition:transform .18s ease}
+ .art-choice:active svg{transform:scale(.94)}
 }

@@ -288,21 +288,6 @@ h3 {
     -webkit-box-orient: vertical;
     overflow: hidden;
 }
-.coffee-card .cup-wrap {
-    height: 153px;
-    position: relative;
-    margin-top: 1px;
-    flex: 1;
-}
-.coffee-card img {
-    position: absolute;
-    height: 190px;
-    width: 168px;
-    max-width: 125%;
-    left: 50%;
-    transform: translateX(-50%) rotate(-5deg);
-    top: -14px;
-}
 .card-bottom {
     background: #ffffff9c;
     border: 1px solid #ffffff77;
@@ -631,10 +616,15 @@ h3 {
     gap: 10px;
 }
 .panel summary:after {
-    content: "＋";
-    font-family: sans-serif;
-    color: var(--green);
-    font-size: 19px;
+    content: "";
+    flex: none;
+    align-self: center;
+    width: 8px;
+    height: 8px;
+    margin: 0 4px 4px;
+    border: solid var(--green);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
 }
 .panel summary::-webkit-details-marker {
     display: none;
@@ -643,7 +633,8 @@ h3 {
     margin-bottom: 19px;
 }
 .panel[open] summary:after {
-    content: "−";
+    transform: rotate(225deg);
+    margin: 4px 4px 0;
 }
 .panel summary small {
     font:
@@ -997,14 +988,6 @@ pre {
     }
     .coffee-card h2 {
         font-size: 29px;
-    }
-    .coffee-card .cup-wrap {
-        height: 165px;
-    }
-    .coffee-card img {
-        height: 214px;
-        width: 189px;
-        top: -18px;
     }
     .coffee-heading {
         min-height: 181px;

@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {brewPlan,brewSession} from '../static/brew-plan.js';
-import {createOrb,pose,sphere,spring} from '../static/brew-orb.js';
+import {createOrb,sphere} from '../static/brew-orb.js';
+import {orbMotion,pose,spring,waterline} from '../static/brew-motion.js';
 
 function example(name) {
   const data=JSON.parse(readFileSync(new URL('../examples/'+name+'.json',import.meta.url)));
@@ -130,13 +131,137 @@ test('the 3D surface has unit-length input directions and valid triangle indices
   assert.ok(indices.every(i=>i<vertices.length/3));
 });
 
-test('poses grow, ripple, breathe, compress and become still on pause',()=>{
+test('poses grow, ripple, breathe and compress towards the base',()=>{
   assert.ok(pose('pour',0,1).y>pose('pour',0,0).y);
   assert.ok(pose('pour',0,0).wave>pose('wait',0,0).wave);
   assert.notDeepEqual(pose('wait',0,0),pose('wait',1,0));
   assert.ok(pose('press',0,1).y<pose('press',0,0).y);
   assert.ok(pose('press',0,1).x>pose('press',0,0).x);
-  assert.deepEqual(pose('paused',0,0),pose('paused',4,.5));
+  assert.ok(pose('press',0,1).drop>pose('press',0,0).drop);
+});
+
+test('equal pour intervals fill equal volumes with no overshoot',()=>{
+  for (let i=0;i<=100;i++) {
+    const h=waterline(i/100);
+    assert.ok(Math.abs((2+3*h-h**3)/4-i/100)<1e-8);
+  }
+  assert.equal(waterline(-.1),waterline(0));
+  assert.equal(waterline(1.1),waterline(1));
+});
+
+test('pausing holds the waterline and surface, even across a long interruption',()=>{
+  const session=setup(example('parallel-12'));
+  const orb=orbMotion();
+  session.perform('start');
+  session.advance(5000);
+  for(let i=1;i<=75;i++) orb.update(100*i,session.advance(100));
+  const paused=session.perform('pause');
+  const before=orb.update(7500,paused);
+  const after=orb.update(97500,session.advance(90000));
+  assert.equal(after.level,0);
+  assert.equal(after.t,before.t);
+  assert.equal(after.z,before.z);
+  assert.equal(orb.update(97600,session.perform('next')).level,null);
+  assert.equal(orb.update(97700,session.perform('previous')).level,waterline(0));
+  session.perform('pause');
+  assert.equal(orb.update(97800,session.advance(3750)).level,waterline(.25));
+});
+
+test('drag starts at the contact, reverses and leaves a damped wave without advancing the recipe',()=>{
+  const session=setup(example('parallel-12')),orb=orbMotion();
+  session.perform('start');
+  session.advance(12500);
+  const state=session.perform('pause');
+  orb.update(0,state);
+  orb.pull(-.1,.1,0);
+  const contact=orb.update(16,state);
+  assert.equal(contact.offset,0);
+  assert.ok(contact.pressure>0 && contact.contactX<0 && contact.contactY<0);
+  orb.pull(.22,0,20);
+  const right=orb.update(32,state);
+  assert.ok(right.offset>0 && right.tilt<0);
+  orb.pull(-.25,0,35);
+  assert.ok(orb.update(48,state).offset<0);
+  orb.release(50);
+  const rebound=orb.update(64,state);
+  assert.ok(rebound.ripple>0 && rebound.ripple<1);
+  assert.equal(rebound.level,0);
+  let rest;
+  for(let i=5;i<=150;i++) rest=orb.update(i*16,state);
+  assert.equal(rest.ripple,1);
+  assert.ok(Math.abs(rest.tilt)<.001 && Math.abs(rest.offset)<.001);
+  assert.deepEqual(session.read(),state);
+});
+
+test('manual pours never pretend to measure water, filtering drains and reduced motion holds still',()=>{
+  const orb=orbMotion();
+  const state={phase:'running',step:{action:'pour',amount:50},remaining:null,progress:0};
+  assert.equal(orb.update(0,state).level,null);
+  state.step.action='filter';
+  state.remaining=3;
+  state.progress=.75;
+  assert.equal(orb.update(150,state).level,waterline(.25));
+  const still=orb.update(300,state,true);
+  orb.pull(.15,0,315);
+  orb.pull(.25,0,330);
+  orb.release(350);
+  const stopped=orb.update(410,state,true);
+  assert.equal(stopped.ripple,1);
+  assert.equal(stopped.tilt,0);
+  assert.equal(stopped.t,still.t);
+  assert.equal(stopped.x,still.x);
+  assert.equal(stopped.level,null);
+});
+
+test('a quick flick carries velocity, a long hold and a cancelled press do not',()=>{
+  const state={phase:'ready',index:0,progress:0};
+  function drag(end,cancel=false) {
+    const orb=orbMotion();
+    orb.update(0,state);
+    orb.pull(0,0,0);
+    orb.pull(.25,0,42);
+    const held=orb.update(42,state);
+    for(let i=58;i<end;i+=16) orb.update(i,state);
+    orb.release(end,cancel);
+    const released=orb.update(end+16,state);
+    return {travel:released.offset-held.offset,ripple:released.ripple};
+  }
+  assert.ok(drag(42).travel>0);
+  assert.ok(drag(542).travel<0);
+  assert.equal(drag(42,true).ripple,1);
+  assert.ok(drag(42,true).travel<0);
+});
+
+test('the first frame of a fast tap keeps the location even without a pointermove',()=>{
+  const orb=orbMotion(),state={phase:'ready',index:0,progress:0};
+  orb.update(0,state);
+  orb.pull(.2,-.12,3);
+  orb.release(8);
+  const f=orb.update(16,state);
+  assert.ok(f.contactX>0 && f.contactY>0 && f.ripple<1);
+});
+
+test('the 2D fallback draws water and the touch highlight inside the clipped shape',()=>{
+  const fills=[];
+  const ctx={
+    setTransform(){}, clearRect(){}, scale(){}, beginPath(){}, closePath(){},
+    lineTo(){}, fill(){}, save(){}, clip(){}, stroke(){}, fillRect(){}, restore(){},
+    createRadialGradient(){return {addColorStop(){}};},
+    set fillStyle(value){fills.push(value);}
+  };
+  const canvas={style:{},width:800,getContext:key=>key==='2d'?ctx:null,removeEventListener(){}};
+  const orb=createOrb(canvas,{style:{}},{style:{}},'#a3d477');
+  const session=setup(example('parallel-12'));
+  session.perform('start');
+  const state=session.advance(12500);
+  orb.paint(0,state,false);
+  assert.equal(fills.length,2);
+  orb.release(1);
+  orb.paint(16,state,false);
+  assert.equal(fills.length,5);
+  orb.paint(32,state,true);
+  assert.equal(fills.length,6);
+  orb.close();
 });
 
 test('a quick reversal and a dropped frame still let the orb settle',()=>{
@@ -156,6 +281,7 @@ test('without WebGL, dragging moves only the drawing and reduced motion stops it
   const session=setup(example('parallel-12'));
   session.perform('start');
   const initial=session.advance(8500);
+  orb.pull(0,0);
   orb.pull(.35,-.2);
   orb.paint(100,initial,false);
   assert.equal(orb.held,true);

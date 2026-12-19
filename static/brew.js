@@ -1,3 +1,4 @@
+import {displayText} from './display.js';
 import {brewerType,resolveAccent} from './core.js';
 import {clock} from './timeline.js';
 import {brewPlan,brewSession} from './brew-plan.js';
@@ -66,7 +67,7 @@ function progressRail(screen,steps) {
       preview.hidden=!upcoming;
       if (upcoming) {
         preview.firstElementChild.textContent=running?'Następnie':'Na start';
-        preview.lastElementChild.textContent=upcoming.title;
+        preview.lastElementChild.textContent=displayText(upcoming.title);
       }
       bars.forEach((bar,i)=>{
         bar.style.transform=i<current || done ? 'scaleX(1)' : 'scaleX(0)';
@@ -133,9 +134,9 @@ export function openBrew(coffee,recipe,method,exit) {
     screen.dataset.phase=phase;
     screen.classList.toggle('is-paused',paused);
     const headings={ready:coffee.name,countdown:'Przygotuj się',running:step.title,done:'Gotowe'};
-    title.textContent=confirmation ? 'Zakończyć parzenie?' : headings[phase];
+    title.textContent=confirmation ? 'Zakończyć parzenie?' : displayText(headings[phase]);
     title.classList.toggle('is-long',title.textContent.length>24);
-    hint.textContent=phase==='ready' ? quantities : running && !confirmation ? step.hint : '';
+    hint.textContent=phase==='ready' ? quantities : running && !confirmation ? displayText(step.hint) : '';
     hint.hidden=!hint.textContent;
     target.textContent=running && !confirmation ? step.target || '' : '';
     target.hidden=!target.textContent;
@@ -267,7 +268,7 @@ export function openBrew(coffee,recipe,method,exit) {
   function pull(event) {
     if (!grab || event.pointerId!==grab.id) return;
     const {left,top,width,height}=grab.bounds;
-    orb.pull((event.clientX-left)/width-.5,(event.clientY-top)/height-.5);
+    orb.pull((event.clientX-left)/width-.5,(event.clientY-top)/height-.5,event.timeStamp);
   }
   toy.addEventListener('pointerdown',event=>{
     if (grab || event.button!==0) return;
@@ -278,12 +279,13 @@ export function openBrew(coffee,recipe,method,exit) {
     showReaction();
   },options);
   toy.addEventListener('pointermove',pull,options);
-  function release() {
-    if (!grab) return;
+  function release(event) {
+    if (!grab || (event && event.pointerId!==grab.id)) return;
     grab=null;
-    orb.release();
+    orb.release(event?.timeStamp,event?.type!=='pointerup');
     showReaction();
   }
+  toy.addEventListener('pointerup',release,options);
   toy.addEventListener('lostpointercapture',release,options);
   toy.addEventListener('pointercancel',release,options);
   toy.addEventListener('click',event=>{
@@ -301,7 +303,7 @@ export function openBrew(coffee,recipe,method,exit) {
     }
     refresh();
   },options);
-  name.querySelector('span').textContent=method+' · '+recipe.volume+' ml';
+  name.querySelector('span').textContent=displayText(method)+' · '+recipe.volume+' ml';
   name.insertAdjacentHTML('afterbegin',symbol('brew-'+brewerType(recipe)));
   shell.inert=true;
   document.documentElement.classList.add('brewing');

@@ -39,6 +39,7 @@ The interface is currently **in Polish**. This README and the agent API guide ar
 | Feature | What it does |
 | --- | --- |
 | Coffee library | Store the roaster, origin, variety, processing, roast level and tasting notes, with a persistent accent colour for each coffee. |
+| Guest menu | Share the available coffees and their flavour profiles via a read-only link or QR code. |
 | Recipe variants | Keep separate recipes for each volume or method, with ratios, pour schedules, preparation and notes. |
 | Guided brewing | Open **Asystent parzenia** beside the pour schedule. After a five-second countdown, Bloom shows the current action, the time left in the step and what comes next. Pause to move between timed steps. |
 | Grinder memory | Remember the current setting across devices and see whether it matches the selected recipe. Drag the scale or tap a number to adjust the setting. |
@@ -125,6 +126,18 @@ Open the app online once and let it finish loading before disconnecting. The ser
 Synchronization runs on reconnection, when returning to the app, every 30 seconds while active, and through **Więcej → Synchronizuj teraz**. It resumes when the app is reopened; it does not rely on the OS allowing continuous background execution. Conflicting device edits are kept locally rather than silently overwritten.
 
 New app versions download in the background. Activate one through **Więcej → Aktualizuj aplikację**. Pending edits stay on the device. Browser storage can still be cleared by the user or the OS, so retain backups of important recipes.
+
+## Share a menu with guests
+
+Open **Więcej → Menu dla gości**. Show the QR code, tap **Kopiuj link** to copy the address or choose **Podgląd** to see the guest view. Bloom generates the code locally. Use the HTTPS domain your guests can reach. A link created on `localhost` only works on that computer.
+
+Anyone with the link can see the names, descriptions, tasting notes, roasters, origins, varieties, processing methods and roast levels of available coffees. The menu has no login prompt, recipes, brewing controls or edit actions. Viewing it never counts as a brew. Enable `APP_USERNAME` and `APP_PASSWORD` to protect the main app.
+
+Each card previews the first sentence of the description. Bloom picks an illustration and a short flavour label from the tasting notes. Tap a card to read the full profile. Use the arrows to compare coffees without returning to the list.
+
+On the first step of **Edytuj kawę**, open **Ilustracja** to preview 42 built-in drawings on the coffee's colour. **Automatycznie** follows the tasting notes. A manual choice stays with the coffee across devices and in the guest menu. For new coffees, JSON accepts `"illustration": "cherries"` and Markdown accepts `Ilustracja: cherries`. The available IDs are listed under `Illustration` in [OpenAPI](static/openapi.json).
+
+**Oznacz brak** hides a coffee and **Mam znowu** brings it back under the same link. The menu needs a connection and checks for synced changes every 30 seconds while visible. **Wyłącz link** invalidates the link and its QR code. Opening sharing again creates a fresh link.
 
 ## Bring your own recipes
 
@@ -256,3 +269,4 @@ When changing cached frontend assets, increment `CACHE` in `static/sw.js`. See [
 [Hosted app](https://coffee.wiaderek.xyz) · [Issues](https://github.com/WiaderekB/Coffe/issues) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Polish guide](README.pl.md)
 
 Built and maintained by [Bartosz Wiaderek](https://github.com/WiaderekB). The bundled [Barlow Condensed font](https://github.com/google/fonts/tree/main/ofl/barlowcondensed) is distributed under the [SIL Open Font License](static/fonts/OFL.txt).
+QR codes use the bundled [uqr](https://github.com/unjs/uqr) library under the [MIT license](static/vendor/uqr-LICENSE.txt).

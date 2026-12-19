@@ -64,6 +64,16 @@ Po aktualizacji aplikacji z wersji korzystającej z HTTP Basic wybierz Więcej �
 
 Aktualizacja interfejsu jest pobierana w tle; gotową wersję uruchomisz w Więcej → Aktualizuj aplikację. Zapisane przepisy i oczekujące zmiany pozostają w IndexedDB. Przy wdrażaniu zmian zasobów zwiększ nazwę `CACHE` w `static/sw.js`, aby stary i nowy interfejs miały osobne pamięci podręczne.
 
+## Menu dla gości
+
+Wybierz **Więcej → Menu dla gości**. Pokaż kod QR, wybierz **Kopiuj link** albo otwórz **Podgląd**. Bloom tworzy kod na urządzeniu. Żeby goście mogli go zeskanować na swoim telefonie, otwórz Bloom pod dostępnym dla nich adresem HTTPS. Adres `localhost` działa tylko na tym samym urządzeniu.
+
+Każdy z linkiem zobaczy bez logowania dostępne kawy. Bloom dobiera ilustrację i krótki profil na podstawie nut smakowych. Pierwsze zdanie opisu służy jako zapowiedź. Dotknij karty, żeby przeczytać cały opis i sprawdzić palarnię, pochodzenie, odmianę, obróbkę i stopień palenia. Strzałki pozwalają porównywać kolejne kawy. Menu nie zawiera przepisów, ustawień ani opcji parzenia. Otwarcie menu nie liczy się jako zaparzenie.
+
+Na pierwszym ekranie **Edytuj kawę** otwórz **Ilustracja**, żeby zobaczyć 42 ilustracje na wybranym tle. **Automatycznie** dobiera obrazek do nut smakowych. Ręczny wybór zostaje przy kawie na wszystkich urządzeniach i w menu gości. Przy imporcie nowej kawy możesz użyć `"illustration": "cherries"` w JSON lub `Ilustracja: cherries` w Markdown. Identyfikatory znajdziesz w sekcji `Illustration` w [OpenAPI](static/openapi.json).
+
+**Oznacz brak** ukrywa kawę, a **Mam znowu** ją przywraca. Link i kod pozostają te same. Menu wymaga połączenia i sprawdza zmiany na serwerze co 30 sekund, gdy jest widoczne. **Wyłącz link** unieważnia dotychczasowy adres i kod QR. Ponowne otwarcie udostępniania utworzy nowy link.
+
 ## Pamięć ustawienia młynka
 
 Na telefonie stuknij młynek przy przepisie lub wybierz **Więcej → Młynki**. Na szerszych ekranach (od 700 px) skala jest też widoczna przy przepisie. Po przestawieniu młynka przeciągnij podziałkę pod wskazówką lub stuknij liczbę. Pamięć aktualizuje się po puszczeniu. Żółta kropka oznacza ustawienie z przepisu. Skrót „Ustaw…” pozwala je zapamiętać jednym dotknięciem. Pozostałe ustawienia można wpisać jako tekst.
@@ -78,7 +88,7 @@ API: `GET /api/v1/grinders` odczytuje `{grinders, revision}`, a `POST /api/v1/gr
 
 ## Logowanie w aplikacji
 
-Ustaw `APP_USERNAME` i `APP_PASSWORD` w Coolify tak jak wcześniej. Aplikacja pokazuje własny ekran logowania; nie używa okienka HTTP Basic ani nagłówka `WWW-Authenticate`. Publiczne są interfejs PWA, ikony i punkt kontroli stanu; dane oraz ich zapis wymagają sesji.
+Ustaw `APP_USERNAME` i `APP_PASSWORD` w Coolify. Aplikacja ma własny ekran logowania. Po włączeniu logowania dostęp do przepiśnika i edycja wymagają sesji. Osobny link do menu pozwala gościom odczytać profile dostępnych kaw. Bez ustawionych danych logowania każdy, kto zna adres główny aplikacji, może także edytować przepiśnik.
 
 Sesja trwa 30 dni, jest przechowywana w ciasteczku **HttpOnly, SameSite=Lax** i zapamiętywana również po zamknięciu PWA. Za proxy Coolify ciasteczko otrzymuje **Secure**, gdy `X-Forwarded-Proto` wskazuje HTTPS. W produkcji używaj domeny HTTPS. Serwer zapisuje wyłącznie skrót losowego tokenu sesji w SQLite. Sesje przetrwają restart kontenera. Zmiana loginu lub hasła w zmiennych środowiskowych unieważnia wcześniejsze sesje. Po 10 błędnych próbach logowania z jednego adresu następuje przerwa do 5 minut; za wspólnym proxy limit może obejmować kilka urządzeń.
 

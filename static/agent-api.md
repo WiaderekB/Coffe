@@ -76,21 +76,27 @@ Reassigning a recipe to another coffee is not supported.
 
 ## Data
 
-Coffee: required `name` (1–120 characters); optional `description` (max 1000),
+Coffee: required `name` (1 to 120 characters); optional `description` (max 1000),
 `accent` (`rose`, `lime`, `sky`, `honey`, `lavender`, `cream`, `coral`, `teal`, default `rose`), and text
 fields `roaster`, `country`, `region`, `variety`, `process`, `roast`, `tasting_notes`
 (max 300 each). Unknown metadata should be empty; never infer origin or roaster
 from the name. `recipes` is not accepted on coffee writes: use the recipe endpoint.
 
-Recipe: required numeric `volume` (water in g, 1–10000), `dose` (coffee in g,
-0.1–1000), `temperature` (°C, 0–100). Optional strings: `grind`, `dripper`, `method`,
+The optional coffee field `illustration` selects a built-in illustration for the
+collection and guest menu. Omit it on creation for automatic selection based on
+`tasting_notes`. PATCH with `{"illustration":"cherries"}` to choose a motif or
+`{"illustration":"auto"}` to restore automatic selection. See the `Illustration`
+enum in [OpenAPI](./openapi.json) for all IDs.
+
+Recipe: required numeric `volume` (water in g, 1 to 10000), `dose` (coffee in g,
+0.1 to 1000), `temperature` (°C, 0 to 100). Optional strings: `grind`, `dripper`, `method`,
 `duration`, `yield` (max 300), `notes` (max 10000). `grind` includes grinder name,
 setting and reference point, e.g. `Timemore C3S · 17 klików od zera`.
 `yield` is finished beverage, not water; do not invent it or scale recipes without
 being asked. Missing optional strings default to empty, arrays to `[]`.
 
-`pours`: max 50 objects `{ "time": "0:00–0:15", "amount": 75 }`. Time is a
-nonblank string (max 100); amount is newly added water (0.1–10000 g), not cumulative.
+`pours`: max 50 objects `{ "time": "0:00 do 0:15", "amount": 75 }`. Time is a
+nonblank string (max 100); amount is newly added water (0.1 to 10000 g), not cumulative.
 If nonempty, amounts must sum to volume (tolerance 0.01 g). Keep final drawdown in
 `duration` or `steps`, not a pour. `steps`: max 100 nonblank strings, max 3000 each.
 When changing volume, update pours in the same request if needed.
@@ -120,7 +126,7 @@ curl "$COFFEE_URL/api/v1/coffees" \
 curl "$COFFEE_URL/api/v1/coffees/123/recipes" \
   -H "Authorization: Bearer $COFFEE_API_TOKEN" \
   -H 'Content-Type: application/json' \
-  -d '{"volume":500,"dose":30,"temperature":91,"method":"4:6","grind":"Timemore C3S · 17 klików od zera","pours":[{"time":"0:00–0:15","amount":75},{"time":"0:50–1:07","amount":125},{"time":"1:40–1:55","amount":100},{"time":"2:30–2:45","amount":100},{"time":"3:20–3:35","amount":100}],"steps":["Przepłucz filtr i rozgrzej dripper."]}'
+  -d '{"volume":500,"dose":30,"temperature":91,"method":"4:6","grind":"Timemore C3S · 17 klików od zera","pours":[{"time":"0:00 do 0:15","amount":75},{"time":"0:50 do 1:07","amount":125},{"time":"1:40 do 1:55","amount":100},{"time":"2:30 do 2:45","amount":100},{"time":"3:20 do 3:35","amount":100}],"steps":["Przepłucz filtr i rozgrzej dripper."]}'
 
 # Replace 456 with the returned recipe ID; revision with the latest GET's ETag.
 curl -X PATCH "$COFFEE_URL/api/v1/recipes/456" \
@@ -145,7 +151,7 @@ It uses a separate revision from the recipe collection, including its own ETag
 and optional If-Match. A stale revision returns 409 with the current grinders
 and revision (If-Match mismatch returns 412). Read before retrying.
 The success response is the memory snapshot directly, not a `{data:...}` wrapper.
-Maximum 20 unique grinder names, name 1–120 and setting 1–180 characters.
+Maximum 20 unique grinder names, name 1 to 120 and setting 1 to 180 characters.
 The owner can adjust this memory offline; conflicting device writes require
 reconciliation. This memory is not part of coffee import/export or recipe history.
 
@@ -165,7 +171,7 @@ then falls back to pour-over. `method` is still a free-text variant description;
 
 For AeroPress, optional `aeropress` fields are `position` (`standard`/`inverted`),
 `press_start` and `press_duration` (strings, <=100 characters), and `dilution`
-(water added after pressing, 0–10000 g). `volume` is brewing water only; dilution
+(water added after pressing, 0 to 10000 g). `volume` is brewing water only; dilution
 is excluded from pour totals and the displayed brewing ratio. PATCH merges supplied
 AeroPress fields with the saved object. PUT replaces it. Omitting the object
 preserves compatibility with older recipes; defaults within a supplied object are
@@ -187,7 +193,7 @@ Recipes support an optional `timeline` array (up to 100 entries), sorted by star
 Each entry has `start` (m:ss or h:mm:ss), optional `end` (same formats, >= start), `action` and optional
 `detail` (up to 300 characters). Actions: `pour`, `stir`, `wait`, `press`, `dilute`,
 `filter`, `serve`, `other` (requires detail). Water actions `pour` and `dilute` require
-`amount` (0.1–10000 g). All times are elapsed since brewing began.
+`amount` (0.1 to 10000 g). All times are elapsed since brewing began.
 Timeline is authoritative: `pours` is derived from `pour` actions and, when nonempty,
 must total `volume`. Dilution is separate. If `aeropress` is present, its legacy
 press times/dilution are derived from timeline. PATCH replaces the entire timeline;
@@ -202,6 +208,12 @@ Coffee POST/PATCH accepts optional `out_of_stock` (boolean). Omitted on old reco
 means available. PATCH with `false` marks a restock without removing recipes.
 JSON imports accept the same field; Markdown uses `Brak kawy: true` or `false`.
 Import into an existing coffee preserves its current stock status.
+If the owner shares a guest menu, it displays available coffee profiles, including
+descriptions and tasting notes. When writing a new description, use a short
+first sentence about flavour for the card preview. Use only supplied information.
+Separate tasting notes with commas. Setting `out_of_stock` to `true` hides the coffee
+from that menu. Keep private brewing instructions in recipes. Only the PWA
+manages the guest link.
 
 `GET /api/v1/brews` returns `{ "events": [{ "id": "UUID", "coffee_id": 123,
 "at": 1796800000000 }] }`. `POST /api/v1/brews` merges up to 500 events in the
@@ -218,7 +230,7 @@ when creating recipes. Only submit activity explicitly requested by the user.
 
 ## Cold brew
 Use `brewer: "cold_brew"`. Recipes without an explicit brewer are recognised when
-method/equipment contains “cold brew” or “cold-brew”. Temperature accepts 0–100 °C.
+method/equipment contains “cold brew” or “cold-brew”. Temperature accepts 0 to 100 °C.
 Timeline times accept elapsed `m:ss` or `h:mm:ss` for long infusions, e.g.
 `{"start":"0:30","end":"18:00:00","action":"wait"}`. `filter` describes filtration;
 use start/end for its duration. Times are normalised to h:mm:ss from one hour.

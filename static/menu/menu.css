@@ -1,0 +1,131 @@
+/* Each menu card is one large tap target. Keep the labels and footers aligned. */
+html {scrollbar-gutter:stable}
+.guest-menu {
+  width:min(100%,1176px);
+  margin:auto;
+  padding:0 max(16px,env(safe-area-inset-right)) max(36px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+}
+.guest-menu header {height:auto;padding:28px 3px 26px}
+.guest-menu h1 {font-size:clamp(30px,10.4vw,60px);line-height:1;letter-spacing:-.02em;margin:0}
+.guest-menu h1 span {color:var(--green)}
+.guest-menu .brand {color:var(--text);font-size:22px;text-transform:uppercase;gap:7px}
+.guest-menu .brand img {width:1.13em;height:1.13em}
+.guest-menu [role=status] {text-align:center;line-height:1.6;color:var(--muted);margin:16vh auto;max-width:30ch}
+.guest-coffees {display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:1fr;gap:16px}
+.guest-coffees article,.coffee-details {
+  --pad:clamp(19px,5.25cqi,30px);
+  --ink:#17271f;
+  container-type:inline-size;
+  background:var(--coffee-color);
+  color:var(--ink);
+  overflow-wrap:anywhere;
+  border-radius:26px;
+  isolation:isolate;
+}
+.guest-coffees article {position:relative;display:grid;grid-template-rows:1fr auto;--foot-height:clamp(62px,14cqi,76px)}
+.coffee-heading-guest {padding:var(--pad);padding-right:42%;min-height:clamp(182px,44cqi,244px);display:flex;flex-direction:column;justify-content:center;gap:11px}
+.guest-coffees .coffee-heading-guest {justify-content:flex-start}
+.taste-caption {display:flex;align-items:center;gap:9px;font-size:clamp(10px,2.38cqi,12px);font-weight:700;letter-spacing:.085em;text-transform:uppercase}
+.taste-caption span:first-child {font-variant-numeric:tabular-nums;white-space:nowrap;flex:none;opacity:.66}
+.taste-caption span:last-child,.expand-coffee,.coffee-foot>span:first-child,.guest-coffees .coffee-heading-guest p {
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
+}
+.coffee-heading-guest h2 {margin:0;font:800 clamp(32px,9.3cqi,51px)/.99 CoffeeDisplay,"Arial Narrow",sans-serif;letter-spacing:-.017em}
+.guest-coffees h2 {display:flex;align-items:center;min-height:1.98em}
+.expand-coffee {padding:0;text-align:left;background:none;border:0;color:inherit;letter-spacing:inherit;text-wrap:balance;max-width:100%;padding-bottom:.07em;margin-bottom:-.07em}
+.expand-coffee::after {content:"";position:absolute;inset:0;z-index:1;border-radius:26px}
+.expand-coffee:focus-visible {outline:none}
+.expand-coffee:focus-visible::after {outline:3px solid var(--text);outline-offset:4px}
+.coffee-heading-guest p {margin:0;font-size:clamp(14px,3.2cqi,16px);line-height:1.42}
+.guest-coffees .coffee-heading-guest p {-webkit-line-clamp:3;text-wrap:pretty}
+.still-life {position:absolute;width:43%;right:1%;top:50%;transform:translateY(-50%);pointer-events:none;overflow:visible}
+.guest-coffees .still-life {top:calc(50% - var(--foot-height)/2)}
+.coffee-foot {display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 var(--pad);min-height:var(--foot-height);border-top:1px solid #18271f40;font-size:clamp(13px,3.3cqi,16px);font-weight:600;line-height:1.35}
+.expand-icon,.coffee-details button {display:grid;place-items:center;flex:none;border-radius:50%;border:0;background:var(--ink);color:var(--text)}
+.expand-icon {width:clamp(34px,8cqi,42px);aspect-ratio:1}
+.expand-icon svg,.coffee-details button svg {width:21px;height:21px;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;fill:none}
+
+/* The larger card keeps the illustration, with the full description below it. */
+html:has(.coffee-details[open]) {overflow:hidden}
+.coffee-details {
+  width:min(572px,calc(100% - 24px));max-width:none;
+  border:0;padding:0;overflow:hidden;
+  max-height:calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
+.coffee-details[open] {display:flex;flex-direction:column}
+.coffee-details:has(nav:not([hidden])):has(.coffee-story) {height:min(670px,calc(420px + 50vw))}
+.coffee-details button {width:44px;height:44px;padding:0}
+.coffee-details button:focus-visible {outline-color:var(--green);outline-offset:-4px}
+.detail-bar {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px 6px var(--pad)}
+.detail-bar .taste-caption {margin-right:0}
+.detail-scroll {overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;flex:1 1 auto;background:#f8f6ea}
+.detail-content {background:var(--coffee-color)}
+.detail-scroll:focus-visible {outline:none}
+.detail-content .coffee-heading-guest {position:relative;min-height:clamp(140px,calc(48cqi - 60px),210px);padding:4px 43% var(--pad) var(--pad)}
+.detail-content .still-life {width:min(41%,222px);max-height:100%;top:47%;right:2%}
+.detail-content h2 {font-size:clamp(36px,10.6cqi,58px);text-wrap:balance}
+.detail-content .coffee-heading-guest p {font-size:clamp(13px,3.3cqi,16px);font-weight:550}
+.coffee-story,.coffee-details nav {background:#f8f6ea}
+.coffee-story {padding:var(--pad)}
+.coffee-story p {font-size:clamp(16px,3.7cqi,19px);line-height:1.55;white-space:pre-line;margin:0;text-wrap:pretty}
+.coffee-story ul {display:flex;flex-wrap:wrap;list-style:none;padding:0;gap:6px;margin:0}
+.coffee-story ul+p {margin-top:16px}
+.coffee-story li {border-radius:24px;padding:8px 13px;background:var(--coffee-color);font-size:clamp(13px,3cqi,15px);font-weight:600;line-height:1.25}
+.coffee-story li::first-letter {text-transform:uppercase}
+.coffee-story dl {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:0}
+.coffee-story *+dl {border-top:1px solid #17271f33;margin-top:22px;padding-top:20px}
+.coffee-story dt {font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:650;color:#506054}
+.coffee-story dd {font-size:clamp(15px,3.6cqi,18px);font-weight:550;line-height:1.32;margin:4px 0 0}
+.coffee-details nav {display:flex;align-items:center;justify-content:space-between;padding:12px var(--pad);border-top:1px solid #17271f26;gap:12px;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+.coffee-details nav button {color:var(--ink);background:#17271f10}
+.coffee-details nav button:focus-visible {outline-color:var(--ink)}
+
+@container (max-width:390px) {
+  .taste-caption {gap:9px;letter-spacing:.055em}
+  .taste-caption {margin-right:-9%}
+  .coffee-story li {padding-inline:10px}
+}
+@container (max-width:330px) {
+  .taste-caption {font-size:9px;margin-right:-11%}
+  .coffee-heading-guest {padding-right:39%}
+  .still-life {width:40%}
+  .expand-icon {width:32px}
+}
+@container (max-width:300px) {
+  .taste-caption {min-height:2.4em}
+  .taste-caption span:last-child {text-wrap:balance}
+}
+@media(max-width:350px) {
+  .guest-menu .brand {font-size:18px;gap:5px}
+  .guest-menu h1 {font-size:30px}
+}
+@media(min-width:730px) {
+  .guest-menu {padding-inline:max(30px,env(safe-area-inset-left)) max(30px,env(safe-area-inset-right))}
+  .guest-menu header {padding-block:40px 32px}
+  .guest-menu .brand {font-size:27px}
+  .guest-coffees {grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+  .guest-coffees article:only-child {grid-column:1/-1;width:min(100%,600px);margin:auto}
+}
+@media(min-width:625px) and (max-width:729px) {.guest-menu {max-width:625px}}
+@media(prefers-reduced-motion:no-preference) {
+  .guest-coffees article {animation:card-in .25s cubic-bezier(.2,.8,.2,1) backwards}
+  .guest-coffees article:nth-child(2) {animation-delay:40ms}
+  .guest-coffees article:nth-child(3) {animation-delay:80ms}
+  .guest-coffees article:nth-child(4) {animation-delay:120ms}
+  @keyframes card-in {from {opacity:0;transform:translateY(8px)}}
+  .still-life,.expand-icon,.coffee-details button {transition:transform 220ms cubic-bezier(.2,.72,.28,1)}
+  .guest-coffees article:active .expand-icon,.coffee-details button:active {transform:scale(.88)}
+  .coffee-details,.coffee-details::backdrop {
+    transition:opacity .18s ease,transform .24s cubic-bezier(.2,.72,.28,1),display .24s allow-discrete,overlay .24s allow-discrete;
+  }
+  .coffee-details:not([open]),.coffee-details:not([open])::backdrop {opacity:0;pointer-events:none}
+  .coffee-details:not([open]) {transform:scale(.9)}
+  @starting-style {
+    .coffee-details[open],.coffee-details[open]::backdrop {opacity:0}
+    .coffee-details[open] {transform:scale(.86)}
+  }
+}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  .guest-coffees article:hover .still-life {transform:translateY(-50%) rotate(-5deg) scale(1.055)}
+  .guest-coffees article:hover .expand-icon {transform:translate(2px,-2px)}
+}

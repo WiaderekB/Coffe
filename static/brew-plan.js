@@ -1,11 +1,11 @@
 import {brewerType} from './core.js';
-import {ACTIONS,seconds,timelineForRecipe} from './timeline.js';
+import {ACTIONS,seconds,timelineForRecipe,rangeSeparator} from './timeline.js';
 
 export const COUNTDOWN = 5;
 const fmt = new Intl.NumberFormat('pl-PL',{maximumFractionDigits:2});
 const grams = amount => fmt.format(amount) + ' g';
 function duration(text) {
-  const values = (text || '').trim().split(/\s*[-–—]\s*/).map(s => {
+  const values = (text || '').trim().split(rangeSeparator).map(s => {
     const time = seconds(s);
     if (time !== null) return time;
     const match = /^(?:(\d+)\s*h\s*)?(?:(\d+)\s*min\s*)?(?:(\d+)\s*s)?$/i.exec(s);
@@ -21,7 +21,7 @@ function instruction({action,amount,detail},type,pour,total) {
     title = (pour===1 ? 'Wlej ' : 'Dolej ')+grams(amount);
     return {action,title,hint,amount,total,target:pour===1?'':'Łącznie '+grams(total)};
   }
-  if (action === 'dilute') title = 'Dolej '+grams(amount);
+  if (action === 'dilute') return {action,title:'Dolej '+grams(amount),hint,amount};
   if (action === 'press' && type === 'french_press') title = 'Opuść tłok';
   if (action === 'other') {title=detail;hint='';}
   return {action,title,hint};
