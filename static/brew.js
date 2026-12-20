@@ -9,14 +9,16 @@ const symbol = name => `<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="tr
 const template = `<div class="brew-scene">
   <div class="brew-bar">
     <button data-brew="close" aria-label="Zamknij asystenta">${symbol('close')}</button>
-    <div class="brew-name"><span></span></div>
+    <div class="brew-name"></div>
     <button data-brew="audio"></button>
   </div>
   <div class="brew-body">
     <button class="brew-orb" aria-label="Porusz kulką">
-      <span class="brew-light"></span>
-      <span class="brew-shadow"></span>
-      <canvas width="800" height="800" aria-hidden="true"></canvas>
+      <span class="brew-art" aria-hidden="true">
+        <span class="brew-light"></span>
+        <span class="brew-shadow"></span>
+        <canvas></canvas>
+      </span>
     </button>
     <div class="brew-copy">
       <div aria-live="polite" aria-atomic="true">
@@ -51,6 +53,7 @@ function progressRail(screen,steps) {
   const track=screen.querySelector('.brew-track'), counter=screen.querySelector('.brew-count');
   const preview=screen.querySelector('.brew-preview');
   const summary=stepCount(count);
+  track.replaceChildren();
   const bars=Array.from({length:count>24?1:count},()=>{
     const segment=document.createElement('span'), fill=document.createElement('i');
     segment.append(fill);
@@ -80,14 +83,33 @@ function progressRail(screen,steps) {
   };
 }
 
+// Measure the stationary touch target, even mid-transition. The launcher
+// may have moved after a rotation or be off screen on a direct link.
+function alignDrop(toy,launcher) {
+  const rect=launcher?.getBoundingClientRect();
+  if (!rect?.width || rect.bottom<=0 || rect.top>=window.innerHeight) {
+    toy.style.removeProperty('--launch-pose');
+    return;
+  }
+  const bounds=toy.getBoundingClientRect();
+  const x=rect.left+rect.width/2-bounds.left-bounds.width/2;
+  const y=rect.top+rect.height/2-bounds.top-bounds.height/2;
+  toy.style.setProperty('--launch-pose',`translate(${x}px,${y}px) scale(.12)`);
+}
+
 export function openBrew(coffee,recipe,method,exit) {
   const plan=brewPlan(recipe), session=brewSession(plan);
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  const screen=document.createElement('main');
+  // Rapid Back / Forward can reverse an unfinished exit. Keep the visual
+  // layers in place so CSS can continue from their current position.
+  const outgoing=document.querySelector('.brew-screen.is-closing');
+  const screen=outgoing || document.createElement('main');
   screen.className='brew-screen coffee-accent-'+resolveAccent(coffee.accent);
+  screen.classList.add(outgoing?'is-closing':'is-opening');
+  screen.inert=false;
   screen.tabIndex=-1;
   screen.setAttribute('aria-label','Asystent parzenia');
-  screen.innerHTML=template;
+  if (!outgoing) screen.innerHTML=template;
   const find=s=>screen.querySelector(s), control=key=>find(`[data-brew="${key}"]`);
   const sound=brewSound(), progress=progressRail(screen,plan.steps);
   const name=find('.brew-name'), time=find('.brew-time'), copy=find('.brew-copy'), title=find('h1'), hint=find('p');
@@ -95,6 +117,7 @@ export function openBrew(coffee,recipe,method,exit) {
   const primary=control('primary'), prev=control('previous'), next=control('next'), audio=control('audio');
   const lifecycle=new AbortController(), options={signal:lifecycle.signal};
   const shell=document.querySelector('.shell');
+  const launcher=()=>shell.querySelector('[data-action="brew"]');
   const quantities=[recipe.dose.toLocaleString('pl-PL')+' g kawy',recipe.temperature+'°C',recipe.duration].filter(Boolean).join(' · ');
   let frame, tick, lastPaint=-Infinity, changedAt=0, stateKey='', lastTick, primaryAction;
   let confirmation=false, resumeOnCancel=false, wakeLock, requesting=false;
@@ -255,7 +278,7 @@ export function openBrew(coffee,recipe,method,exit) {
     const action=event.target.closest('[data-brew]')?.dataset.brew;
     if (action) command(action==='primary'?primaryAction:action);
   },options);
-  document.body.append(screen);
+  if (!outgoing) document.body.append(screen);
   const accent=getComputedStyle(screen).getPropertyValue('--coffee-color').trim() || '#a3d477';
   const orb=createOrb(find('canvas'),find('.brew-shadow'),find('.brew-light'),accent);
   const toy=find('.brew-orb');
@@ -302,20 +325,36 @@ export function openBrew(coffee,recipe,method,exit) {
     }
     refresh();
   },options);
+  name.innerHTML=symbol('brew-'+brewerType(recipe))+'<span></span>';
   name.querySelector('span').textContent=displayText(method)+' · '+recipe.volume+' ml';
-  name.insertAdjacentHTML('afterbegin',symbol('brew-'+brewerType(recipe)));
   shell.inert=true;
   document.documentElement.classList.add('brewing');
   updateSound();
   refresh();
+  if (!reduced.matches && !outgoing) {
+    alignDrop(toy,launcher());
+    // Commit the starting transform before allowing the transition to run.
+    void toy.offsetWidth;
+  }
+  screen.classList.remove('is-opening','is-closing');
   screen.focus({preventScroll:true});
   return ()=>{
     lifecycle.abort();
     stop();sound.close();orb.close();
     void keepAwake();
     if (document.fullscreenElement===screen) void document.exitFullscreen().catch(()=>{});
-    screen.remove();shell.inert=false;
+    screen.inert=true;
+    shell.inert=false;
     document.documentElement.classList.remove('brewing');
-    shell.querySelector('[data-action="brew"]')?.focus({preventScroll:true});
+    const button=launcher();
+    button?.focus({preventScroll:true});
+    // Release the recipe immediately. Only the outgoing image stays alive.
+    if (reduced.matches || document.hidden) return screen.remove();
+    alignDrop(toy,button);
+    screen.classList.add('is-closing');
+    const transitions=find('.brew-art').getAnimations();
+    Promise.allSettled(transitions.map(a=>a.finished)).then(()=>{
+      if (screen.inert) screen.remove();
+    });
   };
 }

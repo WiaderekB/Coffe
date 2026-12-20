@@ -84,12 +84,16 @@ const vertex=`
   }`;
 
 const fragment=`
+  #ifdef GL_FRAGMENT_PRECISION_HIGH
+  precision highp float;
+  #else
   precision mediump float;
+  #endif
   varying mediump vec3 normal;
   varying mediump vec3 surface;
   varying mediump vec4 light;
   uniform vec3 pigment;
-  uniform vec2 water;
+  uniform mediump vec2 water;
 
   void main() {
     vec3 n=normalize(normal);
@@ -98,8 +102,8 @@ const fragment=`
     vec3 ink=pigment+.27*(pigment-vec3(dot(pigment,vec3(.3,.55,.15))));
     vec3 key=normalize(vec3(-.64+.13*light.z,.81,.65));
     float d=dot(n,key);
-    float diffuse=smoothstep(-.74,1.,d);
-    vec3 shade=ink*ink*.29+room*.51;
+    float diffuse=smoothstep(-.61,.99,d);
+    vec3 shade=ink*ink*.25+room*.55;
     vec3 lit=mix(ink,cream,.17);
     vec3 color=mix(shade,lit,diffuse);
     float facing=clamp(n.z,0.,1.);
@@ -108,10 +112,11 @@ const fragment=`
     float pool=smoothstep(.02,.85,light.x-.37*surface.y);
     color=mix(color,ink,.31*pool);
     float back=dot(n,normalize(vec3(.56,-.74,.19)));
-    float caustic=1.-smoothstep(.0,.33,abs(facing-.44-.075*light.z));
-    color+=smoothstep(.06,.97,back)*(.089+.38*caustic)*mix(ink,cream,.32);
-    float rim=1.-smoothstep(.0,.19,abs(facing-.29));
-    color+=.19*rim*max(.0,-n.x+.22*n.y)*cream;
+    float band=abs(facing-.43-.055*light.z);
+    float caustic=1.-smoothstep(.0,.255,band);
+    color+=smoothstep(.06,.97,back)*(.085+.41*caustic)*mix(ink,cream,.32);
+    float rim=1.-smoothstep(.0,.135,abs(facing-.265));
+    color+=.22*rim*max(.0,-n.x+.22*n.y)*cream;
     if (water.x>-1.1) {
       // See a shallow ellipse of the liquid surface through the shell.
       float x=surface.x;
@@ -130,17 +135,18 @@ const fragment=`
       color=mix(color,mix(ink,cream,.54),(.48+.25*light.y)*top*show);
       color+=cream*glint*.41*show*(.52-.31*x-.2*light.y);
     }
-    // A broad softbox and a smaller reflection follow the actual normals,
-    // including dents and expanding crests under the finger.
-    float highlight=max(0.,dot(n,normalize(vec3(-.52+.11*light.z,.62,.68))));
-    float silk=pow(highlight,12.);
-    float shine=pow(highlight,68.)*(1.-smoothstep(.0,.16,abs(n.x+n.y-.11)));
-    color=mix(color,cream,.44*silk+.49*shine);
+    // A narrow curved reflection inside the soft light makes small changes
+    // in the surface readable, even when the drop is barely moving.
+    float highlight=clamp(dot(n,normalize(vec3(-.54+.09*light.z,.62,.61))),0.,1.);
+    float silk=pow(highlight,13.);
+    float stripe=abs(facing-.61-.035*light.z);
+    float shine=pow(highlight,35.)*(1.-smoothstep(.008,.066,stripe));
+    color=mix(color,cream,.38*silk+.61*shine);
     color=mix(color,cream,light.w*.36);
     float edge=pow(1.-facing,2.);
     color=mix(color,mix(room,pigment,.18),edge*(.48-.24*n.y));
-    // Premultiplied alpha blends the last few pixels with the light behind it.
-    float coverage=.13+.87*smoothstep(0.,.265,facing);
+    // Leave most edge smoothing to MSAA. Only feather the grazing angle.
+    float coverage=.32+.68*smoothstep(0.,.103,facing);
     gl_FragColor=vec4(color*coverage,coverage);
   }`;
 
@@ -175,6 +181,7 @@ function renderer(gl) {
   const scale=location('scale'),shape=location('shape'),touch=location('touch'),pigment=location('pigment'),time=location('t');
   const water=location('water');
   return {
+    resize() {gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight);},
     draw(p,ink) {
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
       gl.uniform3f(scale,p.x,p.y,p.z);
@@ -212,11 +219,13 @@ function fallback(canvas) {
         ctx.lineTo((x*(1-p.taper*y)+tilt*.21*y)*r,y*r);
       }
       const color=(shade,light=0)=>'rgb('+ink.map(v=>Math.round(255*(v*shade+light))).join(',')+')';
-      const gradient=ctx.createRadialGradient(-.46,.54,0,-.12,.15,1.3);
-      gradient.addColorStop(0,color(.45,.55));
-      gradient.addColorStop(.43,color(1));
-      gradient.addColorStop(.82,color(.47));
-      gradient.addColorStop(1,color(.47,.08));
+      const drift=.08*sin(t*.92);
+      const gradient=ctx.createRadialGradient(-.5+drift,.59,0,-.09,.12,1.2);
+      gradient.addColorStop(0,color(.55,.45));
+      gradient.addColorStop(.37,color(1));
+      gradient.addColorStop(.76,color(.48));
+      gradient.addColorStop(.88,color(.83,.065));
+      gradient.addColorStop(.97,color(.48));
       ctx.fillStyle=gradient;
       ctx.fill();
       ctx.save();
@@ -234,6 +243,14 @@ function fallback(canvas) {
         ctx.lineWidth=.024;
         ctx.stroke();
       }
+      const shine=ctx.createRadialGradient(-.5+drift,.59,0,-.5+drift,.59,.32);
+      shine.addColorStop(0,'#fffde8cd');
+      shine.addColorStop(1,'#fffde800');
+      ctx.beginPath();
+      ctx.arc(0,0,.78-drift*.6,.5*PI,PI);
+      ctx.lineWidth=.043;
+      ctx.strokeStyle=shine;
+      ctx.stroke();
       if (p.ripple<1 || p.pressure>.001) {
         const fade=1-p.ripple;
         const wave=ctx.createRadialGradient(p.contactX,p.contactY,0,p.contactX,p.contactY,.25+1.6*(1-fade*fade));
@@ -251,8 +268,21 @@ function fallback(canvas) {
 }
 
 export function createOrb(canvas,shadow,light,accent) {
+  const pigment=accent.match(/[a-f\d]{2}/gi).map(channel=>parseInt(channel,16)/255);
+  const motion=orbMotion();
+  let lastPose,material;
+  // Sample the layout box, independent of the animated transform. Keep the
+  // extra pixels on high-density phones without an unbounded GPU allocation.
+  function resize() {
+    const side=Math.min(1280,Math.round(canvas.clientWidth*Math.max(2,globalThis.devicePixelRatio || 1)));
+    if (!side || side===canvas.width && side===canvas.height) return;
+    canvas.width=canvas.height=side;
+    material?.resize?.();
+    if (lastPose) material.draw(lastPose,pigment);
+  }
+  resize();
   const gl=canvas.getContext('webgl',{antialias:true,alpha:true,powerPreference:'low-power'});
-  let material=gl && renderer(gl);
+  material=gl && renderer(gl);
   function useFallback() {
     if (gl) {
       canvas.removeEventListener('webglcontextlost',useFallback);
@@ -261,11 +291,12 @@ export function createOrb(canvas,shadow,light,accent) {
       canvas=replacement;
     }
     material=fallback(canvas);
+    if (lastPose) material.draw(lastPose,pigment);
   }
   if (!material) useFallback();
   else canvas.addEventListener('webglcontextlost',useFallback);
-  const pigment=accent.match(/[a-f\d]{2}/gi).map(channel=>parseInt(channel,16)/255);
-  const motion=orbMotion();
+  const observer=typeof ResizeObserver==='function' ? new ResizeObserver(resize) : null;
+  observer?.observe(canvas.parentElement);
   return {
     get held(){return motion.held;},
     pulse:motion.pulse,
@@ -273,15 +304,17 @@ export function createOrb(canvas,shadow,light,accent) {
     release:motion.release,
     paint(now,state,still) {
       const p=motion.update(now,state,still);
+      lastPose=p;
       const gap=Math.max(0,.425-p.y/2+p.lift);
       canvas.style.transform='translate('+p.offset*100+'%,'+(-p.lift*100)+'%)';
       light.style.transform='translate('+p.offset*35+'%,'+(-p.lift*31)+'%) scale('+(p.x+.28)+')';
       light.style.opacity=String(.145+p.pressure*.25+p.wave*.64);
       shadow.style.transform='translateX('+p.offset*86+'%) scale('+(p.x*1.22+gap)+','+(.8+gap*2.7)+')';
-      shadow.style.opacity=String(.83*Math.exp(-gap*6));
+      shadow.style.opacity=String(.93*Math.exp(-gap*5));
       material.draw(p,pigment);
     },
     close() {
+      observer?.disconnect();
       canvas.removeEventListener('webglcontextlost',useFallback);
       material.close();
     }

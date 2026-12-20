@@ -140,6 +140,51 @@ test('poses grow, ripple, breathe and compress towards the base',()=>{
   assert.ok(pose('press',0,1).drop>pose('press',0,0).drop);
 });
 
+test('waiting gestures are small, spaced apart and settle before the next cue',()=>{
+  const wait={phase:'running',step:{action:'wait'},index:1};
+  // Select the shortest possible rest interval and group each rebound
+  // with the gesture that caused it.
+  const orb=orbMotion(()=>0);
+  const gestures=[];
+  for (let ms=0;ms<50000;ms+=20) {
+    const state={...wait,remaining:50-ms/1000,progress:ms/50000};
+    const p=orb.update(ms,state);
+    assert.equal(p.level,null);
+    assert.ok(Math.abs(p.lift)<.065 && Math.abs(p.offset)<.04);
+    if (Math.abs(p.offset)<.001) continue;
+    assert.ok(ms>=6000 && state.remaining>3);
+    const last=gestures.at(-1);
+    if (!last || ms-last.end>1000) {
+      if (last) assert.ok(ms-last.end>=15000);
+      gestures.push({end:ms,peak:0});
+    }
+    const current=gestures.at(-1);
+    current.end=ms;
+    current.peak=Math.max(current.peak,Math.abs(p.offset));
+  }
+  assert.equal(gestures.length,3);
+  assert.equal(new Set(gestures.map(g=>g.peak.toFixed(3))).size,3);
+});
+
+test('idle movement stays clear of short waits, pours, pause, touch and reduced motion',()=>{
+  const orb=orbMotion(()=>0);
+  const state={phase:'running',step:{action:'wait'},index:0};
+  for (let ms=0;ms<10000;ms+=20) {
+    assert.equal(orb.update(ms,{...state,remaining:10-ms/1000}).offset,0);
+  }
+  const pour={...state,step:{action:'pour',amount:100,start:10,end:20},index:1};
+  for (let ms=10000;ms<20000;ms+=20) {
+    const p=orb.update(ms,{...pour,progress:(ms-10000)/10000,remaining:20-ms/1000});
+    assert.equal(p.offset,0);
+  }
+  for (let ms=20000;ms<30000;ms+=20) assert.equal(orb.update(ms,{...state,paused:true}).offset,0);
+  for (let ms=30000;ms<40000;ms+=20) assert.equal(orb.update(ms,state,true).offset,0);
+  orb.pull(0,0,40000);
+  for (let ms=40000;ms<50000;ms+=20) assert.equal(orb.update(ms,state).offset,0);
+  orb.release(50000,true);
+  for (let ms=50000;ms<55000;ms+=20) assert.equal(orb.update(ms,state).offset,0);
+});
+
 test('equal pour intervals fill equal volumes with no overshoot',()=>{
   for (let i=0;i<=100;i++) {
     const h=waterline(i/100);
@@ -241,15 +286,45 @@ test('the first frame of a fast tap keeps the location even without a pointermov
   assert.ok(f.contactX>0 && f.contactY>0 && f.ripple<1);
 });
 
-test('the 2D fallback draws water and the touch highlight inside the clipped shape',()=>{
+function fallbackCanvas() {
   const fills=[];
   const ctx={
     setTransform(){}, clearRect(){}, scale(){}, beginPath(){}, closePath(){},
-    lineTo(){}, fill(){}, save(){}, clip(){}, stroke(){}, fillRect(){}, restore(){},
+    lineTo(){}, arc(){}, fill(){}, save(){}, clip(){}, stroke(){}, fillRect(){}, restore(){},
     createRadialGradient(){return {addColorStop(){}};},
     set fillStyle(value){fills.push(value);}
   };
-  const canvas={style:{},width:800,getContext:key=>key==='2d'?ctx:null,removeEventListener(){}};
+  const canvas={style:{},clientWidth:350,parentElement:{},getContext:key=>key==='2d'?ctx:null,removeEventListener(){}};
+  return {canvas,fills};
+}
+
+test('resizing redraws the last static frame at the new pixel density and stops on close',t=>{
+  let resize,observed;
+  globalThis.devicePixelRatio=3;
+  globalThis.ResizeObserver=class {
+    constructor(callback){resize=callback;}
+    observe(target){observed=target;}
+    disconnect(){observed=null;}
+  };
+  t.after(()=>{delete globalThis.devicePixelRatio;delete globalThis.ResizeObserver;});
+  const {canvas,fills}=fallbackCanvas();
+  const orb=createOrb(canvas,{style:{}},{style:{}},'#a3d477');
+  assert.equal(observed,canvas.parentElement);
+  assert.deepEqual([canvas.width,canvas.height],[1050,1050]);
+  orb.paint(0,{phase:'ready',progress:0},true);
+  const count=fills.length;
+  canvas.clientWidth=510;
+  resize();
+  assert.deepEqual([canvas.width,canvas.height],[1280,1280]);
+  assert.equal(fills.length,count*2);
+  resize();
+  assert.equal(fills.length,count*2);
+  orb.close();
+  assert.equal(observed,null);
+});
+
+test('the 2D fallback draws water and the touch highlight inside the clipped shape',()=>{
+  const {canvas,fills}=fallbackCanvas();
   const orb=createOrb(canvas,{style:{}},{style:{}},'#a3d477');
   const session=setup(example('parallel-12'));
   session.perform('start');

@@ -73,13 +73,44 @@ export function spring(a,target,dt,stiffness=255,damping=16) {
   }
 }
 
-export function orbMotion() {
+// A gesture is a short impulse into the same springs as a touch. Pick its
+// direction and timing once so the surface remains smooth between frames.
+function idleGesture(kind,side,time) {
+  const bump=(center,width)=>exp(-(((time-center)/width)**2));
+  if (kind===0) {
+    const dip=bump(.25,.13), hop=bump(.53,.16)+.34*bump(.96,.12);
+    return {x:side*.015*hop,y:.015*dip-.039*hop,squash:.047*dip-.032*hop};
+  }
+  if (kind===1) {
+    const lean=bump(.45,.24)-.55*bump(.94,.22);
+    return {x:side*.035*lean,y:-.014*lean,squash:-.022*lean};
+  }
+  const stretch=bump(.66,.32)-.42*bump(1.19,.16);
+  return {x:side*.008*stretch,y:-.024*stretch,squash:-.047*stretch};
+}
+
+export function orbMotion(random=Math.random) {
   const horizontal=axis(),vertical=axis(),compression=axis(),tilt=axis();
   const body=Object.fromEntries(Object.entries(pose('ready',0,0)).map(([k,value])=>[k,{value,speed:0}]));
   const dimensions=Object.entries(body);
   let mode='',index,age=0,last=null,t=0,speed=1,settling=false;
   let grab=null,contactX=0,contactY=0,pressure=0,ripple=1;
   let previousSpeed=0,previousX=0,width=body.x.value,height=body.y.value,lift=0;
+  let nextIdle=null,kind=-1,side=0;
+
+  function idle(remaining) {
+    if (nextIdle===null) nextIdle=age+6+random()*6;
+    if (age<nextIdle) return;
+    if (!side) {
+      // Leave room for the rebound before the last three countdown beats.
+      if (remaining!=null && remaining<5.5) return;
+      kind=kind<0 ? Math.floor(random()*3) : (kind+1+Math.floor(random()*2))%3;
+      side=random()<.5 ? -1 : 1;
+    }
+    if (age-nextIdle<1.8) return idleGesture(kind,side,age-nextIdle);
+    nextIdle=age+15+random()*13;
+    side=0;
+  }
 
   function bounce(strength) {
     vertical.speed=Math.max(-2.8,vertical.speed-strength);
@@ -160,6 +191,12 @@ export function orbMotion() {
       age+=dt;
     }
     const time=still?0:t;
+    const resting=mode==='ready' || (mode==='wait' && (!timed || state.remaining>3.5));
+    const canIdle=resting && !paused && !still && !grab && ripple===1;
+    if (changed || !canIdle) {
+      nextIdle=null;
+      side=0;
+    }
     const target=pose(mode,time,progress,still?null:state.remaining);
     for (const [key,a] of dimensions) {
       if (still || first) {
@@ -172,14 +209,12 @@ export function orbMotion() {
       pressure=previousX=previousSpeed=0;
       ripple=1;
     } else {
-      const beat=mode==='ready' && !grab ? age%9.4 : -1;
-      const bump=(center,width)=>exp(-(((beat-center)/width)**2));
-      const dip=bump(.65,.12),hop=bump(.93,.15)+.32*bump(1.37,.11);
+      const gesture=canIdle ? idle(mode==='wait'?state.remaining:null) : null;
       if (!grab) {
-        spring(horizontal,.011*hop,dt);
-        spring(vertical,.026*dip-.056*hop,dt);
+        spring(horizontal,gesture?.x ?? 0,dt);
+        spring(vertical,gesture?.y ?? 0,dt);
       }
-      spring(compression,grab ? .057 : .07*dip-.041*hop,dt);
+      spring(compression,grab ? .057 : gesture?.squash ?? 0,dt);
       // The water lags the shell and continues moving when the hand stops.
       if (dt>0) {
         const velocity=clamp((horizontal.value-previousX)/dt,-1.7,1.7);

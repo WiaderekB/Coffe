@@ -9,9 +9,11 @@
 .brew-screen {
   --tint:var(--coffee-color,var(--green));
   position:fixed;inset:0;z-index:100;isolation:isolate;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
-  margin:0;padding:0;min-height:0;background:var(--bg);color:var(--text);text-align:center;
+  margin:0;padding:0;min-height:0;color:var(--text);text-align:center;
 }
+.brew-screen::before {content:"";position:fixed;inset:0;z-index:-1;background:var(--bg)}
 .brew-screen:focus {outline:none}
+.brew-screen::backdrop {background:transparent}
 .brew-screen button:focus-visible {outline:2px solid var(--tint);outline-offset:4px}
 .brew-scene {
   display:flex;flex-direction:column;align-items:center;
@@ -33,10 +35,11 @@
   --orb:min(91vw,46vh,510px);--orb:min(91vw,46dvh,510px);
 }
 .brew-screen .brew-orb {
-  position:relative;width:var(--orb);height:var(--orb);background:none;border:none;
+  position:relative;width:var(--orb);height:var(--orb);background:none;border:none;overflow:visible;
   user-select:none;-webkit-user-select:none;touch-action:none;cursor:grab;
 }
 .brew-screen .brew-orb:active {cursor:grabbing;transform:none}
+.brew-art {position:absolute;inset:0;pointer-events:none}
 .brew-light {
   position:absolute;inset:-41% -53% -35%;pointer-events:none;opacity:.16;
   background:radial-gradient(closest-side,var(--tint) 9%,transparent 100%);
@@ -105,9 +108,20 @@
   .brew-route {font-size:13px;margin-top:8px}
 }
 @media(prefers-reduced-motion:no-preference) {
-  .brew-screen {animation:brew-open .22s var(--settle)}
+  /* The drop leads the transition. Let the labels settle after the recipe
+     has faded, and tuck them away first on the way back. */
+  .brew-screen::before {transition:opacity 155ms ease-out}
+  .brew-art {transition:transform 420ms cubic-bezier(.24,.76,.26,1.11),opacity 65ms ease-out}
+  .brew-screen :is(.brew-bar,.brew-copy,.brew-status,.brew-controls) {transition:opacity 180ms ease-out 130ms}
+  .brew-screen:is(.is-opening,.is-closing)::before,
+  .brew-screen:is(.is-opening,.is-closing) :is(.brew-art,.brew-bar,.brew-copy,.brew-status,.brew-controls) {opacity:0}
+  .brew-screen:is(.is-opening,.is-closing) .brew-art {transform:var(--launch-pose,translateY(24px) scale(.74))}
+  .brew-screen.is-opening .brew-art {transition:none}
+  .brew-screen.is-closing {pointer-events:none}
+  .brew-screen.is-closing::before {transition:opacity 150ms ease-in 85ms}
+  .brew-screen.is-closing .brew-art {transition:transform 250ms cubic-bezier(.44,0,.54,.75),opacity 80ms ease-in 170ms}
+  .brew-screen.is-closing :is(.brew-bar,.brew-copy,.brew-status,.brew-controls) {transition:opacity 115ms ease-in}
   .brew-track span,.brew-track i {transition:background-color .45s}
   .brew-screen button,.brew-launch {transition:transform .15s var(--settle),background-color .3s,color .3s}
   .brew-screen button:active,.brew-launch:active {transform:scale(.958)}
-  @keyframes brew-open {from{opacity:0;transform:translateY(8px)}}
 }
