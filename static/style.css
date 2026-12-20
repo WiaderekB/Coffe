@@ -53,6 +53,20 @@ summary:focus-visible {
     outline: 3px solid var(--yellow);
     outline-offset: 4px;
 }
+/* Include tablets with a trackpad. Some controls draw the focus ring on
+   a wrapper, sibling or pseudo-element rather than on the focused node. */
+@media (any-pointer: coarse) {
+    *,
+    *::before,
+    *::after {
+        outline: none !important;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .accent-choice input:checked + .accent-swatch {
+        border-color: var(--coffee-color);
+    }
+}
 [hidden] {
     display: none !important;
 }
