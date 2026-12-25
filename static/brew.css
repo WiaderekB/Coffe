@@ -25,17 +25,18 @@
   align-items:center;justify-content:center;flex-shrink:0;width:46px;height:46px;padding:0;border-radius:50%;
 }
 .brew-screen .ui-icon {width:22px;height:22px;stroke-width:1.75}
-.brew-bar,.brew-controls,.brew-name {display:flex;align-items:center;justify-content:center;gap:16px}
+.brew-bar,.brew-controls,.brew-name>div {display:flex;align-items:center;justify-content:center;gap:16px}
 .brew-bar {width:100%;justify-content:space-between;color:var(--text)}
-.brew-name {gap:8px;min-width:0;font-size:15px;font-weight:550}
+.brew-name {display:grid;grid-template-columns:minmax(0,1fr);min-width:0;font-size:15px;font-weight:550}
+.brew-name>div {grid-area:1/1;gap:8px}
 .brew-name span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .brew-name .ui-icon {color:var(--tint);flex-shrink:0}
 .brew-body {
-  position:relative;display:flex;flex:1;align-items:center;justify-content:center;flex-direction:column;width:100%;
+  position:relative;display:flex;flex:1;align-items:center;justify-content:center;width:100%;min-height:140px;
   --orb:min(91vw,46vh,510px);--orb:min(91vw,46dvh,510px);
 }
 .brew-screen .brew-orb {
-  position:relative;width:var(--orb);height:var(--orb);background:none;border:none;overflow:visible;
+  position:absolute;width:auto;height:min(100%,var(--orb));aspect-ratio:1;background:none;border:none;overflow:visible;
   user-select:none;-webkit-user-select:none;touch-action:none;cursor:grab;
 }
 .brew-screen .brew-orb:active {cursor:grabbing;transform:none}
@@ -50,8 +51,42 @@
     radial-gradient(closest-side,#0b1712ae,transparent);
 }
 .brew-orb canvas {width:100%;height:100%;position:relative;z-index:1;pointer-events:none}
+
+/* Both views share one footprint so Start never displaces the drop. */
+.brew-dock {position:relative;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;width:100%}
+.brew-ready,.brew-live {grid-area:1/1;min-width:0}
+.brew-live {display:flex;align-items:center;flex-direction:column;width:100%}
+.brew-dock>[inert],.brew-name>[inert] {opacity:0;pointer-events:none}
+.brew-ready {
+  --space:clamp(16px,2.9dvh,30px);
+  align-self:end;width:min(100%,480px);padding:var(--space) clamp(17px,5vw,30px) max(16px,calc(var(--space) * .8));
+  background:var(--surface);
+  background:linear-gradient(160deg,color-mix(in srgb,var(--tint) 6%,var(--surface)),var(--surface) 72%);
+  border:1px solid var(--line);border-color:color-mix(in srgb,var(--tint) 15%,var(--line));
+  border-radius:clamp(26px,7vw,34px);overflow-wrap:anywhere;
+}
+.brew-ready h1,.brew-ready p,.brew-ready-footer strong {
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
+}
+.brew-ready h1 {margin:0;font-size:clamp(32px,min(11.5vw,5.6dvh),50px);line-height:1.08;letter-spacing:-.02em;text-wrap:balance}
+.brew-ready p {margin:6px 0 0;font-size:clamp(13px,1.8dvh,17px);line-height:1.4;color:var(--muted)}
+.brew-ready dl {margin:var(--space) -8px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.brew-ready dl div {display:flex;flex-direction:column-reverse;align-items:center;gap:5px}
+.brew-ready dl div+div {border-left:1px solid var(--line)}
+.brew-ready dt,.brew-ready-footer {font-size:clamp(12px,1.65dvh,15px);line-height:1.3;color:var(--muted)}
+.brew-ready dd {margin:0;font-size:clamp(24px,7.3vw,34px);line-height:1.1;letter-spacing:-.035em;font-weight:600}
+.brew-ready small {font-size:.6em;vertical-align:.18em;letter-spacing:0;font-weight:500}
+.brew-ready-footer {
+  display:flex;align-items:center;justify-content:space-between;gap:14px;text-align:left;
+  border-top:1px solid var(--line);padding-top:calc(var(--space) * .75);
+}
+.brew-ready-footer strong {margin-top:3px;font-size:clamp(16px,2.1dvh,20px);color:var(--text);font-weight:620}
+.brew-ready [data-brew=start] {
+  gap:8px;width:48%;min-height:clamp(50px,7dvh,60px);border-radius:40px;border:0;
+  background:var(--tint);color:var(--bg);font-size:17px;font-weight:650;
+}
 .brew-copy {
-  position:relative;width:min(100%,580px);padding:clamp(5px,1.8dvh,26px) 0 10px;
+  position:relative;width:min(100%,580px);padding:clamp(5px,1.8dvh,26px) 0 10px;flex:auto;
   min-height:clamp(112px,17dvh,172px);text-wrap:balance;overflow-wrap:anywhere;
 }
 .brew-copy h1 {font-size:clamp(36px,min(12vw,6.6dvh),66px);margin:0;line-height:1.06;letter-spacing:-.02em}
@@ -86,7 +121,7 @@
 }
 @media(max-width:365px) {
   .brew-scene {padding-inline:12px}
-  .brew-bar,.brew-name {gap:5px}
+  .brew-bar,.brew-name>div {gap:5px}
   .brew-name,.brew-route {font-size:13px}
 }
 @media(max-height:680px) {
@@ -98,29 +133,45 @@
   .brew-controls [data-brew=primary] {width:50px;height:50px}
 }
 @media(orientation:landscape) and (max-height:560px) {
-  .brew-scene {display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr auto auto;gap:5px 14px;padding-block:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-bottom))}
+  .brew-scene {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto 1fr;gap:5px 14px;padding-block:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-bottom))}
   .brew-bar {grid-column:1/-1}
-  .brew-body {display:contents;--orb:min(44vw,70dvh)}
-  .brew-orb {grid-row:2/5;justify-self:center}
-  .brew-copy {min-height:0}
+  .brew-body {align-self:stretch}
+  .brew-screen .brew-orb {height:auto;width:min(100%,70dvh)}
+  .brew-ready {padding-inline:14px}
+  .brew-ready dd {font-size:25px}
+  .brew-live {justify-content:space-around}
+  .brew-copy {min-height:0;flex:none}
   .brew-copy h1 {font-size:clamp(28px,5vw,41px)}
   .brew-status {margin:0 0 10px}
   .brew-route {font-size:13px;margin-top:8px}
+}
+@media(orientation:landscape) and (max-height:360px) {
+  .brew-ready {--space:12px;padding-block:11px}
+  .brew-ready h1 {font-size:26px;line-height:1.04}
+  .brew-ready p {margin-top:4px}
+  .brew-ready [data-brew=start] {min-height:46px}
 }
 @media(prefers-reduced-motion:no-preference) {
   /* The drop leads the transition. Let the labels settle after the recipe
      has faded, and tuck them away first on the way back. */
   .brew-screen::before {transition:opacity 155ms ease-out}
   .brew-art {transition:transform 420ms cubic-bezier(.24,.76,.26,1.11),opacity 65ms ease-out}
-  .brew-screen :is(.brew-bar,.brew-copy,.brew-status,.brew-controls) {transition:opacity 180ms ease-out 130ms}
+  .brew-screen :is(.brew-bar,.brew-dock) {transition:opacity 180ms ease-out 130ms}
   .brew-screen:is(.is-opening,.is-closing)::before,
-  .brew-screen:is(.is-opening,.is-closing) :is(.brew-art,.brew-bar,.brew-copy,.brew-status,.brew-controls) {opacity:0}
+  .brew-screen:is(.is-opening,.is-closing) :is(.brew-art,.brew-bar,.brew-dock) {opacity:0}
   .brew-screen:is(.is-opening,.is-closing) .brew-art {transform:var(--launch-pose,translateY(24px) scale(.74))}
   .brew-screen.is-opening .brew-art {transition:none}
   .brew-screen.is-closing {pointer-events:none}
   .brew-screen.is-closing::before {transition:opacity 150ms ease-in 85ms}
   .brew-screen.is-closing .brew-art {transition:transform 250ms cubic-bezier(.44,0,.54,.75),opacity 80ms ease-in 170ms}
-  .brew-screen.is-closing :is(.brew-bar,.brew-copy,.brew-status,.brew-controls) {transition:opacity 115ms ease-in}
+  .brew-screen.is-closing :is(.brew-bar,.brew-dock) {transition:opacity 115ms ease-in}
+  /* The summary sinks first. The clock starts on tap, not on transitionend. */
+  .brew-ready,.brew-live {transition:opacity 185ms ease-out 100ms,transform 290ms var(--settle) 85ms}
+  .brew-dock>[inert] {transition:opacity 150ms ease-in,transform 210ms cubic-bezier(.4,0,.7,.5)}
+  .brew-ready[inert] {transform:translateY(32px) scale(.97)}
+  .brew-live[inert] {transform:translateY(14px)}
+  .brew-name>div {transition:opacity 155ms ease-out 100ms}
+  .brew-name>[inert] {transition:opacity 100ms ease-in}
   .brew-track span,.brew-track i {transition:background-color .45s}
   .brew-screen button,.brew-launch {transition:transform .15s var(--settle),background-color .3s,color .3s}
   .brew-screen button:active,.brew-launch:active {transform:scale(.958)}

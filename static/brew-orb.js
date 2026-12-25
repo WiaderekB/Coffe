@@ -294,7 +294,11 @@ export function createOrb(canvas,shadow,light,accent) {
     if (lastPose) material.draw(lastPose,pigment);
   }
   if (!material) useFallback();
-  else canvas.addEventListener('webglcontextlost',useFallback);
+  else {
+    // A quick reopen can reuse a WebGL context sized for a different card.
+    material.resize();
+    canvas.addEventListener('webglcontextlost',useFallback);
+  }
   const observer=typeof ResizeObserver==='function' ? new ResizeObserver(resize) : null;
   observer?.observe(canvas.parentElement);
   return {

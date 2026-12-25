@@ -20,31 +20,62 @@ const template = `<div class="brew-scene">
         <canvas></canvas>
       </span>
     </button>
-    <div class="brew-copy">
-      <div aria-live="polite" aria-atomic="true">
-        <h1></h1>
-        <p></p>
-      </div>
-      <div class="brew-readout">
-        <div class="brew-time" role="timer"></div>
-        <span class="brew-target" aria-live="polite"></span>
+  </div>
+  <div class="brew-dock">
+    <div class="brew-ready">
+      <h1></h1>
+      <p></p>
+      <dl>
+        <div><dt>Kawa</dt><dd><span></span><small> g</small></dd></div>
+        <div><dt>Woda</dt><dd><span></span><small> g</small></dd></div>
+        <div><dt>Temperatura</dt><dd><span></span><small>°C</small></dd></div>
+      </dl>
+      <div class="brew-ready-footer">
+        <div>Na początek<strong></strong></div>
+        <button data-brew="start">${symbol('play')}Start</button>
       </div>
     </div>
-  </div>
-  <div class="brew-status">
-    <div class="brew-track" aria-hidden="true"></div>
-    <div class="brew-route">
-      <span class="brew-count"></span>
-      <span class="brew-preview"><span class="sr-only"></span><strong></strong></span>
+    <div class="brew-live" inert>
+      <div class="brew-copy">
+        <div aria-live="polite" aria-atomic="true">
+          <h1></h1>
+          <p></p>
+        </div>
+        <div class="brew-readout">
+          <div class="brew-time" role="timer"></div>
+          <span class="brew-target" aria-live="polite"></span>
+        </div>
+      </div>
+      <div class="brew-status">
+        <div class="brew-track" aria-hidden="true"></div>
+        <div class="brew-route">
+          <span class="brew-count"></span>
+          <span class="brew-preview"><span class="sr-only"></span><strong></strong></span>
+        </div>
+      </div>
+      <div class="brew-controls">
+        <button data-brew="previous" hidden aria-label="Poprzedni krok">${symbol('next')}</button>
+        <button data-brew="primary"></button>
+        <button data-brew="next" hidden aria-label="Następny krok">${symbol('next')}</button>
+        <button data-brew="leave" hidden>Zakończ</button>
+      </div>
     </div>
-  </div>
-  <div class="brew-controls">
-    <button data-brew="previous" aria-label="Poprzedni krok">${symbol('next')}</button>
-    <button data-brew="primary"></button>
-    <button data-brew="next" aria-label="Następny krok">${symbol('next')}</button>
-    <button data-brew="leave">Zakończ</button>
   </div>
 </div>`;
+
+// Use the very same plan as the timer, including any waits before the first pour.
+export function brewSummary(recipe,method,steps) {
+  const technique=recipe.method?.trim();
+  const extra=technique && technique.toLowerCase()!==method.toLowerCase() ? technique : '';
+  const values=[recipe.dose,recipe.volume,recipe.temperature].map(n=>n.toLocaleString('pl-PL'));
+  return {
+    before:displayText([method,extra].filter(Boolean).join(' · ')),
+    during:displayText(method)+' · '+values[1]+' ml',
+    timing:[stepCount(steps.length),displayText(recipe.duration)].filter(Boolean).join(' · '),
+    first:displayText(steps[0].title),
+    values
+  };
+}
 
 // The rail represents steps, including the waits inserted between pours.
 // Collapse very long sequences into one bar so gaps never overflow a phone.
@@ -112,13 +143,23 @@ export function openBrew(coffee,recipe,method,exit) {
   if (!outgoing) screen.innerHTML=template;
   const find=s=>screen.querySelector(s), control=key=>find(`[data-brew="${key}"]`);
   const sound=brewSound(), progress=progressRail(screen,plan.steps);
-  const name=find('.brew-name'), time=find('.brew-time'), copy=find('.brew-copy'), title=find('h1'), hint=find('p');
+  const name=find('.brew-name'), time=find('.brew-time'), copy=find('.brew-copy');
+  const card=find('.brew-ready'), live=find('.brew-live'), title=find('.brew-copy h1'), hint=find('.brew-copy p');
   const target=find('.brew-target');
   const primary=control('primary'), prev=control('previous'), next=control('next'), audio=control('audio');
   const lifecycle=new AbortController(), options={signal:lifecycle.signal};
   const shell=document.querySelector('.shell');
   const launcher=()=>shell.querySelector('[data-action="brew"]');
-  const quantities=[recipe.dose.toLocaleString('pl-PL')+' g kawy',recipe.temperature+'°C',recipe.duration].filter(Boolean).join(' · ');
+  const summary=brewSummary(recipe,method,plan.steps);
+  const icon=symbol('brew-'+brewerType(recipe));
+  name.innerHTML=`<div>${icon}<span></span></div><div inert>${icon}<span></span></div>`;
+  const [readyLabel,liveLabel]=name.children;
+  readyLabel.querySelector('span').textContent=summary.before;
+  liveLabel.querySelector('span').textContent=summary.during;
+  find('.brew-ready h1').textContent=displayText(coffee.name);
+  find('.brew-ready p').textContent=summary.timing;
+  card.querySelectorAll('dd span').forEach((value,i)=>value.textContent=summary.values[i]);
+  find('.brew-ready-footer strong').textContent=summary.first;
   let frame, tick, lastPaint=-Infinity, changedAt=0, stateKey='', lastTick, primaryAction;
   let confirmation=false, resumeOnCancel=false, wakeLock, requesting=false;
   const active = () => !lifecycle.signal.aborted && !document.hidden;
@@ -155,10 +196,18 @@ export function openBrew(coffee,recipe,method,exit) {
     screen.dataset.mode=mode;
     screen.dataset.phase=phase;
     screen.classList.toggle('is-paused',paused);
-    const headings={ready:coffee.name,countdown:'Przygotuj się',running:step.title,done:'Gotowe'};
+    // Let CSS reverse interrupted transitions. Focus and touch follow the
+    // session immediately, even while the outgoing layer is still fading.
+    card.inert=readyLabel.inert=phase!=='ready';
+    live.inert=liveLabel.inert=phase==='ready';
+    if (phase==='ready') {
+      void keepAwake();
+      return;
+    }
+    const headings={countdown:'Przygotuj się',running:step.title,done:'Gotowe'};
     title.textContent=confirmation ? 'Zakończyć parzenie?' : displayText(headings[phase]);
     title.classList.toggle('is-long',title.textContent.length>24);
-    hint.textContent=phase==='ready' ? quantities : running && !confirmation ? displayText(step.hint) : '';
+    hint.textContent=running && !confirmation ? displayText(step.hint) : '';
     hint.hidden=!hint.textContent;
     target.textContent=running && !confirmation ? step.target || '' : '';
     target.hidden=!target.textContent;
@@ -171,7 +220,6 @@ export function openBrew(coffee,recipe,method,exit) {
     control('leave').hidden=!confirmation;
     const manual=step.end==null || step.action==='finish';
     const controls={
-      ready:['start','Start','play'],
       countdown:['reset','Anuluj'],
       running:paused ? ['pause','Wznów','play'] : manual ?
         (last ? ['done','Gotowe','check'] : ['next','Dalej','next']) : ['pause','Pauza','pause'],
@@ -183,13 +231,13 @@ export function openBrew(coffee,recipe,method,exit) {
     primary.classList.toggle('with-text',withText);
     primary.innerHTML=(icon ? symbol(icon) : '')+(withText ? label : '');
     primary.setAttribute('aria-label',label);
-    time.hidden=confirmation || phase==='ready' || (running && step.end==null && step.start>0);
+    time.hidden=confirmation || (running && step.end==null && step.start>0);
     time.setAttribute('aria-label',paused?'Pauza':running && step.end!=null?'Do końca kroku':phase==='countdown'?'Do startu':'Czas parzenia');
-    if (active() && !paused && phase!=='ready') {
+    if (active() && !paused) {
       sound.cue(mode);
       if (!reduced.matches && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(10);
     }
-    if (!reduced.matches && phase!=='ready') {
+    if (!reduced.matches && phase!=='countdown') {
       copy.getAnimations().forEach(a=>a.cancel());
       copy.animate([{opacity:.75,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:230,easing:'cubic-bezier(.2,.72,.28,1)'});
     }
@@ -207,7 +255,7 @@ export function openBrew(coffee,recipe,method,exit) {
     }
     const counting=phase==='countdown';
     const seconds=remaining==null ? Math.floor(state.time) : Math.ceil(remaining);
-    if (changed || lastTick!==seconds) {
+    if (phase!=='ready' && (changed || lastTick!==seconds)) {
       lastTick=seconds;
       const label=counting ? String(seconds) : clock(phase==='done' ? Math.floor(state.time) : seconds);
       time.textContent=label;
@@ -265,6 +313,8 @@ export function openBrew(coffee,recipe,method,exit) {
       session.perform(action);
     }
     refresh();
+    if (action==='start') primary.focus({preventScroll:true});
+    if (action==='reset') control('start').focus({preventScroll:true});
   }
   function visibility() {
     if (!active()) {release();stop();sound.close();}
@@ -325,8 +375,6 @@ export function openBrew(coffee,recipe,method,exit) {
     }
     refresh();
   },options);
-  name.innerHTML=symbol('brew-'+brewerType(recipe))+'<span></span>';
-  name.querySelector('span').textContent=displayText(method)+' · '+recipe.volume+' ml';
   shell.inert=true;
   document.documentElement.classList.add('brewing');
   updateSound();

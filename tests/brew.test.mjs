@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {brewSummary} from '../static/brew.js';
 import {brewPlan,brewSession} from '../static/brew-plan.js';
 import {createOrb,sphere} from '../static/brew-orb.js';
 import {orbMotion,pose,spring,waterline} from '../static/brew-motion.js';
@@ -14,6 +15,31 @@ function setup(recipe) {
   const session=brewSession(brewPlan(recipe),()=>ms);
   return {...session,advance(delta){ms+=delta;return session.read();}};
 }
+
+test('the start card previews the complete V60 plan, including waits',()=>{
+  const recipe=example('parallel-12');
+  assert.deepEqual(brewSummary(recipe,'Przelew / V60',brewPlan(recipe).steps),{
+    before:'Przelew / V60 · 4:6',during:'Przelew / V60 · 500 ml',
+    timing:'11 kroków · 4:00 do 4:40',first:'Wlej 75 g',values:['30','500','91']
+  });
+});
+
+test('the start card shows the brewer once and excludes dilution from brew water',()=>{
+  const recipe=example('aeropress');
+  const card=brewSummary(recipe,'AeroPress',brewPlan(recipe).steps);
+  assert.equal(card.before,'AeroPress');
+  assert.equal(card.first,'Wlej 200 g');
+  assert.equal(card.values[1],'200');
+});
+
+test('the start card respects an initial wait, missing duration and zero degrees',()=>{
+  const recipe={brewer:'cold_brew',dose:12.5,temperature:0,volume:200,
+    timeline:[{action:'filter',start:'2:00',end:'2:30'}]};
+  assert.deepEqual(brewSummary(recipe,'Cold brew',brewPlan(recipe).steps),{
+    before:'Cold brew',during:'Cold brew · 200 ml',
+    timing:'2 kroki',first:'Poczekaj',values:['12,5','200','0']
+  });
+});
 
 test('countdown can be cancelled and always gives five full seconds on restart',()=>{
   const {perform,advance}=setup(example('parallel-12'));
