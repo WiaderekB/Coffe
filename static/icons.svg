@@ -1,4 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="water" viewBox="0 0 24 24"><path d="M12 2c-2.7 4.2-7.3 8.5-7.3 12.5a7.3 7.3 0 0 0 14.6 0C19.3 10.5 14.7 6.2 12 2Z"/><path d="M8.2 14.5c0 1.7 1.2 3.2 2.8 3.6"/></symbol>
+  <symbol id="bean" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="7.5" ry="10.5" transform="rotate(39 12 12)"/><path d="M18.5 4c-10 3.8-3.1 12.2-13 16"/></symbol>
+  <symbol id="heat" viewBox="0 0 24 24"><path d="M9 13V5a3 3 0 0 1 6 0v8a5 5 0 1 1-6 0ZM12 9v8m6-11h2m-2 4h1"/><circle cx="12" cy="17" r="1"/></symbol>
   <symbol id="qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3v4m7-7v3m-3 4h3M6.5 6.5h.01m11 0h.01m-11 11h.01"/></symbol>
   <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M16 5a2 2 0 0 0-2-2H6a3 3 0 0 0-3 3v8a2 2 0 0 0 2 2"/></symbol>
   <symbol id="external" viewBox="0 0 24 24"><path d="M13 4h7v7m0-7L10 14m-1-9H6a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-3"/></symbol>

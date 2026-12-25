@@ -1,8 +1,8 @@
 // The native range owns keyboard input, validation and accessibility. Pointer
 // gestures move the numbered strip underneath a stationary tuning needle.
-export function dialInput(id,name) {
+export function dialInput(id,name,caption='Ustawienie młynka') {
   return `<span class="grind-dial">
-    <input id="${id}" type="range" step="1" ${name ? `name="${name}"` : ''} aria-label="Ustawienie młynka">
+    <input id="${id}" type="range" step="1" ${name ? `name="${name}"` : ''} aria-label="${caption}">
     <span class="dial-window" aria-hidden="true"><span class="dial-strip"></span></span>
   </span>`;
 }
@@ -11,7 +11,7 @@ const dials = new WeakMap();
 const radius = 7; // enough ticks to cover a 520px window in either direction
 const reduced = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
 const clamp = (scale,n) => Math.max(scale.min,Math.min(scale.max,n));
-const label = (scale,n) => scale.type === 'stepped' ? scale.format(n) : String(n);
+const label = (scale,n) => scale.type === 'clicks' ? String(n) : scale.format(n);
 
 // Only mount the neighbourhood of the needle, even on a 1000-click grinder.
 function draw(dial,position) {
@@ -60,9 +60,10 @@ function settle(dial,end,animate=true) {
 function showValue(dial,value) {
   const {input,scale} = dial;
   dial.value = value;
-  input.value = value ?? dial.target ?? scale.min;
-  input.setCustomValidity(value == null ? 'Wybierz ustawienie młynka.' : '');
-  input.setAttribute('aria-valuetext',value == null ? 'Nie ustawiono' : label(scale,value));
+  input.value = value ?? dial.target ?? scale.suggested ?? scale.min;
+  // For a recipe quantity, the adjacent number input owns form validation.
+  input.setCustomValidity(value == null && !scale.unit ? 'Wybierz ustawienie młynka.' : '');
+  input.setAttribute('aria-valuetext',value == null ? 'Nie ustawiono' : label(scale,value)+(scale.unit ? ' '+scale.unit : ''));
   input.parentElement.classList.toggle('is-empty',value == null);
 }
 
@@ -86,7 +87,9 @@ function bind(dial) {
     const dx = event.clientX-drag.x;
     if (!drag.moved && Math.abs(dx)<4) return;
     drag.moved = true;
+    const previous=dial.nearest;
     draw(dial,clamp(dial.scale,drag.from-dx/dial.pitch));
+    if (previous!==dial.nearest) dial.scale.preview?.(dial.nearest);
   });
   host.addEventListener('pointerup',event=>{
     const {drag} = dial;
@@ -95,6 +98,7 @@ function bind(dial) {
     const offset = drag.moved ? drag.x-event.clientX : event.clientX-bounds.left-bounds.width/2;
     const value = clamp(dial.scale,Math.round(drag.from+offset/dial.pitch));
     dial.drag = null;
+    dial.scale.preview?.(null);
     settle(dial,value);
     if (value === dial.value) return;
     showValue(dial,value);
@@ -105,6 +109,7 @@ function bind(dial) {
   function cancel(event) {
     if (event.pointerId !== dial.drag?.id) return;
     dial.drag = null;
+    dial.scale.preview?.(null);
     settle(dial,Number(input.value));
   }
   host.addEventListener('pointercancel',cancel);
@@ -113,9 +118,10 @@ function bind(dial) {
 
 export function updateDial(input,scale,value,target=null) {
   let dial = dials.get(input);
-  const key = [scale.type,scale.min,scale.max,scale.options?.[0]?.setting,scale.options?.at(-1)?.setting].join(':');
+  const key = [scale.type,scale.min,scale.max,scale.options?.[0]?.setting,scale.options?.at(-1)?.setting,scale.suggested,scale.extra].join(':');
   const same = dial?.key === key;
   if (same && dial.target === target && (dial.drag || dial.value === value)) return;
+  if (dial?.drag) dial.scale.preview?.(null);
   if (!dial) {
     const strip = input.parentElement.querySelector('.dial-strip');
     for (let i=0;i<2*radius+1;i++) {
@@ -127,7 +133,7 @@ export function updateDial(input,scale,value,target=null) {
     dials.set(input,dial);
     bind(dial);
   }
-  Object.assign(dial,{key,scale,target,drag:null,nearest:null,pitch:scale.type==='stepped' ? 66 : 44});
+  Object.assign(dial,{key,scale,target,drag:null,nearest:null,pitch:scale.pitch ?? (scale.type==='stepped' ? 66 : 44)});
   dial.strip.style.setProperty('--pitch',dial.pitch+'px');
   input.min = scale.min;
   input.max = scale.max;

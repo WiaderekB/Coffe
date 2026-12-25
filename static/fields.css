@@ -1,0 +1,174 @@
+/* The editors share full-width fields and compact, finger-sized choices. */
+.flow-view .wizard-page > *, .wizard-page .form-grid > * {min-width:0}
+.flow-view .wizard-page :is(label,legend), .flow-view #art-label {font-size:13px;font-weight:500}
+.flow-view .wizard-page :is(input,textarea,select) {font-weight:400}
+.flow-view .wizard-page .form-section {margin-bottom:0}
+.flow-view .wizard-nav ~ .form-actions {margin-top:16px}
+.wizard-page :is(input,textarea)::placeholder {color:var(--muted);opacity:.73}
+.flow-view .wizard-page input[type=number] {appearance:textfield;font-variant-numeric:tabular-nums}
+.wizard-page input::-webkit-inner-spin-button,.wizard-page input::-webkit-outer-spin-button {appearance:none;margin:0}
+.flow-view .brew-methods button {font-size:12px}
+@media(min-width:560px) {
+  .brew-methods {grid-template-columns:repeat(5,minmax(0,1fr))}
+  .brew-methods button {min-height:92px}
+  .wizard-page[aria-label="Pochodzenie"] > :nth-child(n+3) {grid-column:auto}
+}
+@media(max-width:359px) {
+  .flow-view .wizard-nav button {font-size:10px}
+  .flow-view .brew-methods button {font-size:11px;padding-inline:3px}
+}
+
+/* Use the actual card colour and illustration as the picker. */
+.illustration-picker .art-toggle {
+  background:var(--coffee-color);color:var(--bg);border:0;border-radius:22px;
+  min-height:110px;padding:8px 18px;gap:12px;
+}
+.art-copy {min-width:0;flex:1}
+.art-copy strong {font:800 clamp(26px,6.8vw,33px)/1.07 CoffeeDisplay,sans-serif;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.art-copy #art-value {display:block;margin-top:8px;font-size:12px;line-height:1.35;overflow-wrap:anywhere}
+.art-toggle .art-preview {width:clamp(84px,24vw,110px);height:auto;aspect-ratio:1;background:transparent}
+.art-toggle .art-preview svg {display:block}
+.art-toggle::after {border-color:currentColor;flex:none;margin:0 2px}
+.accent-options {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.accent-picker legend {margin-bottom:6px}
+.flow-view .wizard-page .accent-choice {font-size:11px;gap:3px;line-height:1.25;color:var(--muted)}
+.flow-view .accent-choice:has(:checked) {color:var(--text)}
+.accent-swatch {position:relative;width:38px;height:38px}
+.accent-swatch::after {content:"";position:absolute;left:13px;top:8px;width:5px;height:10px;transform:rotate(45deg) scale(.5);opacity:0;border:solid var(--bg);border-width:0 2px 2px 0}
+input:checked + .accent-swatch::after {opacity:1;transform:rotate(45deg)}
+@media(min-width:630px){.accent-options {grid-template-columns:repeat(8,minmax(0,1fr))}}
+#coffee-form .stock-toggle {font-size:15px}
+.profile-field,#aeropress-options {border:0;margin:0;padding:0;min-width:0}
+.profile-field legend,#aeropress-options legend {padding:0;margin-bottom:8px;color:var(--muted)}
+.profile-options,.water-choices,#aeropress-options>div {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.profile-options button,.water-choices button,#aeropress-options label {
+  border-radius:14px;min-height:46px;background:var(--surface);color:var(--text);
+  border:1px solid var(--line);font-size:13px;font-weight:550;padding:4px;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+}
+.profile-options [aria-pressed=true],#aeropress-options label:has(:checked),.water-choices [aria-pressed=true] {
+  background:var(--green);border-color:var(--green);color:var(--bg);font-weight:650;
+}
+.roast-options button {flex-direction:column;min-height:76px}
+.roast-options .ui-icon {width:25px;height:25px;stroke-width:1.55}
+.roast-options button:nth-child(-n+3) .ui-icon {stroke:#472d24;fill:#ecc389}
+.roast-options button:nth-child(2) .ui-icon {fill:#b36f45;stroke:#ffe0ac}
+.roast-options button:nth-child(3) .ui-icon {fill:#4a2d24;stroke:#e6b894}
+.note-list {
+  border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:6px;
+  display:flex;flex-wrap:wrap;align-items:center;gap:5px;
+}
+.note-tags {display:contents}
+.note-limit:not(:empty) {display:block;margin-top:8px;font-size:13px;color:#ffc7b7}
+.note-list button,.note-suggestions button {
+  display:inline-flex;align-items:center;gap:6px;min-height:44px;border-radius:24px;
+  font-size:14px;font-weight:550;min-width:0;max-width:100%;overflow-wrap:anywhere;
+}
+.note-list button {background:var(--raised);border:0;color:var(--text);padding:5px 10px 5px 14px}
+.note-list .ui-icon {color:var(--green);width:16px;height:16px}
+.note-list input {background:none;border:0;flex:1 1 124px;padding:8px;min-height:44px;margin:0}
+.note-suggestions {display:flex;align-items:center;gap:7px;margin-top:9px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;mask-image:linear-gradient(to right,#000 94%,transparent);padding-right:20px}
+.note-suggestions button {flex:none;background:transparent;color:var(--text);padding:3px 12px 3px 5px;border:1px solid var(--line);scroll-snap-align:start}
+.note-suggestions svg {width:35px;height:35px;border-radius:50%;background:#e2d9be;flex:none}
+@media(max-width:369px){
+  .profile-options,.water-choices {gap:4px}
+  .profile-options button,.water-choices button {font-size:12px;padding:2px}
+  .flow-view .wizard-page .accent-choice {font-size:10px;padding-inline:0}
+}
+
+/* Same numbered strip as the grinder, with direct entry for fine adjustments. */
+.portion {display:grid;gap:12px}
+.measure {border-radius:21px;padding:10px 14px 12px;background:var(--surface)}
+.measure label {display:flex;gap:9px;align-items:center}
+.measure .ui-icon {color:var(--green);width:21px;height:21px}
+.measure label>span:first-of-type {color:var(--text);font-size:16px;font-weight:600}
+.measure-value {position:relative;display:flex;align-items:baseline;margin-left:auto;border-radius:13px;background:var(--bg);padding-right:12px}
+.flow-view .measure-value input,.measure-value[data-preview]::before {
+  width:94px;min-height:44px;font-size:20px;font-weight:600;line-height:1.2;background:none;
+  padding:10px 5px 10px 8px;border:0;margin:0;text-align:right;color:var(--green);
+}
+.measure-value[data-preview] input {opacity:0}
+.measure-value[data-preview]::before {content:attr(data-preview);box-sizing:border-box;position:absolute;left:0;pointer-events:none;font-variant-numeric:tabular-nums}
+.measure-value:has(input:focus-visible) {outline:2px solid var(--green);outline-offset:1px}
+.measure-value input:focus {outline:0}
+.measure-value small {font-size:14px;min-width:17px}
+.measure-value input::placeholder {font-size:16px;font-weight:400}
+.measure .grind-dial {height:55px;margin-top:8px}
+.measure .grind-dial::after {box-shadow:0 0 0 1px var(--surface),0 0 10px #a3d47742}
+.water-choices {margin-top:12px}
+.water-choices button {border-radius:24px;min-height:44px;font-variant-numeric:tabular-nums}
+.water-choices [aria-pressed=false] {background:var(--raised);border-color:transparent}
+.measure-summary {display:flex;align-items:center;justify-content:space-between;padding:0 16px;min-height:40px;color:var(--muted);font-size:14px}
+.measure-summary:has(output:empty) {display:none}
+.portion-ratio {font-size:22px;font-weight:650;font-variant-numeric:tabular-nums;color:var(--text)}
+.check-pours {display:flex;align-items:center;justify-content:space-between;margin-top:-12px;background:none;border:0;color:var(--yellow);padding:0 16px;min-height:44px;font-size:14px}
+.check-pours::after {content:"";width:7px;height:7px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg)}
+@media(max-width:359px) {
+  .measure {padding-inline:10px}
+  .measure label {gap:6px}
+  .measure label>span:first-of-type {font-size:14px}
+  .flow-view .measure-value input,.measure-value[data-preview]::before {width:80px;font-size:18px}
+}
+
+/* Equipment, schedule and notes */
+.brew-equipment {grid-template-columns:repeat(2,minmax(0,1fr))}
+.brew-equipment label:has([name=dripper]) {grid-column:1/-1}
+#aeropress-options>div {grid-template-columns:repeat(2,minmax(0,1fr))}
+#aeropress-options label {position:relative;cursor:pointer}
+#aeropress-options input {position:absolute;width:100%;height:100%;inset:0;opacity:0;margin:0;cursor:pointer}
+#aeropress-options label:has(:focus-visible) {outline:2px solid var(--green);outline-offset:2px}
+#aeropress-options [value=inverted]+svg {transform:rotate(180deg)}
+@media(max-width:380px) {
+  .flow-view .wizard-page .form-grid {gap:12px}
+  .brew-equipment input {padding-inline:8px}
+}
+.pour-heading {display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.pour-heading h3 {margin:0}
+#pour-total {color:var(--green);font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.pour-meter {height:5px;border-radius:8px;overflow:hidden;margin-bottom:20px;background:var(--raised)}
+.pour-meter span {display:block;background:var(--green);height:100%;transform-origin:left}
+.brew-schedule:not(.has-pours) :is(.pour-labels,.pour-meter,#pour-total) {display:none}
+.overfilled #pour-total {color:var(--yellow)}
+.overfilled .pour-meter span {background:var(--yellow)}
+.pour-labels,.pour-row {display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 44px;gap:8px;align-items:center}
+.pour-labels {font-size:13px;color:var(--muted);margin:0 0 8px}
+.pour-row input,.pour-row .icon-button {margin:0}
+.timeline-row {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.timeline-action,.timeline-time,.timeline-row label {display:flex;align-items:center;gap:8px;min-width:0}
+.timeline-row :is(input,select) {width:100%;margin:0;padding:8px}
+.timeline-action {grid-column:1/-1}
+.timeline-action label:first-child,.timeline-time label {flex:1}
+.timeline-action .timeline-amount {width:30%;gap:5px}
+.timeline-action .icon-button {display:grid;place-items:center}
+.timeline-time {gap:12px}
+.timeline-more {align-self:center;max-width:100%}
+.timeline-more summary {color:var(--muted);cursor:pointer;font-size:13px;min-height:44px;padding:14px 4px}
+.timeline-more[open] {grid-column:1/-1}
+.timeline-row:has([open]) .timeline-time {grid-column:1/-1}
+#add-action {margin-top:16px}
+.wizard-page textarea {field-sizing:content;min-height:98px;max-height:48dvh}
+.wizard-page textarea[name=steps] {min-height:150px}
+@media(max-width:370px) {
+  .timeline-row,.timeline-time,.timeline-row label {gap:5px}
+  .timeline-row :is(input,select) {padding-inline:5px}
+  #recipe-form[data-brewer=cold_brew] .timeline-time {grid-column:1/-1}
+}
+@media(min-width:710px) {
+  .timeline-row {grid-template-columns:minmax(0,1fr) 92px 260px 48px 44px;align-items:center;gap:8px}
+  .timeline-action {display:contents}
+  .timeline-action:has(.timeline-amount[hidden]) label:first-child {grid-column:span 2}
+  .timeline-action .timeline-amount {width:100%}
+  .timeline-action .icon-button {grid-area:1/5}
+  .timeline-row .timeline-time,.timeline-row:has([open]) .timeline-time {grid-area:1/3;min-width:0}
+  .timeline-more {grid-area:1/4}
+  .timeline-more[open] {grid-row:2}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .profile-options button,.water-choices button,#aeropress-options label,.note-suggestions button,.note-list button {
+    transition:background-color .16s,color .16s,border-color .16s,transform .13s var(--settle);
+  }
+  .profile-options button:active,.water-choices button:active,.note-list button:active,.note-suggestions button:active {transform:scale(.965)}
+  .art-toggle,.accent-swatch::after,.roast-options .ui-icon {transition:background-color .18s,opacity .14s,transform .16s var(--settle)}
+  .roast-options [aria-pressed=true] .ui-icon {transform:rotate(-12deg) scale(1.08)}
+  .pour-meter span {transition:transform .19s var(--settle),background-color .14s}
+}

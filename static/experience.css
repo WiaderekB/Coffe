@@ -45,27 +45,6 @@ header{height:74px}
 .wizard-page .form-grid{gap:16px}
 .wizard-page input,.wizard-page select{min-width:0}
 .wizard-page #pours-editor,.wizard-page #timeline-editor{min-width:0}
-#timeline-rows .timeline-row{display:grid;grid-template-columns:70px 70px minmax(0,1fr) 44px;gap:10px 8px;padding:14px 0;align-items:end}
-#timeline-rows .timeline-row>label{font-size:12px}
-#timeline-rows .timeline-row input{padding:10px 7px}
-#timeline-rows .timeline-row select{padding:10px 6px;font-size:16px;min-width:0}
-#timeline-rows .timeline-row>button{display:grid;place-items:center;position:static;grid-column:4;grid-row:1;align-self:end;width:44px;height:44px;padding:0;font-size:22px;background:transparent;border:0;border-radius:8px;color:var(--muted)}
-#timeline-rows .timeline-amount{grid-column:1/3;display:flex;align-items:center;gap:8px;white-space:nowrap}
-#timeline-rows .timeline-amount input{width:80px;margin:0}
-#timeline-rows .timeline-more{grid-column:3/5;min-width:0;align-self:center}
-#timeline-rows .timeline-amount[hidden]~.timeline-more{grid-column:1/-1}
-.timeline-more summary{font-size:13px;color:var(--muted);cursor:pointer;padding:13px 0;min-height:44px}
-.timeline-more .timeline-detail{display:block}
-#recipe-form[data-brewer="cold_brew"] .timeline-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}
-#recipe-form[data-brewer="cold_brew"] .timeline-row>button{grid-column:3}
-#recipe-form[data-brewer="cold_brew"] .timeline-action{grid-column:1/3}
-#recipe-form[data-brewer="cold_brew"] .timeline-more{grid-column:1/-1}
-@media(max-width:400px){
-  #timeline-rows .timeline-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}
-  #timeline-rows .timeline-row>button{grid-column:3}
-  #timeline-rows .timeline-action,#timeline-rows .timeline-more,#timeline-rows .timeline-amount{grid-column:1/-1}
-}
-
 /* Shared illustrations on the collection and guest cards. */
 .home-layout .coffee-card{min-height:290px;padding:20px 17px 14px;gap:8px}
 .coffee-card .card-bottom{margin-top:auto}

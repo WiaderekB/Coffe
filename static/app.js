@@ -1,6 +1,8 @@
 import {icon,morePanel,devicePanel,syncPanel,syncName,syncState} from './navigation.js';
 import {artwork,illustrationFor} from './menu/art.js';
 import {illustrationPicker} from './art-picker.js';
+import {coffeeFields,suggestions} from './coffee-fields.js';
+import {portionEditor} from './portion.js';
 import {displayText,displayFields,stepCount} from './display.js';
 import {openBrew} from './brew.js';
 import {dialInput,updateDial} from './dial.js';
@@ -259,6 +261,7 @@ function grinderSyncLabel() {
 }
 
 // Keep free-form and legacy settings editable without silently clamping them.
+function scaleLabel(scale,value) {return scale.type === 'clicks' ? String(value) : scale.format(value);}
 function dialScale(name,setting) {
   const scale = grinderScale(name,setting);
   if (!scale || (setting && (scale.value == null || scale.value < scale.min || scale.value > scale.max))) return null;
@@ -597,7 +600,7 @@ function coffeeEditor(coffee) {
   openEditor(`<h2>${coffee ? 'Edytuj kawę' : 'Nowa kawa'}</h2><form id="coffee-form">${field('Nazwa kawy *','name',coffee?.name,'required maxlength="120" placeholder="np. Parallel 12"')}
     <label class="stock-toggle"><span>Brak kawy</span><input type="checkbox" name="out_of_stock" ${current.out_of_stock ? 'checked' : ''}><span class="stock-switch" aria-hidden="true"></span></label>
     <fieldset class="accent-picker"><legend>Kolor kawy</legend><div class="accent-options">${Object.entries(ACCENTS).map(([key,label]) => `<label class="accent-choice coffee-accent-${key}"><input type="radio" name="accent" value="${key}" ${resolveAccent(current.accent) === key ? 'checked' : ''} required><span class="accent-swatch" aria-hidden="true"></span><span>${label}</span></label>`).join('')}</div></fieldset>
-    <details class="form-extra" ${coffee ? '' : 'open'}><summary>Informacje o kawie</summary><div class="form-grid">${Object.entries(COFFEE_FIELDS).map(([key,label]) => `<div class="${key === 'tasting_notes' ? 'full' : ''}">${field(label,key,coffee?.[key],'maxlength="300"')}</div>`).join('')}</div></details>
+    ${Object.entries(COFFEE_FIELDS).map(([key,label])=>field(label,key,coffee?.[key],'maxlength="300"')).join('')}
     <label class="form-section">Opis<textarea name="description" maxlength="1000" rows="2" placeholder="Dodatkowe uwagi o kawie…">${esc(coffee?.description)}</textarea></label>${formEnd(!!coffee,'coffee')}`);
   const form = document.querySelector('#coffee-form');
   const readField = displayFields(form);
@@ -619,10 +622,11 @@ function coffeeEditor(coffee) {
   const control=name=>form.elements[name].closest('label');
   const wide=node=>{node.classList.add('wizard-wide');return node;};
   mountWizard(form,[
-    {title:'Kawa',nodes:[wide(control('name')),wide(form.querySelector('.accent-picker')),illustrationPicker(form,current)]},
-    {title:'Pochodzenie',nodes:['roaster','country','region'].map(control)},
-    {title:'Profil',nodes:[...['variety','process','roast'].map(control),wide(control('tasting_notes')),wide(control('description')),wide(form.querySelector('.stock-toggle'))]}
+    {title:'Kawa',nodes:[wide(control('name')),illustrationPicker(form,current),wide(form.querySelector('.accent-picker')),wide(form.querySelector('.stock-toggle'))]},
+    {title:'Pochodzenie',nodes:['roaster','country','region','variety'].map(name=>wide(control(name)))},
+    {title:'Profil',nodes:[control('roast'),control('process'),control('tasting_notes'),wide(control('description'))]}
   ]);
+  coffeeFields(form,coffees,haptic);
   if (coffee) editor.querySelector('[data-delete]').onclick = () => confirmDelete('coffee',coffee.id);
 }
 function coffeeFacts(coffee) {
@@ -660,7 +664,11 @@ function logoutEditor() {
   };
 }
 function pourRow(p={}) {
-  return `<div class="pour-row">${field('Czas','pour-time',p.time,'required maxlength="100" placeholder="0:00 do 0:15"')}${field('Dolej (g)','pour-amount',p.amount,'type="number" inputmode="decimal" required min="0.1" max="10000" step="0.1" placeholder="75"')}<button class="icon-button" type="button" data-remove-pour aria-label="Usuń zalanie">${icon('close')}</button></div>`;
+  return `<div class="pour-row">
+    ${field('<span class="sr-only">Czas</span>','pour-time',p.time,'required maxlength="100" placeholder="0:00 do 0:15"')}
+    ${field('<span class="sr-only">Dolej (g)</span>','pour-amount',p.amount,'type="number" inputmode="decimal" required min="0.1" max="10000" step="any" placeholder="75"')}
+    <button class="icon-button" type="button" data-remove-pour aria-label="Usuń zalanie">${icon('close')}</button>
+  </div>`;
 }
 function recipeGrinderFields(recipe) {
   const parsed = parseGrind(recipe.grind);
@@ -668,19 +676,55 @@ function recipeGrinderFields(recipe) {
   const selected = parsed ? names.get(grinderKey(parsed.name)) : '';
   return `<div class="full"><div class="form-grid"><label>Młynek<select name="grinder-model"><option value="">Bez modelu</option>${[...names.values()].map(name => `<option value="${esc(name)}" ${name === selected ? 'selected' : ''}>${shown(name)}</option>`).join('')}<option value="__custom">Inny młynek…</option></select></label><div id="recipe-grind-setting"></div><label class="full" id="recipe-custom-model" hidden>Model<input name="grinder-custom" maxlength="120"></label></div></div>`;
 }
-function scaleLabel(scale,value) {return scale.type === 'clicks' ? String(value) : scale.format(value);}
-
 function timelineRow(step={start:'0:00',end:'',action:'pour',detail:''}) {
   const pattern='(?:[0-9]{1,3}:[0-5][0-9]:[0-5][0-9]|[0-9]{1,3}:[0-5][0-9])';
-  return `<div class="timeline-row"><label>Od<input name="action-start" value="${esc(step.start)}" placeholder="0:00" required pattern="${pattern}"></label><label>Do<input name="action-end" value="${esc(step.end)}" pattern="${pattern}"></label><label class="timeline-action">Działanie<select name="action-kind">${Object.entries(ACTIONS).map(([key,label])=>`<option value="${key}" ${step.action===key?'selected':''}>${label}</option>`).join('')}</select></label><button type="button" class="remove-pour" data-remove-action aria-label="Usuń działanie">${icon('close')}</button><label class="timeline-amount" ${['pour','dilute'].includes(step.action)?'':'hidden'}>Woda (g)<input name="action-amount" required ${['pour','dilute'].includes(step.action)?'':'disabled'} value="${step.amount??''}" type="number" min="0.1" max="10000" step="0.1" inputmode="decimal"></label><details class="timeline-more" ${step.detail?'open':''}><summary>Opis</summary><label class="timeline-detail"><span class="sr-only">Opis działania</span><input name="action-detail" ${step.action==='other'?'required':''} value="${esc(step.detail)}" maxlength="300" placeholder="Opcjonalnie"></label></details></div>`;
+  const water=['pour','dilute'].includes(step.action);
+  return `<div class="timeline-row">
+    <div class="timeline-action">
+      <label><span class="sr-only">Działanie</span><select name="action-kind">${Object.entries(ACTIONS).map(([key,label])=>`<option value="${key}" ${step.action===key?'selected':''}>${label}</option>`).join('')}</select></label>
+      <label class="timeline-amount" ${water?'':'hidden'}><span class="sr-only">Woda</span><input name="action-amount" required ${water?'':'disabled'} value="${step.amount??''}" type="number" min="0.1" max="10000" step="any" inputmode="decimal">g</label>
+      <button type="button" class="icon-button" data-remove-action aria-label="Usuń działanie">${icon('close')}</button>
+    </div>
+    <div class="timeline-time">
+      <label>Od<input name="action-start" value="${esc(step.start)}" placeholder="0:00" required pattern="${pattern}"></label>
+      <label>Do<input name="action-end" value="${esc(step.end)}" pattern="${pattern}"></label>
+    </div>
+    <details class="timeline-more" ${step.detail?'open':''}><summary>Opis</summary>
+      <label><span class="sr-only">Opis działania</span><input name="action-detail" ${step.action==='other'?'required':''} value="${esc(step.detail)}" maxlength="300" placeholder="Własne wskazówki"></label>
+    </details>
+  </div>`;
 }
 function recipeEditor(coffee,r,step) {
   const recipe = r || {};
   const type = brewerType(recipe), aero = aeropressData(recipe.aeropress);
-  openEditor(`<h2>${r ? 'Edytuj przepis' : 'Nowy przepis'}</h2><p class="intro">${shown(coffee.name)}</p><form id="recipe-form"><fieldset class="method-picker"><legend>Metoda parzenia</legend><div class="brew-methods">${Object.entries(appConfig.brewers).map(([key,label])=>`<button type="button" data-brewer="${key}" aria-pressed="${key===type}">${icon('brew-'+key)}<span>${esc(label)}</span></button>`).join('')}</div><select name="brewer" hidden>${Object.entries(appConfig.brewers).map(([key,label]) => `<option value="${key}" ${key === type ? 'selected' : ''}>${esc(label)}</option>`).join('')}</select></fieldset>${field('Nazwa wariantu','title',recipe.title,'maxlength="120" placeholder="np. Poranny przelew"')}<div class="form-grid">${field('Woda (g / ml) *','volume',recipe.volume,'type="number" inputmode="decimal" min="1" max="10000" step="0.1" required placeholder="500"')}${field('Kawa (g) *','dose',recipe.dose,'type="number" inputmode="decimal" min="0.1" max="1000" step="0.1" required placeholder="30"')}${field('Temperatura (°C) *','temperature',recipe.temperature,'type="number" inputmode="decimal" min="0" max="100" step="0.1" required placeholder="91"')}${field('Technika','method',recipe.method,'maxlength="300" placeholder="4:6"')}${recipeGrinderFields(recipe)}</div>
-    <details class="form-extra"><summary>Sprzęt, czas i napar</summary><div class="form-grid">${field('Sprzęt','dripper',recipe.dripper,'maxlength="300" placeholder="Hario V60 02"')}${field('Docelowy czas','duration',recipe.duration,'maxlength="300" placeholder="4:00 do 4:40"')}${field('Gotowy napar','yield',recipe.yield,'maxlength="300" placeholder="440 do 450 ml"')}<label id="aeropress-options">Ułożenie AeroPressu<select name="aero-position"><option value="standard" ${aero.position === 'standard' ? 'selected' : ''}>Klasyczne</option><option value="inverted" ${aero.position === 'inverted' ? 'selected' : ''}>Odwrócone</option></select></label></div></details>
-
-    <div id="pours-editor"><h3 class="form-section">Zalania</h3><div id="pours">${(recipe.pours || []).map(pourRow).join('')}</div><button class="button subtle small" type="button" id="add-pour">${icon('plus')}Dodaj zalanie</button><p class="help" id="pour-total"></p></div><div id="timeline-editor"><h3 class="form-section">Oś czasu</h3><div id="timeline-rows">${timelineForRecipe(recipe).map(timelineRow).join('')}</div><button class="button subtle small" type="button" id="add-action">${icon('plus')}Dodaj działanie</button></div>
+  openEditor(`<h2>${r ? 'Edytuj przepis' : 'Nowy przepis'}</h2><p class="intro">${shown(coffee.name)}</p><form id="recipe-form">
+    <fieldset class="method-picker"><legend>Metoda parzenia</legend><div class="brew-methods">${Object.entries(appConfig.brewers).map(([key,label])=>`<button type="button" data-brewer="${key}" aria-pressed="${key===type}">${icon('brew-'+key)}<span>${esc(label)}</span></button>`).join('')}</div>
+      <select name="brewer" hidden>${Object.entries(appConfig.brewers).map(([key,label]) => `<option value="${key}" ${key === type ? 'selected' : ''}>${esc(label)}</option>`).join('')}</select>
+    </fieldset>
+    ${field('Nazwa wariantu','title',recipe.title,'maxlength="120" placeholder="np. Poranny przelew"')}
+    ${field('Technika','method',recipe.method,'maxlength="300" placeholder="np. 4:6"')}
+    ${field('Woda','volume',recipe.volume,'type="number" inputmode="decimal" min="1" max="10000" step="any" required')}
+    ${field('Kawa','dose',recipe.dose,'type="number" inputmode="decimal" min="0.1" max="1000" step="any" required')}
+    ${field('Temperatura','temperature',recipe.temperature,'type="number" inputmode="decimal" min="0" max="100" step="any" required')}
+    ${recipeGrinderFields(recipe)}
+    <div class="form-grid brew-equipment">
+      <fieldset class="full" id="aeropress-options"><legend>Ułożenie AeroPressu</legend>
+        <div>${[['standard','Klasyczne'],['inverted','Odwrócone']].map(([value,label])=>`<label><input type="radio" name="aero-position" value="${value}" ${aero.position===value?'checked':''}>${icon('brew-aeropress')}${label}</label>`).join('')}</div>
+      </fieldset>
+      ${field('Sprzęt','dripper',recipe.dripper,'maxlength="300"')}
+      ${field('Docelowy czas','duration',recipe.duration,'maxlength="300"')}
+      ${field('Gotowy napar','yield',recipe.yield,'maxlength="300" placeholder="np. 440 ml"')}
+    </div>
+    <div class="brew-schedule">
+      <div class="pour-heading"><h3>Zalania</h3><output id="pour-total"></output></div>
+      <div class="pour-meter" aria-hidden="true"><span></span></div>
+      <div id="pours-editor">
+        <div class="pour-labels" aria-hidden="true"><span>Czas</span><span>Dolej (g)</span></div>
+        <div id="pours">${(recipe.pours || []).map(pourRow).join('')}</div>
+        <button class="button subtle small" type="button" id="add-pour">${icon('plus')}Dodaj zalanie</button>
+      </div>
+      <div id="timeline-editor"><div id="timeline-rows">${timelineForRecipe(recipe).map(timelineRow).join('')}</div><button class="button subtle small" type="button" id="add-action">${icon('plus')}Dodaj działanie</button></div>
+    </div>
     <label class="form-section">Przygotowanie<textarea name="steps" rows="4" placeholder="Każdy krok w osobnej linii">${esc((recipe.steps || []).join('\n'))}</textarea></label>
     <label class="form-section">Uwagi<textarea name="notes" maxlength="10000" rows="2">${esc(recipe.notes)}</textarea></label>${formEnd(!!r,'recipe')}`);
   const form = document.querySelector('#recipe-form');
@@ -721,11 +765,12 @@ function recipeEditor(coffee,r,step) {
       form.querySelector('.timeline-row:last-child [name="action-end"]').placeholder='18:00:00';
     }
     form.querySelector('.timeline-row:last-child option[value="press"]').textContent = form.elements.brewer.value === 'french_press' ? 'Opuść tłok' : ACTIONS.press;
+    updateTotal();
     reveal(form.querySelector('.timeline-row:last-child'));
   };
   form.addEventListener('click',event => {
     const row=event.target.closest('[data-remove-action]')?.closest('.timeline-row');
-    if(row)removeRow(row,form.querySelector('#add-action'));
+    if(row){removeRow(row,form.querySelector('#add-action'));updateTotal();}
   });
   form.addEventListener('change',event => {
     if (event.target.name !== 'action-kind') return;
@@ -735,9 +780,12 @@ function recipeEditor(coffee,r,step) {
     const custom = event.target.value === 'other';
     row.querySelector('[name="action-detail"]').required = custom;
     if (custom) row.querySelector('.timeline-more').open = true;
+    updateTotal();
   });
+  const recipes=coffees.flatMap(c=>c.recipes);
   const updateBrewer = () => {
     form.dataset.brewer=form.elements.brewer.value;
+    schedule.querySelector('h3').textContent=timelineMode() ? 'Oś czasu' : 'Zalania';
     form.querySelectorAll('[data-brewer]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.brewer===form.elements.brewer.value)));
     for (const [selector,active] of [['#pours-editor',!timelineMode()],['#timeline-editor',timelineMode()]]) {
       const container = form.querySelector(selector); container.hidden = !active;
@@ -745,32 +793,68 @@ function recipeEditor(coffee,r,step) {
     }
     const active = form.elements.brewer.value === 'aeropress';
     const cold = form.elements.brewer.value === 'cold_brew';
-    form.elements.duration.placeholder = cold ? '12 do 18 h' : '4:00 do 4:40';
+    const similar=recipes.filter(r=>brewerType(r)===form.elements.brewer.value);
+    for (const name of ['method','dripper']) suggestions(form.elements[name],similar.map(r=>r[name]));
+    form.elements.duration.placeholder = cold ? '12 do 18 h' : active ? 'np. 2:00' : '4:00 do 4:40';
+    form.elements.yield.placeholder = active ? 'np. 180 ml' : 'np. 440 ml';
+    form.elements.method.placeholder = {pour_over:'np. 4:6',aeropress:'np. Krótkie parzenie',french_press:'np. Klasyczna',cold_brew:'np. Maceracja'}[form.elements.brewer.value] || 'Technika parzenia';
     form.elements.dripper.placeholder = cold ? 'Dzbanek / filtr' : active ? 'AeroPress' : form.elements.brewer.value === 'french_press' ? 'French press' : 'Hario V60 02';
-    form.elements.temperature.placeholder = cold ? '4' : '91';
     form.querySelectorAll('[name="action-start"]').forEach(input => input.placeholder = cold ? '0:00:00' : '0:00');
     form.querySelectorAll('[name="action-end"]').forEach(input => input.placeholder = cold ? '18:00:00' : '');
     form.querySelectorAll('[name="action-kind"] option[value="press"]').forEach(option => option.textContent = form.elements.brewer.value === 'french_press' ? 'Opuść tłok' : ACTIONS.press);
     document.querySelector('#aeropress-options').hidden = !active;
-    document.querySelectorAll('#aeropress-options input,#aeropress-options select').forEach(input => input.disabled = !active);
+    form.querySelectorAll('#aeropress-options input').forEach(input=>input.disabled=!active);
   };
   form.elements.brewer.onchange = updateBrewer;
-  form.querySelectorAll('[data-brewer]').forEach(button=>button.onclick=()=>{form.elements.brewer.value=button.dataset.brewer;updateBrewer();haptic();});
-  updateBrewer();
+  form.querySelectorAll('[data-brewer]').forEach(button=>button.onclick=()=>{
+    form.elements.brewer.value=button.dataset.brewer;
+    form.elements.brewer.dispatchEvent(new Event('change',{bubbles:true}));
+    haptic();
+  });
+  const schedule=form.querySelector('.brew-schedule');
+  const checkPours=document.createElement('button');
+  checkPours.type='button';
+  checkPours.className='check-pours';
+  checkPours.onclick=()=>form.querySelector('[data-step="edit-brewing"]').click();
+  let mismatch;
+  const grams=new Intl.NumberFormat('pl-PL',{maximumFractionDigits:2});
   const updateTotal = () => {
-    const sum = [...form.querySelectorAll('[name="pour-amount"]')].reduce((n,input) => n+Number(input.value || 0),0);
-    document.querySelector('#pour-total').textContent = `Suma: ${fmt(sum)} / ${fmt(Number(form.elements.volume.value || 0))} g`;
+    // As in timelinePours, water added after brewing is not a pour.
+    const amounts=timelineMode() ? [...schedule.querySelectorAll('[name="action-kind"]')]
+      .filter(select=>select.value==='pour').map(select=>select.closest('.timeline-row').querySelector('[name="action-amount"]'))
+      : [...schedule.querySelectorAll('[name="pour-amount"]')];
+    const water=Number(form.elements.volume.value);
+    const sum=amounts.reduce((n,input)=>n+Number(input.value),0);
+    schedule.classList.toggle('has-pours',amounts.length>0);
+    schedule.classList.toggle('overfilled',sum>water+.01);
+    schedule.querySelector('#pour-total').value=`${grams.format(sum)} / ${grams.format(water)} g`;
+    schedule.querySelector('.pour-meter span').style.transform=`scaleX(${water>0 ? Math.min(1,Math.max(0,sum/water)) : 0})`;
+    mismatch?.setCustomValidity('');
+    mismatch=null;
+    checkPours.hidden=!amounts.length || !water || Math.abs(sum-water)<=.01;
+    if (!checkPours.hidden) {
+      checkPours.textContent=`Sprawdź zalania · ${grams.format(sum)} z ${grams.format(water)} g`;
+      if (amounts.every(input=>input.validity.valid)) {
+        mismatch=amounts.at(-1);
+        mismatch.setCustomValidity('Suma zalań musi być równa ilości wody.');
+      }
+    }
   };
   document.querySelector('#add-pour').onclick = () => {
     if (form.querySelectorAll('.pour-row').length >= 50) return toast('Maksymalnie 50 zalań.');
     document.querySelector('#pours').insertAdjacentHTML('beforeend',pourRow()); updateTotal();
     reveal(form.querySelector('.pour-row:last-child'));
   };
-  form.addEventListener('input',updateTotal);
+  schedule.addEventListener('input',event=>{
+    if (['pour-amount','action-amount'].includes(event.target.name)) updateTotal();
+  });
+  form.elements.volume.addEventListener('input',updateTotal);
+  form.elements.brewer.addEventListener('change',updateTotal);
   form.addEventListener('click',event => {
     const row=event.target.closest('[data-remove-pour]')?.closest('.pour-row');
     if(row){removeRow(row,form.querySelector('#add-pour'));updateTotal();}
   });
+  updateBrewer();
   updateTotal();
   const readRecipe = () => {
       const data = Object.fromEntries(new FormData(form));
@@ -807,12 +891,12 @@ function recipeEditor(coffee,r,step) {
   const label=name=>form.elements[name].closest('label');
   const wide=node=>{node.classList.add('wizard-wide');return node;};
   const grinderFields=form.querySelector('#recipe-grind-setting').parentElement.parentElement;
-  const equipmentFields=form.querySelector('.form-extra .form-grid');
+  const equipmentFields=form.querySelector('.brew-equipment');
   mountWizard(form,[
     {title:'Metoda',nodes:[wide(form.querySelector('.method-picker')),wide(label('title')),wide(label('method'))]},
-    {title:'Porcja',nodes:['volume','dose','temperature'].map(label)},
+    {title:'Porcja',nodes:[portionEditor(form,haptic),wide(checkPours)]},
     {id:'edit-equipment',title:'Sprzęt',nodes:[wide(grinderFields),wide(equipmentFields)]},
-    {id:'edit-brewing',title:'Parzenie',nodes:[wide(form.querySelector('#pours-editor')),wide(form.querySelector('#timeline-editor'))]},
+    {id:'edit-brewing',title:'Parzenie',nodes:[wide(schedule)]},
     {title:'Wskazówki',nodes:[wide(label('steps')),wide(label('notes'))]}
   ],step);
   if (r) editor.querySelector('[data-delete]').onclick = () => confirmDelete('recipe',r.id);

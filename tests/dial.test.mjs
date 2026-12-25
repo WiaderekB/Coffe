@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {configureGrinders,grinderScale} from '../static/grinder.js';
+import {measureScale} from '../static/portion.js';
 
 configureGrinders(JSON.parse(readFileSync(new URL('../static/config.json',import.meta.url))));
 const ode = grinderScale('Fellow Ode 2','4 + 1');
@@ -43,6 +44,26 @@ async function fixture(t) {
     centre:()=>strip.children[Math.floor(strip.children.length/2)].firstChild.textContent
   };
 }
+
+test('a recipe scale previews a drag, restores precise input on cancel and speaks the unit',async t=>{
+  const d=await fixture(t);
+  const scale=measureScale('dose',18.3);
+  const previews=[];
+  scale.preview=n=>previews.push(n===null ? null : scale.format(n));
+  d.update(scale,scale.value);
+  d.pointer('down',150);
+  d.pointer('move',86);
+  assert.equal(d.centre(),'18,5');
+  assert.deepEqual(d.changes,[]);
+  d.pointer('cancel',86);
+  d.finish();
+  assert.deepEqual(previews,['18,5',null]);
+  assert.equal(d.centre(),'18,3');
+  d.input.value=String(scale.value+1);
+  d.input.dispatchEvent(new Event('input'));
+  d.finish();
+  assert.equal(d.input['aria-valuetext'],'18,5 g');
+});
 
 test('dial previews a drag without saving and commits the nearest Ode step once',async t=>{
   const d = await fixture(t);

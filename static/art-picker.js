@@ -8,7 +8,8 @@ export function illustrationPicker(form, coffee) {
     <input type="hidden" name="illustration">
     <span id="art-label">Ilustracja</span>
     <button type="button" class="art-toggle" aria-controls="art-gallery" aria-expanded="false" aria-labelledby="art-label art-value">
-      <span class="art-preview"></span><span id="art-value"></span>
+      <span class="art-copy"><strong aria-hidden="true"></strong><span id="art-value"></span></span>
+      <span class="art-preview"></span>
     </button>
     <div id="art-gallery" role="group" aria-labelledby="art-label" hidden></div>`;
   const field = box.querySelector('input');
@@ -16,6 +17,11 @@ export function illustrationPicker(form, coffee) {
   const panel = box.querySelector('#art-gallery');
   const name = trigger.querySelector('#art-value');
   const preview = trigger.querySelector('.art-preview');
+  const title = trigger.querySelector('strong');
+  const coffeeName = form.elements.name;
+  const updateTitle = () => { title.textContent=coffeeName.value.trim() || 'Nowa kawa'; };
+  coffeeName.addEventListener('input',updateTitle);
+  updateTitle();
   const notes = form.elements.tasting_notes;
   field.value = coffee.illustration || 'auto';
 
@@ -27,12 +33,7 @@ export function illustrationPicker(form, coffee) {
       preview.dataset.art = id;
       preview.replaceChildren(artwork(id));
     }
-    name.textContent = illustrations[id];
-    if (field.value === 'auto') {
-      const mode = document.createElement('small');
-      mode.textContent = 'Automatycznie';
-      name.prepend(mode);
-    }
+    name.textContent = (field.value === 'auto' ? 'Auto · ' : '') + illustrations[id];
     const reset = panel.querySelector('.art-auto');
     if (reset) {
       reset.hidden = field.value === 'auto';

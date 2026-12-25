@@ -60,6 +60,7 @@ export function mountWizard(form,steps,initialStep) {
     const page=document.createElement('section');page.className='wizard-page';page.setAttribute('aria-label',step.title);
     page.append(...step.nodes.filter(Boolean));
     const button=document.createElement('button');button.type='button';button.textContent=step.title;button.onclick=()=>go(index);nav.append(button);
+    if (step.id) button.dataset.step=step.id;
     return page;
   });
   const back=document.createElement('button');back.type='button';back.className='button subtle wizard-back';back.textContent='Wstecz';
