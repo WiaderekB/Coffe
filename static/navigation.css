@@ -125,7 +125,7 @@ html, body {
   .header-grinders span{display:none}
 }
 @media(max-width:359px){
-  .sync-status{padding:5px;font-size:10px;overflow-wrap:anywhere}
+  .sync-status{padding:5px;font-size:12px;overflow-wrap:anywhere}
   .collection-top .count {display:none}
   .collection-top .search{width:42%}
 }

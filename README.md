@@ -72,7 +72,14 @@ docker compose -f compose.yaml -f compose.local.yaml up --build -d
 
 Open **[localhost:8080](http://localhost:8080)**. The local override binds the port to `127.0.0.1`; the base Compose file only exposes the container port for a reverse proxy. Recipes persist in the `coffee-data` volume.
 
-On first launch, the app includes a **Parallel 12 / 500 ml / V60 4:6** example. The seed runs once and does not bring deleted coffees back.
+A new collection opens with a **Parallel 12 / 500 ml / V60 4:6** demo. Choose **Wypróbuj parzenie** to run it privately or **Zachowaj przykład** to add it to the collection. The demo is also available under **Więcej → Aplikacja**. Existing collections stay intact.
+
+### Working with variants and drafts
+
+* Each coffee reopens on the last variant viewed on this device. A direct recipe link takes priority.
+* **Duplikuj przepis** opens a separate copy at the serving size step. The original stays intact. If the water amount changes, use the validation shortcut by **Zapisz** to adjust the pours.
+* Coffee and recipe editors keep unfinished changes on this device, including the current step. Reopen the same editor to resume or discard a draft. If the original changed in the meantime, you can resume as a copy.
+* Saving clears that draft. Signing out clears all drafts and variant choices for this account on the device. Both are excluded from sync, guest menus and JSON backups.
 
 ### Run directly with Python
 
@@ -201,8 +208,9 @@ Writes use the same storage and conflict protection as the PWA. Recipe changes a
 ## Equipment configuration and alternative brewing
 
 **Więcej → Młynki → Dodaj młynek** adds another grinder. Saved models have independent,
-synchronised settings. Choose a model and its target setting in the recipe editor;
-existing free-text grind descriptions remain supported.
+synchronised settings. Select a saved grinder to give it a display name or remove
+it from memory. Recipes retain the model and target setting. The dial continues to
+use the original model for calibration. Existing free-text grind descriptions remain supported.
 
 On phones, tap the grinder in a recipe to open its settings. On wider screens,
 the dial also appears next to the recipe. Drag the numbers under the fixed

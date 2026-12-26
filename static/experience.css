@@ -3,32 +3,55 @@
 .header-grinders .ui-icon{width:20px;height:20px;color:var(--green)}
 header{height:74px}
 .home-layout{display:block}
+.welcome{display:grid;align-items:center;gap:clamp(24px,5vw,56px);max-width:480px;margin:clamp(12px,5dvh,64px) auto}
+.welcome-preview{display:grid;grid-template-columns:1fr 44%;align-items:center;gap:18px 0;color:var(--bg);background:var(--coffee-color);padding:clamp(18px,5vw,28px);border-radius:28px}
+.welcome-preview h2,.welcome-start h1{font-size:clamp(36px,9vw,50px);line-height:1.03;margin:0}
+.welcome-preview p{font-size:12px;line-height:1.4;margin:0 0 8px;font-weight:600}
+.welcome-preview span{display:block;margin-top:8px;font-size:14px}
+.welcome-preview svg.still-life{width:100%;display:block}
+.welcome .button{font-size:14px;min-height:48px}
+.welcome-preview .button{grid-column:1/-1;background:var(--bg);color:var(--text)}
+.welcome-start p{color:var(--muted);font-size:16px;line-height:1.5;margin:12px 0 22px;max-width:36ch}
+.welcome-start>.button{width:100%}
+.welcome-start div{display:flex;justify-content:space-around;gap:8px;margin-top:6px}
+.welcome-start div .button{background:none;color:var(--muted);padding:8px 2px;font-size:13px}
+@media(min-width:740px){
+ .welcome{max-width:920px;grid-template-columns:1fr 1.1fr;margin-top:clamp(32px,12dvh,124px)}
+ .welcome-start{grid-area:1/1}
+ .welcome-preview{grid-template-columns:1fr;gap:16px;text-align:center}
+ .welcome-preview svg.still-life{max-width:220px;justify-self:center}
+}
+@media(max-height:650px) and (max-width:739px){
+ .welcome{margin-top:4px;gap:18px}
+ .welcome-preview{padding:14px 18px;gap:10px;grid-template-columns:1fr 32%}
+ .welcome-start p{margin:8px 0 12px;font-size:14px}
+}
 .coffee-collection{width:100%}
 .home-layout .section-heading{margin:8px 0 16px}
-.stock-badge{display:inline-flex;align-self:start;border-radius:20px;background:#18271fd9;color:var(--text);padding:5px 9px;font-size:10px;line-height:1.2;margin-bottom:8px}
+.stock-badge{display:inline-flex;align-self:start;border-radius:20px;background:#18271fd9;color:var(--text);padding:5px 9px;font-size:12px;line-height:1.2;margin-bottom:8px}
 /* Compact reading view: the recipe takes priority over introductory copy. */
 .detail-content .coffee-heading{min-height:0;padding:18px;margin:4px 0 12px;border-radius:22px}
 .detail-content .coffee-heading h1{max-width:calc(100% - 40px);font-size:30px;line-height:1.08;margin:0 0 7px}
 .detail-content .coffee-heading .coffee-description{max-width:calc(100% - 36px);margin:0;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .detail-content .heading-edit{width:44px;height:44px;right:7px;top:7px;display:grid;place-items:center}
 .heading-edit .ui-icon{width:18px;height:18px}
-.detail-content .coffee-info{margin:12px 0;padding:14px 16px}
-.coffee-facts-description{color:var(--muted);font-size:12px;line-height:1.6;margin:0 0 16px;white-space:pre-wrap}
+.detail-content .coffee-info{margin:12px 0;padding:7px 16px}
+.coffee-facts-description{color:var(--muted);font-size:14px;line-height:1.6;margin:0 0 16px;white-space:pre-wrap}
 .detail-content .volume-area{margin:12px 0}
 .volume{display:flex;align-items:center;gap:8px;text-align:left;padding:10px 13px}
 .volume>.ui-icon{width:23px;height:23px;flex-shrink:0}
 .volume strong{display:block;font:inherit;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.volume small{font-size:11px;opacity:.8;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.volume small{font-size:12px;opacity:.96;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .volume.add{display:flex;justify-content:center;align-items:center}
 .recipe-top .tag{display:inline-flex!important;align-items:center;gap:5px}
 .recipe-top .tag .ui-icon{width:17px;height:17px}
 @media(min-width:600px){
  .detail-content .coffee-heading{padding:21px 24px;min-height:104px;display:flex;flex-direction:column;justify-content:center}
  .detail-content .coffee-heading h1{font-size:36px;max-width:calc(100% - 40px)}
- .detail-content .coffee-heading .coffee-description{max-width:calc(100% - 40px);font-size:11px}
+ .detail-content .coffee-heading .coffee-description{max-width:calc(100% - 40px);font-size:14px}
 }
 .wizard-nav{display:flex;gap:4px;margin:0 0 16px;overflow-x:auto;padding:2px 0 7px;scrollbar-width:none}
-.wizard-nav button{flex:1;min-width:max-content;min-height:44px;border:0;border-bottom:2px solid var(--line);border-radius:0;background:none;color:var(--muted);font:inherit;font-size:clamp(11px,3vw,13px);padding:8px 1px}
+.wizard-nav button{flex:1;min-width:max-content;min-height:44px;border:0;border-bottom:2px solid var(--line);border-radius:0;background:none;color:var(--muted);font:inherit;font-size:clamp(12px,3vw,13px);padding:8px 1px}
 .wizard-nav button:focus-visible{outline-offset:-3px}
 .wizard-nav [aria-current="step"]{color:var(--green);border-color:var(--green);font-weight:650}
 .wizard-page{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
@@ -52,7 +75,9 @@ header{height:74px}
 .coffee-card .card-description{margin-bottom:8px;line-height:1.5}
 .card-art{display:grid;place-items:center;flex:1;min-height:118px;margin:-8px -10px -4px}
 .card-art .still-life{width:100%;height:clamp(124px,38vw,164px);display:block}
-.coffee-card.out-of-stock{opacity:.72}
+.coffee-card.out-of-stock .card-art{opacity:.62;filter:saturate(.6)}
+.coffee-card.out-of-stock .card-bottom{background:var(--bg);color:var(--text);border-color:transparent}
+.coffee-card.out-of-stock .arrow{color:var(--bg);background:var(--coffee-color)}
 @media(min-width:600px){.home-layout .coffee-card{min-height:320px;padding:22px}.home-layout .coffee-card h2{font-size:30px}}
 .flow-view{min-height:100dvh;background:var(--bg);color:var(--text);padding:0 20px calc(24px + env(safe-area-inset-bottom))}
 .flow-inner{max-width:680px;margin:0 auto}

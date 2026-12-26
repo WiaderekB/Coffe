@@ -6,7 +6,11 @@ Prosty przepiśnik PWA **kawa → objętość → przepis**. Polski interfejs dz
 
 **Asystent parzenia** otwiera się przy tabeli zalań lub parzenia. Po wybraniu **Start** masz pięć sekund na przygotowanie. Pod kulką widać bieżącą czynność i pozostały czas, a na pasku postępu numer kroku i następną czynność. Pauza odsłania sterowanie krokami. Jeśli przepis nie ma czasów, przechodzisz dalej ręcznie. Asystent działa offline. Aby słyszeć opcjonalne sygnały, zostaw go na ekranie. Odświeżenie strony kończy sesję.
 
-Kawy i przepisy można dodawać, edytować i usuwać w aplikacji. Każdy wariant ma własne proporcje, mielenie, temperaturę, plan zalewania, kroki oraz uwagi. Ilość wody i gotowego naparu są osobnymi polami. Można zapisać kilka metod dla tej samej objętości. Pierwsze uruchomienie dodaje Parallel 12 / 500 ml z dostarczonym przepisem 4:6; późniejsze uruchomienia nie przywracają usuniętych danych.
+Kawy i przepisy można dodawać, edytować i usuwać w aplikacji. Każdy wariant ma własne proporcje, mielenie, temperaturę, plan zalewania, kroki oraz uwagi. Ilość wody i gotowego naparu są osobnymi polami. Można zapisać kilka metod dla tej samej objętości. W pustej kolekcji wybierz **Wypróbuj parzenie**, żeby przejść przez przykładowy przepis Parallel 12 na 500 ml. Dopiero **Zachowaj przykład** dodaje tę kawę do kolekcji i menu. Do demonstracji można wrócić przez **Więcej → Aplikacja**.
+
+Bloom zapamiętuje ostatni wariant każdej kawy na tym urządzeniu. Link do konkretnego przepisu ma pierwszeństwo. **Duplikuj przepis** otwiera kopię na kroku **Porcja**. Zmiana ilości wody pozostawia zalania do ręcznej korekty. Dotknij komunikatu przy **Zapisz**, aby przejść do pola wymagającego poprawki.
+
+Kreatory kawy i przepisu przechowują szkic po pierwszej zmianie. Otwórz ponownie ten sam kreator, żeby wznowić pracę od ostatniego kroku lub odrzucić szkic. Po zmianie oryginału możesz wznowić szkic jako kopię. Zapis usuwa szkic. Wylogowanie usuwa lokalne szkice i ostatnie wybory wariantów. Te dane pozostają na urządzeniu, poza synchronizacją, menu i kopią JSON.
 
 
 Przepisy AeroPress i French press obsługują edytowalną oś czasu: zalewanie, mieszanie, czekanie, przeciskanie i dolewkę z czasem od–do. Opcjonalne pole `timeline` działa w JSON, Markdown, synchronizacji offline i API. Zobacz [przykład](examples/aeropress.md). Starsze przepisy pozostają zgodne.
@@ -76,6 +80,8 @@ Na pierwszym ekranie **Edytuj kawę** otwórz **Ilustracja**, żeby zobaczyć 42
 
 ## Pamięć ustawienia młynka
 
+Wybierz zapisany młynek, żeby zmienić jego wyświetlaną nazwę lub usunąć go z pamięci. Skala zależy od modelu. Po usunięciu młynka w przepisach pozostają model i zalecane ustawienie.
+
 Na telefonie stuknij młynek przy przepisie lub wybierz **Więcej → Młynki**. Na szerszych ekranach (od 700 px) skala jest też widoczna przy przepisie. Po przestawieniu młynka przeciągnij podziałkę pod wskazówką lub stuknij liczbę. Pamięć aktualizuje się po puszczeniu. Żółta kropka oznacza ustawienie z przepisu. Skrót „Ustaw…” pozwala je zapamiętać jednym dotknięciem. Pozostałe ustawienia można wpisać jako tekst.
 
 W kreatorze skala określa ustawienie zalecane w przepisie. Przycisk **Zapisz** działa na dowolnym kroku po wypełnieniu wymaganych pól.
@@ -84,7 +90,7 @@ Pamięć jest wspólna dla przepisów i synchronizuje się między urządzeniami
 
 Zapis działa offline w IndexedDB, a po powrocie połączenia jest wysyłany na serwer. Okienko pokazuje stan synchronizacji. Sprzeczne zapisy z dwóch urządzeń wymagają porównania i wyboru wersji w okienku. Pamięć jest przechowywana osobno od kolekcji kaw: import, usuwanie kawy lub przywrócenie historii przepisów nie zmienia aktualnego ustawienia sprzętu. Kopia JSON przepisów i historia wersji obejmują kawy, nie pamięć młynków; kopia wolumenu SQLite obejmuje oba rodzaje danych. Wylogowanie usuwa również lokalną pamięć młynków. Maksymalnie 20 młynków, nazwa do 120 i ustawienie do 180 znaków.
 
-API: `GET /api/v1/grinders` odczytuje `{grinders, revision}`, a `POST /api/v1/grinders` zapisuje pełną listę `{grinders: [{name, setting}], revision}`. Użyj rewizji z odczytu; konflikt zwraca 409 z aktualną listą. Aktualizacja pamięci ma niezależną rewizję i nie powoduje konfliktów z edycją przepisów.
+`GET /api/v1/grinders` zwraca `{grinders, revision}`. Przez `POST /api/v1/grinders` wyślij pełną listę z ostatnią rewizją. Każdy wpis zawiera model `name`, ustawienie `setting` oraz opcjonalną nazwę wyświetlaną `label`. Zachowaj ją przy aktualizacji. Konflikt rewizji zwraca 409. Pamięć młynków ma własną rewizję.
 
 ## Logowanie w aplikacji
 

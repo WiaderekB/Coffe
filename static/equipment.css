@@ -14,15 +14,23 @@ select:focus-visible{outline:2px solid var(--green);outline-offset:1px}
 .brew-facts dd{margin:0;text-align:right;overflow-wrap:anywhere}
 .recipe-columns.single{grid-template-columns:1fr}
 .brew-position{color:var(--muted);font-size:12px;margin:6px 0 16px}
-.brew-table{font-size:12px;line-height:1.5}
+.brew-table{font-size:14px;line-height:1.5}
 .brew-table td{vertical-align:top}
 .brew-table td:first-child,.brew-table th:first-child{width:1%;white-space:nowrap;padding-right:16px}
 .brew-table td:nth-child(2){color:var(--text);font-weight:400;overflow-wrap:anywhere}
 .brew-table td:last-child,.brew-table th:last-child{width:1%;white-space:nowrap;padding-left:12px}
 .brew-table td:last-child{color:var(--green);font-weight:600}
-.brew-detail{color:var(--muted);font-size:11px;font-weight:400;line-height:1.5;margin:4px 0 0;white-space:pre-wrap}
+.brew-detail{color:var(--muted);font-size:13px;font-weight:400;line-height:1.5;margin:4px 0 0;white-space:pre-wrap}
 .brew-table td.long-time{white-space:normal}
 .brew-table .long-time .brew-time-end{display:block}
+@media(max-width:410px) {
+  .brew-table .brew-time-end{display:block}
+  .brew-table :is(td,th):first-child{padding-right:7px}
+  .brew-table :is(td,th):last-child{padding-left:6px}
+}
+.grinder-actions{justify-content:space-between}
+.grinder-actions .button{flex:auto;font-size:13px;padding-inline:10px}
+#manage-grinder .help{margin-top:10px;overflow-wrap:anywhere}
 
 /* Radio tuning scale. A fixed needle marks the selection; the gold dot
    travels with the recipe setting. Keep the whole window touchable. */

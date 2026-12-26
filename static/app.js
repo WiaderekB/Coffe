@@ -9,8 +9,9 @@ import {dialInput,updateDial} from './dial.js';
 import {glide,removeRow,reveal} from './motion.js';
 import {matchesCoffee,viewContent,mountWizard,latestWriter,coffeeLayout,settledStatus} from './ui.js';
 import {sortCoffees,createVisitTracker} from './activity.js';
-import {ACTIONS,timelineForRecipe} from './timeline.js';
+import {ACTIONS,timelineForRecipe,seconds} from './timeline.js';
 import {grinderKey, parseGrind, clickSetting, grinderStatus, grinderScale, configureGrinders} from './grinder.js';
+import {workspace,sameVersion,watchDraft,duplicateRecipe} from './workspace.js';
 import * as Store from './store.js';
 import {recipe as validateRecipe, coffee as validateCoffee, parseImport, mergeImport, id, ACCENTS, resolveAccent, COFFEE_FIELDS, coffeeInfo, coffeeKey, removeCoffee, BREWERS, brewerType, aeropressData} from './core.js';
 const app = document.querySelector('#app');
@@ -55,10 +56,15 @@ function toast(message) {
   clearTimeout(toastTimeout);
   toastTimeout = setTimeout(() => {element.classList.remove('visible');element.textContent='';},4000);
 }
+const local = () => workspace(Store.auth.username);
 function selection() {
   const match = location.hash.match(/^#coffee\/(\d+)(?:\/(\d+)(?:\/brew)?)?$/);
   const coffee = match && coffees.find(c => c.id === Number(match[1]));
-  return {coffee, recipe:coffee && (coffee.recipes.find(r => r.id === Number(match[2])) || coffee.recipes[0])};
+  if (!coffee) return {coffee};
+  // Keep the open tab on the variant the user sees, even if a different tab
+  // has since remembered another choice for this coffee.
+  const selected = match[2] || app.querySelector(`[data-coffee="${coffee.id}"] .volume.selected`)?.dataset.recipe;
+  return {coffee,recipe:local().selection(coffee,Number(selected))};
 }
 // Do not flash a pending label between a local write and a fast server acknowledgement.
 const headerStatus = settledStatus(combined => {
@@ -82,9 +88,44 @@ function setMarkup(node,html) {
   node.innerHTML = html;
   fragments.set(node,html);
 }
-let currentLayout, assistant;
+let currentLayout, assistant, sample;
+async function loadSample() {
+  if (!sample) {
+    const response = await fetch('/sample.json');
+    if (!response.ok) throw Error('Nie można otworzyć przykładu.');
+    sample = validateCoffee(await response.json());
+  }
+  return sample;
+}
+async function sampleAction(trigger, keep) {
+  trigger.disabled = true;
+  try {
+    const example = await loadSample();
+    if (!trigger.isConnected || Store.access !== 'ready') return;
+    if (keep) {
+      const coffeeId = id();
+      await Store.edit(all => {
+        if (all.some(c => coffeeKey(c.name) === coffeeKey(example.name))) throw Error('Ta kawa jest już w kolekcji.');
+        all.push({...example, id:coffeeId, recipes:example.recipes.map(recipe => ({...recipe,id:id()}))});
+      },'Dodano przykładową kawę');
+      location.hash = 'coffee/' + coffeeId;
+    } else {
+      if (dialog.open) closeEditor();
+      history.pushState({fromRecipe:true},'', '#sample/brew');
+      trackVisit();
+      syncAssistant();
+    }
+  } catch (error) {
+    toast(error instanceof TypeError ? 'Połącz się z siecią, by pobrać przykład.' : error.message);
+  } finally { trigger.disabled = false; }
+}
 function syncAssistant(coffee,recipe) {
-  const route=recipe && `#coffee/${coffee.id}/${recipe.id}`;
+  const demo = Store.access === 'ready' && sample && location.hash === '#sample/brew';
+  if (demo) {
+    coffee = sample;
+    recipe = sample.recipes[0];
+  }
+  const route=demo ? '#sample' : recipe && `#coffee/${coffee.id}/${recipe.id}`;
   if (assistant && (route!==assistant.route || location.hash!==route+'/brew')) {
     assistant.close();
     assistant=null;
@@ -93,7 +134,7 @@ function syncAssistant(coffee,recipe) {
     // Capture the active recipe once. Background synchronisation cannot restart a brew.
     const close=openBrew(coffee,recipe,appConfig.brewers[brewerType(recipe)],()=>{
       if (history.state?.fromRecipe) history.back();
-      else location.replace(route);
+      else location.replace(demo ? '#' : route);
     });
     assistant={route,close};
   }
@@ -125,7 +166,7 @@ function render() {
       <section class="volume-area" aria-label="Wybierz wariant przepisu"><div class="volume-options"></div></section>
       <div class="empty"><p>Brak przepisów</p>${button(icon('plus')+'Dodaj przepis','add-recipe','')}</div>
       ${recipeShell()}
-      <div class="detail-actions">${button(icon('plus')+'Nowy wariant','add-recipe')}${button(icon('upload')+'Import do tej kawy','import')}${button('','toggle-stock')}</div></div>`;
+      <div class="detail-actions">${button(icon('plus')+'Nowy wariant','add-recipe')}${button(icon('copy')+'Duplikuj przepis','copy-recipe')}${button(icon('upload')+'Import do tej kawy','import')}${button('','toggle-stock')}</div></div>`;
     current = app.firstElementChild;
     currentLayout = null;
   }
@@ -145,9 +186,10 @@ function render() {
     current.querySelector('[data-recipe-view]').hidden = !recipe;
     current.querySelector('.empty').hidden = !!recipe;
     current.querySelector('.detail-actions [data-action="add-recipe"]').hidden = !recipe;
+    current.querySelector('[data-action="copy-recipe"]').hidden = !recipe;
     const strip = current.querySelector('.volume-options');
     const focused = strip.contains(document.activeElement);
-    setMarkup(strip,`${coffee.recipes.map(r => `<button class="volume" data-recipe="${r.id}" aria-label="${shown([r.title,`${fmt(r.volume)} ml`,recipeMethodLabel(r)].filter(Boolean).join(' · '))}" aria-pressed="false">${methodIcon(r)}<span><strong>${shown(r.title || `${fmt(r.volume)} ml`)}</strong><small>${shown([r.title ? `${fmt(r.volume)} ml` : '',variantTechnique(r)].filter(Boolean).join(' · '))}</small></span></button>`).join('')}<button class="volume add" data-action="add-recipe" aria-label="Dodaj wariant">${icon('plus')}</button>`);
+    setMarkup(strip,`${coffee.recipes.map(r => `<button class="volume" data-recipe="${r.id}" aria-label="${shown(variantLabel(r))}" aria-pressed="false">${methodIcon(r)}<span><strong>${shown(r.title || `${fmt(r.volume)} ml`)}</strong><small>${shown([r.title ? `${fmt(r.volume)} ml` : '',variantTechnique(r)].filter(Boolean).join(' · '))}</small></span></button>`).join('')}<button class="volume add" data-action="add-recipe" aria-label="Dodaj wariant">${icon('plus')}</button>`);
     if (focused && recipe) strip.querySelector(`[data-recipe="${recipe.id}"]`).focus({preventScroll:true});
   }
   current.querySelector('.stock-badge').hidden = !coffee.out_of_stock;
@@ -155,6 +197,24 @@ function render() {
   if (recipe) updateRecipe(current,recipe);
 }
 function renderHome() {
+  if (!coffees.length) {
+    search = '';
+    if (app.querySelector('.welcome')) return;
+    app.innerHTML = `<section class="welcome coffee-accent-honey">
+      <div class="welcome-preview">
+        <div><p>Przykładowe parzenie</p><h2>Parallel 12</h2><span>V60 · 500 ml · 4:6</span></div>
+        ${artwork('flowers').outerHTML}
+        ${button(icon('play')+'Wypróbuj parzenie','try-sample','')}
+      </div>
+      <div class="welcome-start">
+        <h1>Twoja pierwsza kawa</h1>
+        <p>Dodaj swoje ziarna i przepis albo poznaj Bloom na przykładzie.</p>
+        ${button(icon('plus')+'Dodaj swoją kawę','add-coffee','')}
+        <div>${button(icon('upload')+'Importuj','import')}${button(icon('copy')+'Zachowaj przykład','save-sample')}</div>
+      </div>
+    </section>`;
+    return;
+  }
   if (app.querySelector('.home-layout')) { renderCards();return; }
   app.innerHTML = `<div class="home-layout"><section class="coffee-collection">
     <div class="collection-top">
@@ -166,13 +226,12 @@ function renderHome() {
   field.addEventListener('input', () => {search = field.value;renderCards();});
 }
 function renderCards() {
+  app.querySelector('.search').hidden = coffees.length < 2 && !search;
   const filtered = sortCoffees(coffees,Store.brewActivity.events).filter(c => matchesCoffee(c,search));
   setText(app.querySelector('.count'),String(filtered.length).padStart(2,'0'));
   const container = document.querySelector('#coffee-grid');
   if (!filtered.length) {
-    setMarkup(container,search
-      ? `<div class="empty"><p>Nie znaleziono kawy.</p>${button('Wyczyść wyszukiwanie','clear-search')}</div>`
-      : `<div class="empty"><p>Tu pojawią się Twoje kawy.</p>${button('Dodaj pierwszą kawę','add-coffee','')}</div>`);
+    setMarkup(container,`<div class="empty"><p>Nie znaleziono kawy.</p>${button('Wyczyść wyszukiwanie','clear-search')}</div>`);
     return;
   }
   let grid = container.querySelector('.grid');
@@ -206,6 +265,9 @@ function recipeMethodLabel(recipe) {
   if (type === 'pour_over') return recipe.method || label;
   return recipe.method && recipe.method.toLowerCase() !== label.toLowerCase() ? `${label} · ${recipe.method}` : label;
 }
+function variantLabel(recipe) {
+  return [recipe.title,`${fmt(recipe.volume)} ml`,recipeMethodLabel(recipe)].filter(Boolean).join(' · ');
+}
 function brewingTable(recipe,type,aero) {
   const actions = timelineForRecipe(recipe);
   return `${aero ? `<p class="brew-position">${aero.position === 'inverted' ? 'Odwrócony AeroPress' : 'Klasyczny AeroPress'}</p>` : ''}${actions.length ? `<table class="brew-table" aria-label="Etapy parzenia"><thead><tr><th scope="col">CZAS</th><th scope="col">DZIAŁANIE</th><th scope="col">DOLEJ</th></tr></thead><tbody>${actions.map(step => `<tr><td class="${[step.start,step.end].some(t => t?.split(':').length === 3) ? 'long-time' : ''}">${shown(step.start)}${step.end ? `<span class="brew-time-end"> do ${shown(step.end)}</span>` : ''}</td><td>${shown(type === 'french_press' && step.action === 'press' ? 'Opuść tłok' : ACTIONS[step.action])}${step.detail ? `<p class="brew-detail">${shown(step.detail)}</p>` : ''}</td><td>${step.amount ? `${fmt(step.amount)} g` : ''}</td></tr>`).join('')}</tbody></table>` : button(icon('plus')+'Dodaj działania','edit-brewing','subtle small')}`;
@@ -235,6 +297,12 @@ function updateRecipe(root,r) {
     previous?.setAttribute('aria-pressed','false');
     next.classList.add('selected');
     next.setAttribute('aria-pressed','true');
+    local().remember(Number(root.dataset.coffee),r.id);
+    const strip = next.parentElement;
+    const rect = next.getBoundingClientRect(), bounds = strip.getBoundingClientRect();
+    if (rect.left < bounds.left || rect.right > bounds.right) {
+      strip.scrollLeft += rect.left - bounds.left - (bounds.width - rect.width) / 2;
+    }
     glide(previous,next);
   }
   const view = root.querySelector('[data-recipe-view]');
@@ -246,7 +314,7 @@ function updateRecipe(root,r) {
   const type = brewerType(r), aero = type === 'aeropress' && r.aeropress ? aeropressData(r.aeropress) : null;
   view.setAttribute('aria-label',`Przepis na ${fmt(r.volume)} ml`);
   setMarkup(view.querySelector('.recipe-top h2'),`${shown(r.title || 'Przepis')}<span class="tag">${methodIcon(r)}${shown(recipeMethodLabel(r))}</span>`);
-  setMarkup(view.querySelector('.stats'),`<div class="stat"><span>KAWA</span><strong>${fmt(r.dose)}<small> g</small></strong></div><div class="stat"><span>WODA</span><strong>${fmt(r.volume)}<small> g</small></strong></div><div class="stat"><span>TEMP.</span><strong>${fmt(r.temperature)}<small> °C</small></strong></div><div class="stat"><span>PROPORCJA</span><strong>1:${fmt(r.volume/r.dose)}</strong></div>`);
+  setMarkup(view.querySelector('.stats'),`<div class="stat"><span>Kawa</span><strong>${fmt(r.dose)}<small> g</small></strong></div><div class="stat"><span>Woda</span><strong>${fmt(r.volume)}<small> g</small></strong></div><div class="stat"><span>Temp.</span><strong>${fmt(r.temperature)}<small> °C</small></strong></div><div class="stat"><span>Proporcja</span><strong>1:${fmt(r.volume/r.dose)}</strong></div>`);
   setMarkup(view.querySelector('.equipment'),`${[[type === 'pour_over' ? 'Dripper' : 'Sprzęt',r.dripper],['Czas',r.duration],['Napar',r.yield]].filter(([,v]) => v).map(([k,v]) => `<span>${k}: <b>${shown(v)}</b></span>`).join('')}`);
   const columns = view.querySelector('.recipe-columns');
   columns.classList.toggle('single',!r.steps.length && !r.notes);
@@ -303,7 +371,7 @@ function updateGrinder(view,recipe) {
     summary.removeAttribute('aria-label');
     return;
   }
-  const name = status.target?.name || recipe.grind || 'Młynek';
+  const name = status.current?.label || status.target?.name || recipe.grind || 'Młynek';
   const accessible = displayText(`${name}. ${comparison}. ${label}. Zmień ustawienie`);
   if (summary.getAttribute('aria-label') !== accessible) summary.setAttribute('aria-label',accessible);
   setText(summary.querySelector('strong'),name);
@@ -353,6 +421,9 @@ function knownGrinders() {
   }
   return [...map.values()];
 }
+function savedGrinder(name) {
+  return Store.grinderMemory?.grinders.find(g => grinderKey(g.name) === grinderKey(name));
+}
 function grindersEditor() {
   openEditor(`<h2>Młynki</h2><div class="equipment-list"></div>${button(icon('plus')+'Dodaj młynek','add-grinder','')}`,moreParent('grinders'));
   refreshGrinderDialog();
@@ -366,10 +437,11 @@ function refreshGrinderDialog() {
   const list = modalEditor.querySelector('.equipment-list');
   if (list) {
     const active = document.activeElement?.dataset.grinderEdit;
-    setMarkup(list,knownGrinders().map(item => {
-      const saved = Store.grinderMemory?.grinders.find(g => grinderKey(g.name) === grinderKey(item.name));
-      return `<button type="button" class="version-row" data-grinder-edit="${esc(item.name)}"><span><strong>${shown(item.name)}</strong><small>${shown(saved?.setting || 'Nie zapamiętano ustawienia')}</small></span>${icon('chevron-right')}</button>`;
-    }).join(''));
+    const items = Store.grinderMemory?.grinders || [];
+    setMarkup(list,items.map(item => {
+      const details = [item.label && item.name,item.setting].filter(Boolean).join(' · ');
+      return `<button type="button" class="version-row" data-grinder-edit="${esc(item.name)}"><span><strong>${shown(item.label || item.name)}</strong><small>${shown(details)}</small></span>${icon('chevron-right')}</button>`;
+    }).join('') || '<p class="intro">Dodaj młynek, żeby porównywać jego ustawienie z przepisem.</p>');
     if (active) list.querySelector(`[data-grinder-edit="${CSS.escape(active)}"]`)?.focus({preventScroll:true});
     return;
   }
@@ -384,7 +456,39 @@ function refreshGrinderDialog() {
     conflict.querySelector('[data-remote-grinders]').textContent = remote.map(item => displayText(`${item.name}: ${item.setting}`)).join(' · ') || 'Brak ustawień na serwerze.';
     conflict.querySelector('[data-local-grinders]').textContent = (Store.grinderMemory.grinders || []).map(item => displayText(`${item.name}: ${item.setting}`)).join(' · ');
   }
+  const manage = editor.querySelector('[data-manage-grinder]');
+  if (manage) {
+    const item = savedGrinder(manage.dataset.manageGrinder);
+    const targetButton = editor.querySelector('#use-recipe-setting');
+    if (targetButton) targetButton.hidden = grinderStatus(selection().recipe?.grind,Store.grinderMemory?.grinders).kind === 'ok';
+    manage.hidden = !item || !conflict.hidden;
+    if (item) setText(dialog.querySelector('#dialog-title'),item.label || item.name);
+  }
   const done=editor.querySelector('#grinder-save');if(done)done.disabled = !conflict.hidden;
+}
+function manageGrinder(name,remove) {
+  const item = savedGrinder(name);
+  if (!item) return grindersEditor();
+  const title = item.label || item.name;
+  const parent = {label:title,show:()=>grinderEditor(name)};
+  openEditor(`<h2>${remove ? 'Usunąć młynek?' : 'Zmień nazwę'}</h2>
+    <form id="manage-grinder">
+      ${remove ? `<p class="intro">Usuniesz z pamięci ${shown(title)} i jego ustawienie. Przepisy pozostaną bez zmian.</p>`
+        : `${field('Nazwa młynka','label',item.label || item.name,'maxlength="120" autocomplete="off"')}
+          <p class="help">Model i skala · ${shown(item.name)}</p>`}
+      <p class="error" role="alert"></p>
+      <div class="form-actions">${button('Anuluj','cancel')}<button type="submit" class="button ${remove ? 'danger' : ''}">${remove ? 'Usuń z pamięci' : 'Zapisz'}</button></div>
+    </form>`,parent);
+  const form = editor.querySelector('#manage-grinder');
+  form.onsubmit = async event => {
+    event.preventDefault();
+    await save(form,async()=>{
+      await Store.editGrinder(name,remove ? {remove:true} : {label:form.elements.label.value});
+      if (!dialog.open || !form.isConnected) return;
+      grindersEditor();
+      toast(remove ? 'Usunięto młynek z pamięci.' : 'Zmieniono nazwę młynka.');
+    });
+  };
 }
 function grinderEditor(selectedName,adding=false) {
   const target = parseGrind(selection().recipe?.grind);
@@ -394,8 +498,9 @@ function grinderEditor(selectedName,adding=false) {
   const parent = dialog.open && editor.querySelector('.sync-view')
     ? {label:'Synchronizacja',show:syncEditor,focus:'[data-action="grinder"]'}
     : {label:'Młynki',show:grindersEditor,focus:adding ? '[data-action="add-grinder"]' : `[data-grinder-edit="${CSS.escape(name)}"]`};
-  openEditor(`<h2>${adding ? 'Dodaj młynek' : shown(name)}</h2>
-    ${adding ? `<div class="grinder-presets">${appConfig.grinders.map(g => `<button type="button" class="button subtle small" data-grinder-preset="${esc(g.name)}">${shown(g.name)}</button>`).join('')}</div>` : ''}
+  const presets = new Map([...appConfig.grinders.map(g=>g.name),...known].map(n=>[grinderKey(n),n]));
+  openEditor(`<h2>${adding ? 'Dodaj młynek' : shown(savedGrinder(name)?.label || name)}</h2>
+    ${adding ? `<div class="grinder-presets">${[...presets.values()].filter(n => !savedGrinder(n)).map(n => `<button type="button" class="button subtle small" data-grinder-preset="${esc(n)}">${shown(n)}</button>`).join('')}</div>` : ''}
     <form id="grinder-form">
       ${adding ? field('Model','grinder-name','','required maxlength="120" placeholder="np. Timemore C3S" autocomplete="off"') : `<input type="hidden" name="grinder-name" value="${esc(name)}">`}
       <div id="grinder-control"></div>
@@ -406,10 +511,14 @@ function grinderEditor(selectedName,adding=false) {
         <div class="form-actions">${button('Wczytaj z serwera','grinder-server')}${button('Zachowaj zapis z tego urządzenia','grinder-local','')}</div>
       </div>
       <p class="error" role="alert"></p>
-      ${adding ? `<div class="form-actions">${button('Anuluj','cancel')}<button class="button" id="grinder-save" type="submit">Dodaj młynek</button></div>` : ''}
+      ${adding ? `<div class="form-actions">${button('Anuluj','cancel')}<button class="button" id="grinder-save" type="submit">Dodaj młynek</button></div>`
+        : `<div class="form-actions grinder-actions" data-manage-grinder="${esc(name)}" hidden>${button(icon('edit')+'Zmień nazwę','rename-grinder')}${button('Usuń z pamięci','remove-grinder','danger')}</div>`}
     </form>`,parent);
   const form = editor.querySelector('#grinder-form');
   const nameInput = form.elements['grinder-name'];
+  for (const action of ['rename-grinder','remove-grinder']) {
+    form.querySelector(`[data-action="${action}"]`)?.addEventListener('click',()=>manageGrinder(name,action === 'remove-grinder'));
+  }
   let activeScale = null;
   const persist=latestWriter(value=>Store.saveGrinder(value.name,value.setting),error=>{form.querySelector('.error').textContent=error.message;});
   const remember=()=>{
@@ -497,6 +606,7 @@ function closeEditor() {
       return;
     }
   } else if (flowOpen) {
+    const draftSaved = flow.querySelector('form')?.hasDraft?.();
     flowOpen = false;
     flow.hidden = true;
     flow.querySelector('.flow-body').replaceChildren();
@@ -504,6 +614,7 @@ function closeEditor() {
     editor = modalEditor;
     page.scrollTop = flowScroll;
     trackVisit();
+    if (draftSaved && Store.access === 'ready') toast('Szkic zachowany');
   } else return;
   opener?.removeAttribute('aria-expanded');
   restoreOpener();
@@ -574,7 +685,7 @@ function openEditor(content, parent=null) {
 }
 function field(label,name,value='',options='') { return `<label>${label}<input name="${name}" value="${esc(value)}" ${options}></label>`; }
 function formEnd(isEdit,entity) {
-  return `<p class="error" id="form-error" role="alert"></p><div class="form-actions">${isEdit ? `<button type="button" class="button danger" data-delete="${entity}">Usuń</button>` : ''}${button('Anuluj','cancel')}<button class="button" type="submit">Zapisz</button></div></form>`;
+  return `<p class="error" id="form-error" role="alert"></p><div class="form-actions">${isEdit ? `<button type="button" class="button danger" data-delete="${entity}">Usuń</button>` : ''}${button('Zamknij','cancel')}<button class="button" type="submit">Zapisz</button></div></form>`;
 }
 async function save(form,operation) {
   const error = form.querySelector('.error'); error.textContent = '';
@@ -595,27 +706,78 @@ function messageSaved() {
   requestAnimationFrame(() => {feedback.textContent = 'Zapisano.';});
 }
 function requireCoffee(all,coffeeId) { const c = all.find(c => c.id === coffeeId); if (!c) throw Error('Ta kawa została usunięta w innej karcie.'); return c; }
+// New variants and duplicates of the same coffee share one creation slot.
+// Editing an existing record always has a separate draft.
+function withDraft(key,base,heading,launch) {
+  const device = local();
+  const draft = device.draft(key);
+  function open(saved) {
+    const changed = !!saved && !sameVersion(saved.base,base);
+    const original = saved ? saved.base : base;
+    const session = {
+      fields:saved?.fields,step:saved?.step,changed,original,
+      watch(form,read) {
+        form.hasDraft = watchDraft(form,saved,read,
+          data => device.saveDraft(key,data && {...data,base:original}),
+          () => toast('Brak miejsca na szkic. Zapisz zmiany przed zamknięciem.'));
+      },
+      finish(form) {
+        form.hasDraft = null;
+        device.saveDraft(key,null);
+      }
+    };
+    launch(session);
+  }
+  if (!draft) return open(null);
+  const changed = !sameVersion(draft.base,base);
+  const label = draft.fields.name || draft.fields.title || heading;
+  openEditor(`<h2>Wrócić do szkicu?</h2><p class="intro">${shown(label)}</p>
+    ${changed ? '<p class="warning">Oryginał zmienił się od ostatniej edycji. Szkic możesz zapisać jako kopię.</p>' : ''}
+    <div class="form-actions">${button('Odrzuć','discard-draft','danger')}${button(changed ? 'Wznów jako kopię' : 'Wznów','resume-draft','')}</div>`);
+  function choose(saved) {
+    if (!saved) device.saveDraft(key,null);
+    const trigger = opener;
+    closeEditor();
+    opener = trigger;
+    open(saved);
+  }
+  editor.querySelector('[data-action="resume-draft"]').onclick = () => choose(draft);
+  editor.querySelector('[data-action="discard-draft"]').onclick = () => choose(null);
+}
 function coffeeEditor(coffee) {
-  const current = coffee || {accent:'rose'};
-  openEditor(`<h2>${coffee ? 'Edytuj kawę' : 'Nowa kawa'}</h2><form id="coffee-form">${field('Nazwa kawy *','name',coffee?.name,'required maxlength="120" placeholder="np. Parallel 12"')}
+  withDraft((coffee?.id || 'new') + ':coffee',coffee ? coffeeInfo(coffee) : null,coffee?.name || 'Nowa kawa',
+    session => editCoffee(session.changed ? null : coffee, session));
+}
+function editCoffee(coffee,session) {
+  const current = session.fields || coffee || {accent:'rose'};
+  if (session.changed && current.name === session.original.name) current.name = ('Kopia · ' + current.name).slice(0,120);
+  openEditor(`<h2>${coffee ? 'Edytuj kawę' : 'Nowa kawa'}</h2><form id="coffee-form">${field('Nazwa kawy','name',current.name,'required maxlength="120" placeholder="np. Parallel 12"')}
     <label class="stock-toggle"><span>Brak kawy</span><input type="checkbox" name="out_of_stock" ${current.out_of_stock ? 'checked' : ''}><span class="stock-switch" aria-hidden="true"></span></label>
     <fieldset class="accent-picker"><legend>Kolor kawy</legend><div class="accent-options">${Object.entries(ACCENTS).map(([key,label]) => `<label class="accent-choice coffee-accent-${key}"><input type="radio" name="accent" value="${key}" ${resolveAccent(current.accent) === key ? 'checked' : ''} required><span class="accent-swatch" aria-hidden="true"></span><span>${label}</span></label>`).join('')}</div></fieldset>
-    ${Object.entries(COFFEE_FIELDS).map(([key,label])=>field(label,key,coffee?.[key],'maxlength="300"')).join('')}
-    <label class="form-section">Opis<textarea name="description" maxlength="1000" rows="2" placeholder="Dodatkowe uwagi o kawie…">${esc(coffee?.description)}</textarea></label>${formEnd(!!coffee,'coffee')}`);
+    ${Object.entries(COFFEE_FIELDS).map(([key,label])=>field(label,key,current[key],'maxlength="300"')).join('')}
+    <label class="form-section">Opis<textarea name="description" maxlength="1000" rows="2" placeholder="Dodatkowe uwagi o kawie…">${esc(current.description)}</textarea></label>${formEnd(!!coffee,'coffee')}`);
   const form = document.querySelector('#coffee-form');
   const readField = displayFields(form);
+  const readCoffee = () => {
+    const fields = Object.fromEntries(new FormData(form));
+    for (const key of ['name','description',...Object.keys(COFFEE_FIELDS)]) fields[key] = readField(form.elements[key]);
+    return {...fields,out_of_stock:form.elements.out_of_stock.checked};
+  };
   form.onsubmit = async event => {
     event.preventDefault();
     await save(event.currentTarget,async () => {
-      const fields = Object.fromEntries(new FormData(form));
-      for (const key of ['name','description',...Object.keys(COFFEE_FIELDS)]) fields[key] = readField(form.elements[key]);
-      const data = validateCoffee({...fields,out_of_stock:form.elements.out_of_stock.checked});
+      const data = validateCoffee(readCoffee());
       const newId = coffee?.id || id();
       await Store.edit(all => {
         if (all.some(c => c.id !== newId && coffeeKey(c.name) === coffeeKey(data.name))) throw Error('Ta kawa już istnieje. Otwórz ją i dodaj do niej kolejny wariant przepisu.');
-        if (coffee) Object.assign(requireCoffee(all,coffee.id),coffeeInfo(data));
-        else all.push({...data,id:newId});
+        if (coffee) {
+          const existing = requireCoffee(all,coffee.id);
+          if (!sameVersion(coffeeInfo(existing),session.original)) throw Error('Kawa zmieniła się podczas edycji. Zamknij kreator i wznów szkic jako kopię.');
+          Object.assign(existing,coffeeInfo(data));
+        } else all.push({...data,id:newId});
       },coffee ? 'Edytowano kawę' : 'Dodano kawę');
+      session.finish(form);
+      search = '';
       closeEditor(); location.hash = `coffee/${newId}`; render(); messageSaved();
     });
   };
@@ -625,8 +787,9 @@ function coffeeEditor(coffee) {
     {title:'Kawa',nodes:[wide(control('name')),illustrationPicker(form,current),wide(form.querySelector('.accent-picker')),wide(form.querySelector('.stock-toggle'))]},
     {title:'Pochodzenie',nodes:['roaster','country','region','variety'].map(name=>wide(control(name)))},
     {title:'Profil',nodes:[control('roast'),control('process'),control('tasting_notes'),wide(control('description'))]}
-  ]);
+  ],session.step);
   coffeeFields(form,coffees,haptic);
+  session.watch(form,readCoffee);
   if (coffee) editor.querySelector('[data-delete]').onclick = () => confirmDelete('coffee',coffee.id);
 }
 function coffeeFacts(coffee) {
@@ -653,7 +816,7 @@ function renderLogin() {
   };
 }
 function logoutEditor() {
-  openEditor(`<h2>Wylogować się?</h2><p class="${Store.state?.dirty || Store.grinderMemory?.dirty ? 'warning' : 'intro'}">${Store.state?.dirty ? 'Masz niewysłane przepisy. Pobierz kopię, zanim się wylogujesz. ' : ''}${Store.grinderMemory?.dirty ? 'Ustawienie młynka czeka na wysłanie. Zsynchronizuj je lub zanotuj przed wylogowaniem. ' : ''}Wylogowanie usuwa przepisy i pamięć młynków z tego urządzenia. Dane zapisane na serwerze pozostaną.</p><form id="logout-form"><p class="error" role="alert"></p><div class="form-actions">${Store.state?.dirty ? button('Pobierz kopię JSON','export') : ''}${button('Anuluj','cancel')}<button class="button danger" type="submit">Wyloguj się</button></div></form>`,{label:'Aplikacja',show:deviceEditor});
+  openEditor(`<h2>Wylogować się?</h2><p class="${Store.state?.dirty || Store.grinderMemory?.dirty ? 'warning' : 'intro'}">${Store.state?.dirty ? 'Masz niewysłane przepisy. Pobierz kopię, zanim się wylogujesz. ' : ''}${Store.grinderMemory?.dirty ? 'Ustawienie młynka czeka na wysłanie. Zsynchronizuj je lub zanotuj przed wylogowaniem. ' : ''}Wylogowanie usuwa lokalne przepisy, szkice i pamięć młynków. Dane zapisane na serwerze pozostaną.</p><form id="logout-form"><p class="error" role="alert"></p><div class="form-actions">${Store.state?.dirty ? button('Pobierz kopię JSON','export') : ''}${button('Anuluj','cancel')}<button class="button danger" type="submit">Wyloguj się</button></div></form>`,{label:'Aplikacja',show:deviceEditor});
   document.querySelector('#logout-form').onsubmit = async event => {
     event.preventDefault();
     await save(event.currentTarget,async () => {
@@ -674,7 +837,7 @@ function recipeGrinderFields(recipe) {
   const parsed = parseGrind(recipe.grind);
   const names = new Map([...appConfig.grinders,...knownGrinders(),...(parsed ? [parsed] : [])].map(g => [grinderKey(g.name),g.name]));
   const selected = parsed ? names.get(grinderKey(parsed.name)) : '';
-  return `<div class="full"><div class="form-grid"><label>Młynek<select name="grinder-model"><option value="">Bez modelu</option>${[...names.values()].map(name => `<option value="${esc(name)}" ${name === selected ? 'selected' : ''}>${shown(name)}</option>`).join('')}<option value="__custom">Inny młynek…</option></select></label><div id="recipe-grind-setting"></div><label class="full" id="recipe-custom-model" hidden>Model<input name="grinder-custom" maxlength="120"></label></div></div>`;
+  return `<div class="full"><div class="form-grid"><label>Młynek<select name="grinder-model"><option value="">Bez modelu</option>${[...names.values()].map(name => `<option value="${esc(name)}" ${name === selected ? 'selected' : ''}>${shown(savedGrinder(name)?.label || name)}</option>`).join('')}<option value="__custom">Inny młynek…</option></select></label><div id="recipe-grind-setting"></div><label class="full" id="recipe-custom-model" hidden>Model<input name="grinder-custom" maxlength="120"></label></div></div>`;
 }
 function timelineRow(step={start:'0:00',end:'',action:'pour',detail:''}) {
   const pattern='(?:[0-9]{1,3}:[0-5][0-9]:[0-5][0-9]|[0-9]{1,3}:[0-5][0-9])';
@@ -682,7 +845,7 @@ function timelineRow(step={start:'0:00',end:'',action:'pour',detail:''}) {
   return `<div class="timeline-row">
     <div class="timeline-action">
       <label><span class="sr-only">Działanie</span><select name="action-kind">${Object.entries(ACTIONS).map(([key,label])=>`<option value="${key}" ${step.action===key?'selected':''}>${label}</option>`).join('')}</select></label>
-      <label class="timeline-amount" ${water?'':'hidden'}><span class="sr-only">Woda</span><input name="action-amount" required ${water?'':'disabled'} value="${step.amount??''}" type="number" min="0.1" max="10000" step="any" inputmode="decimal">g</label>
+      <label class="timeline-amount" ${water?'':'hidden'}><span class="sr-only">Woda</span><input name="action-amount" required ${water?'':'disabled'} value="${esc(step.amount)}" type="number" min="0.1" max="10000" step="any" inputmode="decimal">g</label>
       <button type="button" class="icon-button" data-remove-action aria-label="Usuń działanie">${icon('close')}</button>
     </div>
     <div class="timeline-time">
@@ -694,10 +857,16 @@ function timelineRow(step={start:'0:00',end:'',action:'pour',detail:''}) {
     </details>
   </div>`;
 }
-function recipeEditor(coffee,r,step) {
-  const recipe = r || {};
+function recipeEditor(coffee,r,step,source) {
+  const key = coffee.id + ':recipe:' + (r?.id || 'new');
+  withDraft(key,r || null,coffee.name, session => {
+    const initial = session.fields || (source ? duplicateRecipe(source,coffee.recipes) : r || {});
+    editRecipe(coffee,session.changed ? null : r,initial,session.step ?? step,session);
+  });
+}
+function editRecipe(coffee,r,recipe,step,session) {
   const type = brewerType(recipe), aero = aeropressData(recipe.aeropress);
-  openEditor(`<h2>${r ? 'Edytuj przepis' : 'Nowy przepis'}</h2><p class="intro">${shown(coffee.name)}</p><form id="recipe-form">
+  openEditor(`<h2>${r ? 'Edytuj przepis' : 'Nowy wariant'}</h2><p class="intro">${shown(coffee.name)}</p><form id="recipe-form">
     <fieldset class="method-picker"><legend>Metoda parzenia</legend><div class="brew-methods">${Object.entries(appConfig.brewers).map(([key,label])=>`<button type="button" data-brewer="${key}" aria-pressed="${key===type}">${icon('brew-'+key)}<span>${esc(label)}</span></button>`).join('')}</div>
       <select name="brewer" hidden>${Object.entries(appConfig.brewers).map(([key,label]) => `<option value="${key}" ${key === type ? 'selected' : ''}>${esc(label)}</option>`).join('')}</select>
     </fieldset>
@@ -723,7 +892,7 @@ function recipeEditor(coffee,r,step) {
         <div id="pours">${(recipe.pours || []).map(pourRow).join('')}</div>
         <button class="button subtle small" type="button" id="add-pour">${icon('plus')}Dodaj zalanie</button>
       </div>
-      <div id="timeline-editor"><div id="timeline-rows">${timelineForRecipe(recipe).map(timelineRow).join('')}</div><button class="button subtle small" type="button" id="add-action">${icon('plus')}Dodaj działanie</button></div>
+      <div id="timeline-editor"><div id="timeline-rows">${(recipe.actions ?? timelineForRecipe(recipe)).map(timelineRow).join('')}</div><button class="button subtle small" type="button" id="add-action">${icon('plus')}Dodaj działanie</button></div>
     </div>
     <label class="form-section">Przygotowanie<textarea name="steps" rows="4" placeholder="Każdy krok w osobnej linii">${esc((recipe.steps || []).join('\n'))}</textarea></label>
     <label class="form-section">Uwagi<textarea name="notes" maxlength="10000" rows="2">${esc(recipe.notes)}</textarea></label>${formEnd(!!r,'recipe')}`);
@@ -748,13 +917,22 @@ function recipeEditor(coffee,r,step) {
     // Unassigned legacy grind text remains optional; selecting a model requires its setting.
     form.elements['grinder-setting'].required = form.elements['grinder-model'].value !== '';
   };
-  renderSetting(parseGrind(recipe.grind)?.setting || recipe.grind || '');
-  form.elements['grinder-model'].onchange = () => {
-    document.querySelector('#recipe-custom-model').hidden = form.elements['grinder-model'].value !== '__custom';
-    form.elements['grinder-custom'].required = form.elements['grinder-model'].value === '__custom';
-    renderSetting();
+  const models = form.elements['grinder-model'];
+  if (session.fields) {
+    // A previously selected grinder may have been removed while the form was closed.
+    if (![...models.options].some(o => o.value === recipe.model)) models.add(new Option(displayText(recipe.model),recipe.model));
+    models.value = recipe.model;
+    form.elements['grinder-custom'].value = recipe.custom;
+  }
+  const chooseModel = setting => {
+    form.querySelector('#recipe-custom-model').hidden = models.value !== '__custom';
+    form.elements['grinder-custom'].required = models.value === '__custom';
+    renderSetting(setting);
   };
-  const timelineMode = () => form.elements.brewer.value !== 'pour_over' || recipe.timeline !== undefined;
+  chooseModel(session.fields ? recipe.setting : (parseGrind(recipe.grind)?.setting || recipe.grind || ''));
+  models.onchange = () => chooseModel('');
+  const explicitTimeline = recipe.explicitTimeline ?? (recipe.timeline !== undefined);
+  const timelineMode = () => form.elements.brewer.value !== 'pour_over' || explicitTimeline;
   document.querySelector('#add-action').onclick = () => {
     if (form.querySelectorAll('.timeline-row').length >= 100) return toast('Maksymalnie 100 działań.');
     const lastRow = form.querySelector('.timeline-row:last-child');
@@ -812,10 +990,6 @@ function recipeEditor(coffee,r,step) {
     haptic();
   });
   const schedule=form.querySelector('.brew-schedule');
-  const checkPours=document.createElement('button');
-  checkPours.type='button';
-  checkPours.className='check-pours';
-  checkPours.onclick=()=>form.querySelector('[data-step="edit-brewing"]').click();
   let mismatch;
   const grams=new Intl.NumberFormat('pl-PL',{maximumFractionDigits:2});
   const updateTotal = () => {
@@ -831,13 +1005,9 @@ function recipeEditor(coffee,r,step) {
     schedule.querySelector('.pour-meter span').style.transform=`scaleX(${water>0 ? Math.min(1,Math.max(0,sum/water)) : 0})`;
     mismatch?.setCustomValidity('');
     mismatch=null;
-    checkPours.hidden=!amounts.length || !water || Math.abs(sum-water)<=.01;
-    if (!checkPours.hidden) {
-      checkPours.textContent=`Sprawdź zalania · ${grams.format(sum)} z ${grams.format(water)} g`;
-      if (amounts.every(input=>input.validity.valid)) {
-        mismatch=amounts.at(-1);
-        mismatch.setCustomValidity('Suma zalań musi być równa ilości wody.');
-      }
+    if (amounts.length && water && Math.abs(sum-water)>.01 && amounts.every(input=>input.validity.valid)) {
+      mismatch=amounts.at(-1);
+      mismatch.setCustomValidity(`Zalania · ${grams.format(sum)} z ${grams.format(water)} g`);
     }
   };
   document.querySelector('#add-pour').onclick = () => {
@@ -845,7 +1015,15 @@ function recipeEditor(coffee,r,step) {
     document.querySelector('#pours').insertAdjacentHTML('beforeend',pourRow()); updateTotal();
     reveal(form.querySelector('.pour-row:last-child'));
   };
+  function checkTime(row) {
+    const start = seconds(row.querySelector('[name="action-start"]').value);
+    const input = row.querySelector('[name="action-end"]');
+    const end = seconds(input.value);
+    input.setCustomValidity(start !== null && end !== null && end < start ? 'Koniec wypada przed początkiem' : '');
+  }
+  schedule.querySelectorAll('.timeline-row').forEach(checkTime);
   schedule.addEventListener('input',event=>{
+    if (['action-start','action-end'].includes(event.target.name)) checkTime(event.target.closest('.timeline-row'));
     if (['pour-amount','action-amount'].includes(event.target.name)) updateTotal();
   });
   form.elements.volume.addEventListener('input',updateTotal);
@@ -856,24 +1034,35 @@ function recipeEditor(coffee,r,step) {
   });
   updateBrewer();
   updateTotal();
+  const rawRecipe = () => {
+    const value = name => readField(form.elements[name]);
+    const input = form.elements['grinder-setting'];
+    const setting = recipeScale ? (input.validity.valid ? recipeScale.format(Number(input.value)) : '') : input.value;
+    const rows = (selector,prefix,fields) => [...form.querySelectorAll(selector)].map(row =>
+      Object.fromEntries(fields.map(key => [key,readField(row.querySelector('[name="'+prefix+key+'"]'))])));
+    return {
+      ...Object.fromEntries(['title','method','brewer','volume','dose','temperature','dripper','duration','yield','notes'].map(key => [key,value(key)])),
+      steps:value('steps').split('\n'),
+      model:models.value,custom:value('grinder-custom'),setting,grind:recipe.grind,
+      aeropress:{position:form.elements['aero-position'].value},
+      pours:rows('.pour-row','pour-',['time','amount']),
+      actions:rows('.timeline-row','action-',['start','end','kind','amount','detail']).map(({kind,...row})=>({...row,action:kind})),
+      // Preserve the choice of timeline vs legacy pours when switching methods.
+      explicitTimeline
+    };
+  };
   const readRecipe = () => {
-      const data = Object.fromEntries(new FormData(form));
-      for (const key of ['volume','dose','temperature']) data[key] = Number(data[key]);
-      for (const key of ['title','method','dripper','duration','yield','steps','notes']) data[key] = readField(form.elements[key]);
-      data.pours = [...form.querySelectorAll('.pour-row')].map(row => ({time:readField(row.querySelector('[name="pour-time"]')),amount:Number(row.querySelector('[name="pour-amount"]').value)}));
-      data.steps = lines(data.steps);
-      const rawSetting = form.elements['grinder-setting'].value;
-      const setting = rawSetting === '' ? '' : recipeScale ? recipeScale.format(Number(rawSetting)) : rawSetting.trim();
-      const original = parseGrind(recipe.grind);
-      data.grind = setting ? model() ? `${model()} · ${setting}` : setting : '';
-      if (original && grinderKey(original.name) === grinderKey(model()) && original.setting === setting) data.grind = recipe.grind;
-      if (data.brewer === 'aeropress') data.aeropress = {
-        position:form.elements['aero-position'].value};
-      if (timelineMode()) data.timeline = [...form.querySelectorAll('.timeline-row')].map(row => ({
-        start:row.querySelector('[name="action-start"]').value,end:row.querySelector('[name="action-end"]').value,
-        action:row.querySelector('[name="action-kind"]').value,amount:Number(row.querySelector('[name="action-amount"]').value),
-        detail:readField(row.querySelector('[name="action-detail"]'))}));
-      return validateRecipe(data);
+    const data = rawRecipe();
+    for (const key of ['volume','dose','temperature']) data[key] = Number(data[key]);
+    data.pours = data.pours.map(row => ({...row,amount:Number(row.amount)}));
+    data.steps = lines(data.steps.join('\n'));
+    const setting = data.setting.trim();
+    const original = parseGrind(recipe.grind);
+    data.grind = setting ? model() ? `${model()} · ${setting}` : setting : '';
+    if (original && grinderKey(original.name) === grinderKey(model()) && original.setting === setting) data.grind = recipe.grind;
+    if (data.brewer !== 'aeropress') delete data.aeropress;
+    if (timelineMode()) data.timeline = data.actions.map(row => ({...row,amount:Number(row.amount)}));
+    return validateRecipe(data);
   };
   form.beforeWizardNext=(from,to)=>{if(to>3)readRecipe();};
   form.onsubmit = async event => {
@@ -882,9 +1071,14 @@ function recipeEditor(coffee,r,step) {
       const clean = readRecipe(), recipeId = r?.id || id();
       await Store.edit(all => {
         const target = requireCoffee(all,coffee.id);
-        if (r) { const index = target.recipes.findIndex(item => item.id === r.id); if (index < 0) throw Error('Ten przepis został usunięty w innej karcie.'); target.recipes[index] = {...clean,id:recipeId}; }
-        else target.recipes.push({...clean,id:recipeId});
+        if (r) {
+          const index = target.recipes.findIndex(item => item.id === r.id);
+          if (index < 0) throw Error('Ten przepis został usunięty w innej karcie.');
+          if (!sameVersion(target.recipes[index],session.original)) throw Error('Przepis zmienił się podczas edycji. Zamknij kreator i wznów szkic jako kopię.');
+          target.recipes[index] = {...clean,id:recipeId};
+        } else target.recipes.push({...clean,id:recipeId});
       },r ? 'Edytowano przepis' : 'Dodano przepis');
+      session.finish(form);
       closeEditor(); location.hash = `coffee/${coffee.id}/${recipeId}`; render(); messageSaved();
     });
   };
@@ -894,23 +1088,29 @@ function recipeEditor(coffee,r,step) {
   const equipmentFields=form.querySelector('.brew-equipment');
   mountWizard(form,[
     {title:'Metoda',nodes:[wide(form.querySelector('.method-picker')),wide(label('title')),wide(label('method'))]},
-    {title:'Porcja',nodes:[portionEditor(form,haptic),wide(checkPours)]},
+    {id:'edit-portion',title:'Porcja',nodes:[portionEditor(form,haptic)]},
     {id:'edit-equipment',title:'Sprzęt',nodes:[wide(grinderFields),wide(equipmentFields)]},
     {id:'edit-brewing',title:'Parzenie',nodes:[wide(schedule)]},
     {title:'Wskazówki',nodes:[wide(label('steps')),wide(label('notes'))]}
   ],step);
+  session.watch(form,rawRecipe);
   if (r) editor.querySelector('[data-delete]').onclick = () => confirmDelete('recipe',r.id);
 }
 function confirmDelete(type,entityId) {
-  const {coffee,recipe} = selection();
+  const coffee = type === 'coffee' ? coffees.find(c => c.id === entityId) : selection().coffee;
+  const recipe = type === 'recipe' && coffee?.recipes.find(r => r.id === entityId);
+  if (!coffee || (type === 'recipe' && !recipe)) return toast('Ten wpis już nie istnieje.');
   const duplicates = type === 'coffee' ? coffees.filter(c => coffeeKey(c.name) === coffeeKey(coffee.name)).length : 0;
-  openEditor(`<h2>${type === 'coffee' ? 'Usunąć kawę?' : 'Usunąć przepis?'}</h2><p class="intro">${type === 'coffee' ? `${shown(coffee.name)} i wszystkie jej przepisy.` : `${shown(coffee.name)} · ${fmt(recipe.volume)} ml.`} ${duplicates > 1 ? `Znaleziono ${duplicates} wpisy o tej samej nazwie. Usuniemy je razem z ich przepisami. ` : ''}</p><form id="delete-form"><p class="error" role="alert"></p><div class="form-actions">${button('Anuluj','cancel')}<button class="button danger" type="submit">Usuń</button></div></form>`);
+  openEditor(`<h2>${type === 'coffee' ? 'Usunąć kawę?' : 'Usunąć przepis?'}</h2><p class="intro">${type === 'coffee' ? `${shown(coffee.name)} i wszystkie jej przepisy.` : `${shown(coffee.name)} · ${shown(variantLabel(recipe))}.`} ${duplicates > 1 ? `Znaleziono ${duplicates} wpisy o tej samej nazwie. Usuniemy je razem z ich przepisami. ` : ''}</p><form id="delete-form"><p class="error" role="alert"></p><div class="form-actions">${button('Anuluj','cancel')}<button class="button danger" type="submit">Usuń</button></div></form>`);
   document.querySelector('#delete-form').onsubmit = async event => {
     event.preventDefault(); await save(event.currentTarget,async () => {
       await Store.edit(all => {
         if (type === 'coffee') removeCoffee(all,entityId);
         else { const c = requireCoffee(all,coffee.id); c.recipes = c.recipes.filter(r => r.id !== entityId); }
       },type === 'coffee' ? 'Usunięto kawę i jej przepisy' : 'Usunięto przepis');
+      flow.querySelector('form').hasDraft = null;
+      if (type === 'coffee') local().removeCoffee(entityId);
+      else local().saveDraft(coffee.id + ':recipe:' + entityId,null);
       dismissEditors(); location.hash = type === 'coffee' ? '' : `coffee/${coffee.id}`; render(); messageSaved();
     });
   };
@@ -974,6 +1174,7 @@ async function aiEditor(source) {
 }
 function panelState() {
   return {
+    sample:coffees.length > 0,
     status:document.querySelector('#connection').dataset.status || syncState(Store.status,Store.grinderSyncStatus),
     install:!isInstalled(),
     persist:!persistentStorage && typeof navigator.storage?.persist === 'function',
@@ -989,7 +1190,7 @@ function refreshSettings() {
   const sync = modalEditor.querySelector('.sync-details-view');
   if (more) {
     // Keep the focused button mounted across background sync events.
-    const layout = JSON.stringify([state.install,state.persist,state.update,state.logout]);
+    const layout = JSON.stringify([state.install,state.persist,state.update,state.logout,state.sample]);
     if (fragments.get(more) !== layout) {
       more.innerHTML = morePanel(state);
       fragments.set(more,layout);
@@ -1170,6 +1371,8 @@ document.addEventListener('click',async event => {
     try {await Store.edit(all => {const target=requireCoffee(all,coffee.id);target.out_of_stock=!target.out_of_stock;},coffee.out_of_stock ? 'Uzupełniono kawę' : 'Oznaczono brak kawy');}
     catch (error) {toast(error.message);}
   }
+  if (action === 'try-sample' || action === 'save-sample') await sampleAction(trigger,action === 'save-sample');
+  if (action === 'copy-recipe' && recipe) recipeEditor(coffee,null,'edit-portion',recipe);
   if (action === 'add-coffee' && Store.state) coffeeEditor();
   if (action === 'edit-coffee' && coffee) coffeeEditor(coffee);
   if (action === 'add-recipe' && coffee) recipeEditor(coffee);
@@ -1265,7 +1468,12 @@ async function boot() {
     if (!response.ok) throw Error('Nie można wczytać konfiguracji aplikacji.');
     appConfig = await response.json();configureGrinders(appConfig);
     if (!appConfig.brewers || Object.keys(appConfig.brewers).length !== Object.keys(BREWERS).length || Object.keys(BREWERS).some(key => typeof appConfig.brewers[key] !== 'string' || !appConfig.brewers[key].trim())) throw Error('Sprawdź metody parzenia w config.json.');
-    await Store.init();} catch (err) {loadError = err instanceof TypeError || err.name === 'AbortError' ? 'Połącz się z serwerem podczas pierwszego uruchomienia. Potem przepisy będą dostępne offline.' : err.message;}
+    await Store.init();
+    if (location.hash === '#sample/brew') {
+      try { await loadSample(); }
+      catch { location.replace('#'); }
+    }
+  } catch (err) {loadError = err instanceof TypeError || err.name === 'AbortError' ? 'Połącz się z serwerem podczas pierwszego uruchomienia. Potem przepisy będą dostępne offline.' : err.message;}
   loading = false; render();
 }
 let updateRequested = false;

@@ -14,12 +14,21 @@ from http.server import ThreadingHTTPServer
 import server
 
 
+def existing_library():
+    """Simulate a collection saved by a release that included Parallel 12."""
+    server.init_db()
+    with server.connect() as db:
+        db.execute("INSERT INTO coffees(id, name) VALUES (1, 'Parallel 12')")
+        db.execute('INSERT INTO recipes(coffee_id, data) VALUES (1, ?)', (json.dumps(server.SEED),))
+        server.record_version(db, 'Dodano kawę')
+
+
 class AppTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.temp = tempfile.TemporaryDirectory()
         server.DB_PATH = Path(cls.temp.name) / 'test.sqlite3'
-        server.init_db()
+        existing_library()
         class QuietHandler(server.Handler):
             def log_message(self, *args):
                 pass
@@ -48,7 +57,7 @@ class AppTests(unittest.TestCase):
 
     def test_illustration_sync_guest_menu_and_agent(self):
         with tempfile.TemporaryDirectory() as temp, patch.object(server, 'DB_PATH', Path(temp) / 'art.db'), patch.object(server, 'API_TOKEN', 'art-agent-' * 4):
-            server.init_db()
+            existing_library()
             auth = {'Authorization': 'Bearer ' + server.API_TOKEN}
             guest = {'X-Bloom-Menu': self.request('POST', '/api/menu-link', {})[1]['token']}
             path = '/api/v1/coffees/1'
@@ -70,7 +79,7 @@ class AppTests(unittest.TestCase):
 
     def test_guest_menu_is_a_live_profile_only_view(self):
         with tempfile.TemporaryDirectory() as temp, patch.object(server, 'DB_PATH', Path(temp) / 'menu.db'):
-            server.init_db()
+            existing_library()
             status, html = self.request('GET', '/menu/')
             self.assertEqual(status, 200)
             self.assertIn(b'/menu/menu.js', html)
@@ -298,6 +307,25 @@ class AppTests(unittest.TestCase):
         with server.connect() as db:
             db.execute('DELETE FROM grinder_memory')
 
+    def test_grinder_names_sync_independently_of_recipe_models(self):
+        with tempfile.TemporaryDirectory() as temp, patch.object(server, 'DB_PATH', Path(temp) / 'equipment.db'):
+            existing_library()
+            library = self.request('GET', '/api/state')[1]
+            item = {'name': 'Timemore C3S', 'setting': '17 klików od zera', 'label': 'Podróżny'}
+            path = '/api/grinders'
+            status, memory = self.request('POST', path, {'grinders': [item], 'revision': None})
+            self.assertEqual(status, 200)
+            self.assertEqual(memory['grinders'], [item])
+            server.init_db()
+            self.assertEqual(self.request('GET', path)[1], memory)
+            for bad in [[item | {'label': 'x' * 121}], [item | {'label': 17}],
+                        [item, {'name': 'Ode 2', 'setting': '5', 'label': 'podróżny'}]]:
+                self.assertEqual(self.request('POST', path, memory | {'grinders': bad})[0], 400)
+            removed = self.request('POST', path, memory | {'grinders': []})
+            self.assertEqual(removed[0], 200)
+            self.assertEqual(removed[1]['grinders'], [])
+            self.assertEqual(self.request('GET', '/api/state')[1], library)
+
     def test_grinder_memory_validation_auth_and_agent_access(self):
         before = self.request('GET', '/api/grinders')[1]
         for items in [None, {}, [{'name':'','setting':'17'}], [{'name':'C3S','setting':''}],
@@ -414,7 +442,19 @@ class AppTests(unittest.TestCase):
             self.assertEqual(self.request('PATCH',recipe_path,{'temperature':-1},auth)[0],400)
             self.request('DELETE',f"/api/v1/coffees/{coffee['id']}",headers=auth)
 
-    def test_seed_and_idempotent_initialization(self):
+    def test_first_launch_sample_is_not_a_private_or_guest_coffee(self):
+        with tempfile.TemporaryDirectory() as temp, patch.object(server, 'DB_PATH', Path(temp) / 'new.db'):
+            server.init_db()
+            before = self.request('GET', '/api/state')[1]
+            self.assertEqual(before['coffees'], [])
+            sample = self.request('GET', '/sample.json')[1]
+            self.assertEqual(sample['recipes'], [server.SEED])
+            server.init_db()
+            self.assertEqual(self.request('GET', '/api/state')[1], before)
+            with server.connect() as db:
+                self.assertEqual(server.guest_menu(db), [])
+
+    def test_existing_coffee_survives_initialization(self):
         server.init_db()
         status, coffees = self.request('GET', '/api/coffees')
         self.assertEqual(status, 200)
@@ -657,7 +697,7 @@ class AppTests(unittest.TestCase):
         old_path = server.DB_PATH
         try:
             server.DB_PATH = Path(self.temp.name) / 'history-limit.sqlite3'
-            server.init_db()
+            existing_library()
             for i in range(25):
                 with server.connect() as db:
                     db.execute('UPDATE coffees SET description=?',(str(i),))
@@ -678,7 +718,7 @@ class AppTests(unittest.TestCase):
         old_path = server.DB_PATH
         try:
             server.DB_PATH = Path(self.temp.name) / 'separate.sqlite3'
-            server.init_db()
+            existing_library()
             with server.connect() as db:
                 db.execute('DELETE FROM coffees')
             server.init_db()

@@ -2621,6 +2621,11 @@
                   "minLength": 1,
                   "maxLength": 120
                 },
+                "label": {
+                  "type": "string",
+                  "description": "Optional display name. Recipes and dial calibration use name.",
+                  "maxLength": 120
+                },
                 "setting": {
                   "type": "string",
                   "minLength": 1,

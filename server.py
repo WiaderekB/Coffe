@@ -110,11 +110,9 @@ def init_db():
                 address TEXT PRIMARY KEY, count INTEGER NOT NULL, started REAL NOT NULL
             );
         ''')
-        if not db.execute("SELECT 1 FROM migrations WHERE name='seed'").fetchone():
-            coffee_id = db.execute('INSERT INTO coffees(name, description) VALUES (?, ?)',
-                                   ('Parallel 12', 'Słodki, aromatyczny napar. Przepisy dopracowane do konkretnej porcji.')).lastrowid
-            db.execute('INSERT INTO recipes(coffee_id, data) VALUES (?, ?)', (coffee_id, json.dumps(SEED, ensure_ascii=False)))
-            db.execute("INSERT INTO migrations VALUES ('seed')")
+        # Older versions seeded a real coffee. Keep those rows and prevent a
+        # rollback from inserting a sample into an intentionally empty library.
+        db.execute("INSERT OR IGNORE INTO migrations VALUES ('seed')")
         columns = {row['name'] for row in db.execute('PRAGMA table_info(coffees)')}
         if 'accent' not in columns:
             db.execute("ALTER TABLE coffees ADD COLUMN accent TEXT NOT NULL DEFAULT 'rose'")
@@ -380,11 +378,12 @@ def validate_grinders(items):
             raise ValueError('Nieprawidłowy młynek.')
         name = string(item.get('name'), 'nazwa młynka', True, 120)
         setting = string(item.get('setting'), 'ustawienie młynka', True, 180)
-        key = coffee_key(name)
-        if key in names:
+        label = string(item.get('label', ''), 'nazwa wyświetlana', False, 120)
+        keys = {coffee_key(name), coffee_key(label or name)}
+        if keys & names:
             raise ValueError('Ten młynek jest na liście więcej niż raz.')
-        names.add(key)
-        result.append({'name': name, 'setting': setting})
+        names.update(keys)
+        result.append({'name': name, 'setting': setting, **({'label': label} if label else {})})
     return sorted(result, key=lambda item: coffee_key(item['name']))
 
 
@@ -485,6 +484,9 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         path = self.api_path()
+        if path == '/sample.json':
+            return self.respond(200, {'name': 'Parallel 12', 'accent': 'honey', 'illustration': 'flowers',
+                                      'description': 'Słodki, aromatyczny przelew.', 'recipes': [SEED]})
         if path == '/api/menu' and not self.agent_api():
             # The guest page sends only the fragment of its link, never an owner session.
             token = self.headers.get('X-Bloom-Menu', '')

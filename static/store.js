@@ -1,5 +1,6 @@
+import {workspace} from './workspace.js';
 import {FORTNIGHT} from './activity.js';
-import {grinderKey} from './grinder.js';
+import {updateGrinders} from './grinder.js';
 import {coffeeInfo, defaultAccent, reconcileSyncedState} from './core.js';
 const database = new Promise((resolve, reject) => {
   const request = indexedDB.open('moja-kawa', 1);
@@ -103,6 +104,7 @@ export async function logout() {
   // A server-confirmed logout revokes the HttpOnly session as well as local access.
   await request('/api/logout',{});
   generation++;
+  workspace(auth.username).clear();
   state = await transaction(() => null);
   grinderMemory = await transaction(() => null,'grinders');
   await transaction(() => null,'brews');brewActivity = {events:[],pending:[]};
@@ -193,18 +195,15 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 setInterval(() => { if (document.visibilityState === 'visible') void sync(); }, 30000);
 
 
-export async function saveGrinder(name,setting,{create=false}={}) {
-  name = name.trim(); setting = setting.trim();
-  if (!name || name.length > 120 || !setting || setting.length > 180) throw Error('Podaj nazwę młynka i jego ustawienie.');
+export function saveGrinder(name,setting,{create=false}={}) {
+  return editGrinder(name,{setting,create});
+}
+export async function editGrinder(name,changes) {
   if (access !== 'ready') throw Error('Najpierw zaloguj się w aplikacji.');
   grinderMemory = await transaction(old => {
     const next = structuredClone(old || {grinders:[],revision:null});
     if (next.conflict) throw Error('Najpierw porównaj ustawienia z drugim urządzeniem.');
-    const item = next.grinders.find(item => grinderKey(item.name) === grinderKey(name));
-    if (item && create) throw Error('Ten młynek już istnieje. Wybierz go na liście.');
-    if (item) item.setting = setting;
-    else next.grinders.push({name,setting});
-    if (next.grinders.length > 20) throw Error('Maksymalnie 20 młynków.');
+    next.grinders = updateGrinders(next.grinders,name,changes);
     return {...next,dirty:true,changeId:crypto.randomUUID()};
   },'grinders');
   grinderSyncStatus = 'pending'; signal(); channel?.postMessage('grinders-changed');

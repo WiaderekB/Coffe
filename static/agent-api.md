@@ -147,6 +147,8 @@ Errors are JSON `{ "error": "message" }` (Polish messages): 400 invalid fields,
 `GET /grinders` returns `{ "grinders": [{ "name": "Timemore C3S", "setting": "17 klików od zera" }], "revision": "..." }`.
 `POST /grinders` accepts the same shape and replaces the memory list atomically.
 Always include the revision from a fresh read and preserve other grinders.
+Keep each optional `label` (display name, up to 120 characters) when changing a setting.
+Use `name` for model matching and calibration. Removing an entry leaves recipes intact.
 It uses a separate revision from the recipe collection, including its own ETag
 and optional If-Match. A stale revision returns 409 with the current grinders
 and revision (If-Match mismatch returns 412). Read before retrying.

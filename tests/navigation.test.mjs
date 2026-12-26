@@ -25,6 +25,11 @@ test('More has two shortcuts and one path per tool, without repeating the bottom
   assert.deepEqual(actions(devicePanel(options)),['update','install','persist','logout']);
 });
 
+test('an installed app can reopen the sample without any other device actions', () => {
+  assert.ok(actions(morePanel({sample:true,status:'saved'})).includes('device'));
+  assert.deepEqual(actions(devicePanel({sample:true})), ['try-sample']);
+});
+
 test('device settings only offer actions available in this session', () => {
   const installed = {status:'saved',logout:true};
   assert.deepEqual(actions(devicePanel(installed)),['logout']);

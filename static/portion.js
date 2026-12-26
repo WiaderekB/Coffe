@@ -35,6 +35,12 @@ export function proportion(water,dose) {
   return water>0 && dose>0 ? '1:'+ratio.format(water/dose) : '';
 }
 
+export function portionDefaults(brewer, water) {
+  const cold = brewer === 'cold_brew';
+  // The explicitly accepted dose follows the chosen water quantity.
+  return {dose:Math.max(.5,Math.round(water * (cold ? .1 : .06) * 2) / 2),temperature:cold ? 4 : 91};
+}
+
 export function portionEditor(form,haptic) {
   const {volume,dose,temperature,brewer}=form.elements;
   const box=document.createElement('div');
@@ -105,6 +111,7 @@ export function portionEditor(form,haptic) {
       // Keep an extra fractional tick in place for the whole gesture.
       if (committing) return;
       scale=measureScale(input.name,valid(input),brewer.value==='cold_brew');
+      if (input===dose && valid(volume) && scale.value===null) scale.suggested=portionDefaults(brewer.value,valid(volume)).dose*2;
       scale.preview=preview;
       updateDial(dial,scale,scale.value);
     }
@@ -113,6 +120,7 @@ export function portionEditor(form,haptic) {
       choose(input,scale.read(Number(dial.value)));
       committing=false;
     });
+    if (input===dose) volume.addEventListener('input',sync);
     input.addEventListener('input',sync);
     brewer.addEventListener('change',sync);
     sync();
@@ -123,6 +131,27 @@ export function portionEditor(form,haptic) {
   const summary=document.createElement('div');
   summary.className='measure-summary';
   summary.append('Proporcja',output);
-  box.append(summary);
+  const accept=document.createElement('button');
+  accept.type='button';
+  accept.className='button subtle accept-portion';
+  function suggest() {
+    const water=valid(volume);
+    const defaults=portionDefaults(brewer.value,water);
+    const values=[];
+    if (!dose.value && !dose.validity.badInput) values.push(number.format(defaults.dose)+' g');
+    if (!temperature.value && !temperature.validity.badInput) values.push(defaults.temperature+'°C');
+    accept.hidden=!water || !values.length;
+    accept.textContent='Użyj '+values.join(' i ');
+  }
+  accept.onclick=()=>{
+    const defaults=portionDefaults(brewer.value,valid(volume));
+    for (const input of [dose,temperature]) {
+      if (!input.value && !input.validity.badInput) choose(input,defaults[input.name]);
+    }
+  };
+  for (const input of [volume,dose,temperature]) input.addEventListener('input',suggest);
+  brewer.addEventListener('change',suggest);
+  suggest();
+  box.append(accept,summary);
   return box;
 }

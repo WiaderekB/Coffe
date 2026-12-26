@@ -169,7 +169,8 @@ h3 {
 }
 .intro,
 .help {
-    font-size: 12px;
+    font-size: 13px;
+    overflow-wrap: anywhere;
     line-height: 1.65;
     color: var(--muted);
     margin-bottom: 15px;
@@ -305,10 +306,10 @@ h3 {
     max-width: 100%;
 }
 .coffee-card .card-description {
-    font-size: clamp(11px, 1.55vw, 13px);
+    font-size: clamp(12px, 1.65vw, 14px);
     line-height: 1.4;
     margin: 0;
-    opacity: 0.75;
+    opacity: 0.88;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
@@ -541,10 +542,11 @@ form .error {scroll-margin-block: 80px}
 }
 .stat span {
     display: block;
-    font-size: 8px;
-    letter-spacing: 0.6px;
+    font-size: clamp(11px, 2.95vw, 12px);
+    letter-spacing: 0;
+    font-weight: 550;
     color: var(--muted);
-    margin-bottom: 8px;
+    margin-bottom: 6px;
 }
 .stat strong {
     font-family: CoffeeDisplay, "Arial Narrow", sans-serif;
@@ -554,7 +556,7 @@ form .error {scroll-margin-block: 80px}
 }
 .stat small {
     font:
-        10px -apple-system,
+        12px -apple-system,
         BlinkMacSystemFont,
         "Segoe UI",
         sans-serif;
@@ -564,7 +566,7 @@ form .error {scroll-margin-block: 80px}
     display: flex;
     flex-wrap: wrap;
     gap: 7px 14px;
-    font-size: 12px;
+    font-size: 13px;
     color: var(--muted);
     line-height: 1.5;
     margin: 15px 0 22px;
@@ -594,7 +596,12 @@ form .error {scroll-margin-block: 80px}
     font-size: 23px;
     margin-bottom: 12px;
 }
+details.panel {
+    padding-block: 11px;
+}
 .panel summary {
+    min-height: 44px;
+    align-items: center;
     font-family: CoffeeDisplay, "Arial Narrow", sans-serif;
     font-size: 23px;
     font-weight: 800;
@@ -627,7 +634,7 @@ form .error {scroll-margin-block: 80px}
 }
 .panel summary small {
     font:
-        10px -apple-system,
+        12px -apple-system,
         BlinkMacSystemFont,
         "Segoe UI",
         sans-serif;
@@ -640,13 +647,13 @@ table {
     width: 100%;
     text-align: left;
     font-variant-numeric: tabular-nums;
-    font-size: 12px;
+    font-size: 14px;
 }
 th {
     color: var(--muted);
-    font-size: 8px;
+    font-size: 11px;
     letter-spacing: 1px;
-    font-weight: 500;
+    font-weight: 600;
     padding: 8px 8px 12px;
 }
 td {
@@ -663,7 +670,7 @@ td:nth-child(2) {
 }
 .finish td {
     color: var(--muted);
-    font-size: 10px;
+    font-size: 12px;
 }
 .steps {
     list-style: none;
@@ -905,8 +912,27 @@ pre {
     margin-top: 18px;
 }
 .detail-actions .button {
-    font-size: 12px;
+    font-size: 13px;
     padding-inline: 14px;
+}
+@media (max-width: 600px) {
+    .detail-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .detail-actions .button {
+        padding-inline: 7px;
+    }
+    .detail-actions [data-action="import"] .ui-icon {
+        display: none;
+    }
+}
+@media (max-width: 380px) {
+    th, td {padding-inline: 3px}
+    .stat {padding-inline: 6px}
+    .stat strong {font-size: 22px}
+    .stat small {font-size: 11px}
+    .detail-actions .button {font-size: 12px}
 }
 .pill {
     display: inline-flex;
@@ -967,7 +993,7 @@ pre {
         font-size: 30px;
     }
     .stat span {
-        font-size: 9px;
+        font-size: 13px;
     }
     .recipe-columns {
         grid-template-columns: 1fr 1fr;
@@ -1153,12 +1179,12 @@ pre {
     margin: 0;
 }
 .coffee-info dt {
-    font-size: 9px;
+    font-size: 12px;
     color: var(--muted);
     margin-bottom: 5px;
 }
 .coffee-info dd {
-    font-size: 12px;
+    font-size: 14px;
     margin: 0;
     line-height: 1.6;
     overflow-wrap: anywhere;
@@ -1289,19 +1315,19 @@ pre {
 }
 .grinder-memory .grinder-result {
     flex-shrink: 0;
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 650;
     color: var(--muted);
 }
 .grinder-memory .grinder-comparison {
-    font-size: 11px;
+    font-size: 13px;
     line-height: 1.5;
     color: var(--muted);
     margin-top: 4px;
     overflow-wrap: anywhere;
 }
 .grinder-memory .grinder-sync-note {
-    font-size: 10px;
+    font-size: 12px;
     color: var(--muted);
     margin-top: 3px;
 }
@@ -1354,7 +1380,6 @@ pre {
         font-size: 16px;
     }
     .grinder-memory .grinder-comparison {
-        font-size: 12px;
         margin-top: 7px;
     }
     .grinder-memory .grinder-chevron {
@@ -1379,7 +1404,7 @@ pre {
         flex-shrink: 0;
         min-height: 44px !important;
         padding: 8px 10px !important;
-        font-size: 10px !important;
+        font-size: 12px !important;
         white-space: nowrap;
     }
     .grinder-memory .grinder-mobile-current {

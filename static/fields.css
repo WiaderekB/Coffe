@@ -14,7 +14,7 @@
   .wizard-page[aria-label="Pochodzenie"] > :nth-child(n+3) {grid-column:auto}
 }
 @media(max-width:359px) {
-  .flow-view .wizard-nav button {font-size:10px}
+  .flow-view .wizard-nav button {padding-inline:4px}
   .flow-view .brew-methods button {font-size:11px;padding-inline:3px}
 }
 
@@ -31,7 +31,7 @@
 .art-toggle::after {border-color:currentColor;flex:none;margin:0 2px}
 .accent-options {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
 .accent-picker legend {margin-bottom:6px}
-.flow-view .wizard-page .accent-choice {font-size:11px;gap:3px;line-height:1.25;color:var(--muted)}
+.flow-view .wizard-page .accent-choice {font-size:12px;gap:3px;line-height:1.25;color:var(--muted)}
 .flow-view .accent-choice:has(:checked) {color:var(--text)}
 .accent-swatch {position:relative;width:38px;height:38px}
 .accent-swatch::after {content:"";position:absolute;left:13px;top:8px;width:5px;height:10px;transform:rotate(45deg) scale(.5);opacity:0;border:solid var(--bg);border-width:0 2px 2px 0}
@@ -73,7 +73,7 @@ input:checked + .accent-swatch::after {opacity:1;transform:rotate(45deg)}
 @media(max-width:369px){
   .profile-options,.water-choices {gap:4px}
   .profile-options button,.water-choices button {font-size:12px;padding:2px}
-  .flow-view .wizard-page .accent-choice {font-size:10px;padding-inline:0}
+  .flow-view .wizard-page .accent-choice {font-size:11px;padding-inline:0}
 }
 
 /* Same numbered strip as the grinder, with direct entry for fine adjustments. */
@@ -101,8 +101,22 @@ input:checked + .accent-swatch::after {opacity:1;transform:rotate(45deg)}
 .measure-summary {display:flex;align-items:center;justify-content:space-between;padding:0 16px;min-height:40px;color:var(--muted);font-size:14px}
 .measure-summary:has(output:empty) {display:none}
 .portion-ratio {font-size:22px;font-weight:650;font-variant-numeric:tabular-nums;color:var(--text)}
-.check-pours {display:flex;align-items:center;justify-content:space-between;margin-top:-12px;background:none;border:0;color:var(--yellow);padding:0 16px;min-height:44px;font-size:14px}
-.check-pours::after {content:"";width:7px;height:7px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg)}
+.measure .grind-dial.is-empty::after {background:transparent;border:1px solid var(--muted);box-shadow:none;width:5px;left:calc(50% - 2.5px)}
+.portion .accept-portion {color:var(--green);font-size:14px}
+.wizard-hint {
+  flex:1 1 190px;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  min-height:44px;padding:8px 13px;text-align:left;background:var(--surface);border:0;border-radius:16px;
+  font-size:13px;font-weight:550;line-height:1.35;color:var(--yellow)
+}
+.wizard-hint::after {content:"";width:7px;height:7px;flex-shrink:0;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg)}
+.wizard-nav button.needs-value::before {content:"";position:absolute;bottom:2px;left:calc(50% - 2px);width:4px;height:4px;border-radius:50%;background:var(--yellow)}
+.flow-view .wizard-page [aria-invalid=true],.measure-value:has([aria-invalid=true]) {border-color:var(--yellow);box-shadow:inset 0 0 0 1px var(--yellow)}
+.measure-value input[aria-invalid=true] {box-shadow:none!important}
+@media(max-width:550px){
+  .wizard-hint{flex-basis:100%}
+  .wizard-nav~.form-actions .button{flex:1}
+  .flow-view .wizard-nav~.form-actions{padding-top:6px}
+}
 @media(max-width:359px) {
   .measure {padding-inline:10px}
   .measure label {gap:6px}

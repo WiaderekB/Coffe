@@ -2,6 +2,30 @@
 export function grinderKey(name) {
   return (grinderProfile(name)?.name || name).normalize('NFKC').trim().replace(/\s+/gu,' ').toLocaleLowerCase('pl');
 }
+// The model is the stable link to recipe text and to a calibrated dial.
+// A personal name can change without rewriting every historical recipe.
+export function updateGrinders(items,name,{setting,create=false,label,remove=false}) {
+  name = name.trim();
+  const match = items.find(item => grinderKey(item.name) === grinderKey(name));
+  if (match && create) throw Error('Ten młynek już istnieje. Wybierz go na liście.');
+  if (!match && (remove || label !== undefined)) throw Error('Tego młynka nie ma już w pamięci.');
+  if (remove) return items.filter(item => item !== match);
+  const updated = {...match,name:match?.name || name,setting:(setting ?? match?.setting ?? '').trim()};
+  if (!name || name.length>120 || !updated.setting || updated.setting.length>180) throw Error('Podaj model młynka i jego ustawienie.');
+  if (label !== undefined) {
+    const value = label.trim();
+    if (value.length>120) throw Error('Nazwa może mieć do 120 znaków.');
+    if (value && value !== updated.name) updated.label = value;
+    else delete updated.label;
+  }
+  const key = grinderKey(updated.label || updated.name);
+  if (items.some(item => item!==match && [item.name,item.label].some(n => n && grinderKey(n)===key))) {
+    throw Error('Ta nazwa jest już zajęta przez inny młynek.');
+  }
+  if (!match && items.length>=20) throw Error('Maksymalnie 20 młynków.');
+  return match ? items.map(item => item===match ? updated : item) : [...items,updated];
+}
+
 export function parseGrind(value) {
   if (typeof value !== 'string' || !value.trim()) return null;
   let match = value.trim().match(/^(.+?)\s*[·:]\s*(.+)$/u);

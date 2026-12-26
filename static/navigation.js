@@ -24,8 +24,8 @@ function shortcut(action,symbol,label,accent) {
   </button>`;
 }
 
-export function morePanel({status,install,persist,update,logout}) {
-  const hasDevice = install || persist || update || logout;
+export function morePanel({status,install,persist,update,logout,sample}) {
+  const hasDevice = install || persist || update || logout || sample;
   return `<div class="shortcuts">
       ${shortcut('share-menu','qr','Menu dla gości','honey')}
       ${shortcut('grinders','grinder','Młynki','teal')}
@@ -39,8 +39,9 @@ export function morePanel({status,install,persist,update,logout}) {
     </div>`;
 }
 
-export function devicePanel({install,persist,update,logout}) {
+export function devicePanel({install,persist,update,logout,sample}) {
   const actions = [
+    sample && row('try-sample','play','Wypróbuj parzenie'),
     update && row('update','refresh','Aktualizuj aplikację'),
     install && row('install','install','Zainstaluj Bloom'),
     persist && row('persist','offline','Zabezpiecz dane offline')
